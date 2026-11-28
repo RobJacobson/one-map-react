@@ -10,6 +10,8 @@ Run the checks that match the change. `bun run validate` checks formatting, lint
 
 GitHub Actions runs `bun run validate` when a pull request opens, reopens, or receives new commits. The job uses macOS for the Swift and Objective-C++ regression checks. See the [pull request validation workflow](../.github/workflows/validate.yml).
 
+For changes to the library, build inputs, reference screen, or package checks, CI also tests the archive with installed peers. Run `bun run test:peers` to compile the consumer fixtures under strict `Bundler` and `NodeNext` resolution with library checking skipped. Each native fixture uses its selected wrapper patch. Each web fixture checks `Bundler` with stock react-map-gl and `NodeNext` with the selected [web declaration patch](../packages/one-map-react/README.md#typescript-resolution-on-web). Run `bun run test:example-resolution` to check which SDK modules the example web bundle includes.
+
 The workflow installs JDK 17 and verifies the SHA-256 of the Kotlin 2.2.0 compiler archive. The Kotlin regressions require the configured compiler in CI.
 
 To run the Kotlin regressions locally, install JDK 17 and extract the compiler archive from the [Kotlin 2.2.0 release](https://github.com/JetBrains/kotlin/releases/tag/v2.2.0). Set `ONE_MAP_KOTLINC` to the absolute path of the extracted `kotlinc/bin/kotlinc` launcher when you run `bun run validate`. Local runs with the variable unset report a skip for the Kotlin portions. The camera-bounds and layer-order regressions require macOS and Xcode for their Swift and Objective-C++ checks.

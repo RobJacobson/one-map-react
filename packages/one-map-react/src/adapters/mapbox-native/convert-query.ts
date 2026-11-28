@@ -1,3 +1,4 @@
+import type { MapView } from "@rnmapbox/maps";
 import type { Feature, Point as GeoJsonPoint } from "geojson";
 
 import type { FilterExpression } from "../../contracts/layer-types.js";
@@ -6,6 +7,10 @@ import type {
   QuerySourceFeaturesOptions,
   ScreenBounds,
 } from "../../contracts/query-types.js";
+
+type RnmapboxQueryFilter = NonNullable<
+  Parameters<MapView["queryRenderedFeaturesAtPoint"]>[1]
+>;
 
 /**
  * Reads the query options the RNMapbox rendered-query calls share.
@@ -17,7 +22,7 @@ import type {
 export const toRnmapboxRenderedQueryArgs = (
   options: Pick<QueryRenderedFeaturesOptions, "filter"> | undefined,
   layers: string[] | undefined
-): readonly [filter: unknown[], layers: string[]] => [
+): readonly [filter: RnmapboxQueryFilter, layers: string[]] => [
   copyFilter(options?.filter),
   layers ?? [],
 ];
@@ -30,7 +35,7 @@ export const toRnmapboxRenderedQueryArgs = (
  */
 export const toRnmapboxSourceQueryArgs = (
   options?: QuerySourceFeaturesOptions
-): readonly [filter: unknown[], sourceLayerIds: string[]] => {
+): readonly [filter: RnmapboxQueryFilter, sourceLayerIds: string[]] => {
   const filter = copyFilter(options?.filter);
   const sourceLayer = options?.sourceLayer;
   return [filter, sourceLayer === undefined ? [] : [sourceLayer]];
@@ -59,12 +64,17 @@ export const toRnmapboxClusterFeature = (
  * @param bounds - Top-left then bottom-right corners.
  * @returns A mutable four-number rect for the wrapper call.
  */
-export const toRnmapboxRect = (bounds: ScreenBounds): number[] => [
+export const toRnmapboxRect = (
+  bounds: ScreenBounds
+): [top: number, left: number, bottom: number, right: number] => [
   bounds[0][1],
   bounds[0][0],
   bounds[1][1],
   bounds[1][0],
 ];
 
-const copyFilter = (filter: FilterExpression | undefined) =>
-  filter === undefined ? [] : [...filter];
+/** RNMapbox forwards the array to the native SDK for expression validation. */
+const copyFilter = (
+  filter: FilterExpression | undefined
+): RnmapboxQueryFilter =>
+  filter === undefined ? [] : ([...filter] as RnmapboxQueryFilter);

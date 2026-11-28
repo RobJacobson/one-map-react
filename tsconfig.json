@@ -4,11 +4,6 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "moduleSuffixes": [".native", ""],
-    "paths": {
-      "@rnmapbox/maps": [
-        "./node_modules/@rnmapbox/maps/lib/typescript/src/Mapbox.native.d.ts"
-      ]
-    },
     "jsx": "react-jsx",
     "strict": true,
     "noEmit": true,

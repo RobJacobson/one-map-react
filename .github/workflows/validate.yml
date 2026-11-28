@@ -9,10 +9,11 @@ jobs:
   validate:
     name: Validate
     runs-on: macos-15-intel
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
         with:
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -36,3 +37,12 @@ jobs:
         env:
           ONE_MAP_KOTLINC: ${{ runner.temp }}/kotlinc/bin/kotlinc
         run: bun run validate
+      - name: Check packed consumers when package inputs change
+        run: |
+          changed=$(git diff --name-only HEAD^1 HEAD -- \
+            .github/workflows/validate.yml bun.lock package.json 'tsconfig*.json' \
+            packages/one-map-react packages/example-map/reference scripts tests/package)
+          if [[ -n "$changed" ]]; then
+            bun tests/package/peers.test.mjs
+            bun tests/package/example-resolution.test.mjs
+          fi

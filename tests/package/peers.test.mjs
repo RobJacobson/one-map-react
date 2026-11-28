@@ -136,7 +136,9 @@ const main = async () => {
     }
 
     if (nativeOnly) {
-      console.log("PASS two isolated packed native entries and aliases.");
+      console.log(
+        "PASS two isolated packed native entries and aliases with Bundler and NodeNext."
+      );
       return;
     }
 
@@ -163,7 +165,7 @@ const main = async () => {
     }
 
     console.log(
-      "PASS packed selected-peer consumers: each explicit entry typechecks with only its peers."
+      "PASS packed selected-peer consumers with Bundler and NodeNext."
     );
   } finally {
     rmSync(output, { recursive: true, force: true });
@@ -177,6 +179,7 @@ const main = async () => {
 
 const checkPeerConsumer = async (archive, entry, packages) => {
   const consumer = mkdtempSync(join(output, `${entry}-`));
+  const isWeb = entry.endsWith("web");
   writeFileSync(
     join(consumer, "package.json"),
     JSON.stringify({
@@ -187,30 +190,19 @@ const checkPeerConsumer = async (archive, entry, packages) => {
   run("bun", ["add", archive, ...packages], consumer);
 
   const patchedFiles = {};
+  const recordInstalledPatch = (peer) => {
+    const { files, peerRoot } = installConsumerPatch(consumer, peer, run);
+    for (const file of files) {
+      patchedFiles[`${peer}/${file}`] = sha256(join(peerRoot, file));
+    }
+  };
   for (const peer of ["@rnmapbox/maps", "@maplibre/maplibre-react-native"]) {
     if (packages.some((specifier) => specifier.startsWith(`${peer}@`))) {
-      for (const file of installConsumerPatch(consumer, peer, run)) {
-        patchedFiles[`${peer}/${file}`] = sha256(
-          join(consumer, "node_modules", peer, file)
-        );
-      }
+      recordInstalledPatch(peer);
     }
   }
 
-  const names = installedNames(consumer);
-  assert.ok(names.has("one-map-react"));
-  const otherBackends = backends.filter(
-    (backend) => !packages.some((pkg) => pkg.startsWith(`${backend}@`))
-  );
-  for (const backend of otherBackends) {
-    assert.equal(
-      names.has(backend),
-      false,
-      `${entry} consumer installed ${backend}`
-    );
-  }
-
-  if (entry.endsWith("native")) {
+  if (!isWeb) {
     const peer =
       entry === "mapbox-native"
         ? "@rnmapbox/maps"
@@ -228,10 +220,10 @@ const checkPeerConsumer = async (archive, entry, packages) => {
   const engine = entry.split("-")[0];
   writeFileSync(
     join(consumer, "consumer.tsx"),
-    entry.endsWith("web") ? webConsumer(entry, engine) : nativeConsumer(entry)
+    isWeb ? webConsumer(entry, engine) : nativeConsumer(entry)
   );
   const files = ["consumer.tsx"];
-  if (entry.endsWith("native")) {
+  if (!isWeb) {
     const reference = join(root, "packages/example-map/reference");
     cpSync(join(reference, `maps.${entry}.ts`), join(consumer, "maps.ts"));
     for (const file of ["VesselMap.tsx", "vessel-fixture.ts"]) {
@@ -244,30 +236,38 @@ const checkPeerConsumer = async (archive, entry, packages) => {
     JSON.stringify({
       compilerOptions: {
         target: "ES2022",
-        // Metro consumers use bundler resolution for the peers' extensionless declarations.
-        module: "ESNext",
-        moduleResolution: "Bundler",
         jsx: "react-jsx",
         strict: true,
         noEmit: true,
         skipLibCheck: true,
         types: [],
         lib: ["ES2022", "DOM"],
-        customConditions: entry.endsWith("native")
-          ? ["react-native"]
-          : ["browser"],
-        moduleSuffixes: entry.endsWith("native") ? [".native", ""] : [""],
+        customConditions: isWeb ? ["browser"] : ["react-native"],
+        moduleSuffixes: isWeb ? [""] : [".native", ""],
       },
       files,
     })
   );
-  try {
-    run(compiler, ["-p", "tsconfig.json"], consumer);
-  } catch (error) {
-    throw new Error(`${entry}: ${error.message}`);
+  checkConsumerTypes(consumer, entry, "ESNext", "Bundler");
+  if (isWeb) {
+    recordInstalledPatch(`@vis.gl/react-${engine}`);
+  }
+  checkConsumerTypes(consumer, entry, "NodeNext", "NodeNext");
+
+  const names = installedNames(consumer);
+  assert.ok(names.has("one-map-react"));
+  const otherBackends = backends.filter(
+    (backend) => !packages.some((pkg) => pkg.startsWith(`${backend}@`))
+  );
+  for (const backend of otherBackends) {
+    assert.equal(
+      names.has(backend),
+      false,
+      `${entry} consumer installed ${backend}`
+    );
   }
 
-  if (entry.endsWith("web")) {
+  if (isWeb) {
     writeFileSync(
       join(consumer, "runtime.mjs"),
       `import assert from "node:assert/strict";
@@ -315,11 +315,30 @@ for (const key of Object.keys(upstream)) assert.equal(explicit[key], upstream[ke
     retainedLockfile,
     patchedFiles,
     status: "passed",
-    scope: entry.endsWith("native")
-      ? "isolated declarations and vessel reference, mocked native import, peer installation and patch application; no native linking or renderer"
-      : "isolated declarations, selected web import, peer installation",
+    scope: isWeb
+      ? "Bundler and NodeNext declarations, selected web import, peer installation and any version-matched patch application"
+      : "Bundler and NodeNext declarations and vessel reference, mocked native import, peer installation and patch application; no native linking or renderer",
   });
   rmSync(consumer, { recursive: true, force: true });
+};
+
+const checkConsumerTypes = (consumer, entry, module, moduleResolution) => {
+  try {
+    run(
+      compiler,
+      [
+        "-p",
+        "tsconfig.json",
+        "--module",
+        module,
+        "--moduleResolution",
+        moduleResolution,
+      ],
+      consumer
+    );
+  } catch (error) {
+    throw new Error(`${entry} (${moduleResolution}): ${error.message}`);
+  }
 };
 
 const webConsumer = (entry, engine) => `
@@ -334,7 +353,21 @@ void typedRef;
 declare const ref: explicit.MapRef;
 const zoom: number = ref.getZoom();
 const options: upstream.MapProps = { interactiveLayerIds: ["routes"] };
-void <alias.default {...options} onClick={event => event.features?.[0]}><explicit.NavigationControl /></alias.default>;
+void <alias.default {...options} onClick={(event) => {
+  // @ts-expect-error Map mouse events have no zoom field.
+  void event.zoom;
+  void event.features?.[0];
+}}><explicit.NavigationControl /></alias.default>;
+void <explicit.default {...options} onClick={(event) => {
+  // @ts-expect-error Map mouse events have no zoom field.
+  void event.zoom;
+  void event.lngLat.lng;
+}} />;
+void <upstream.default {...options} onClick={(event) => {
+  // @ts-expect-error Map mouse events have no zoom field.
+  void event.zoom;
+  void event.lngLat.lng;
+}} />;
 void stock; void forwarded; void selected; void zoom;
 `;
 
@@ -482,7 +515,15 @@ selectedRef.setSourceVisibility(false, 'source');
 selectedRef.showAttribution();
 // @ts-expect-error Selected camera reads belong to the borrowed native wrapper.
 selectedRef.getViewState();
-void <WrapperMap mapStyle={style}><WrapperCamera initialViewState={{center: [0,0], zoom: 0}} /><WrapperGeoJSONSource id="selected" data={{ type: "FeatureCollection", features: [] }} hitbox={{ top: 10, right: 10, bottom: 10, left: 10 }} onPress={() => {}} /></WrapperMap>;
+type WrapperCameraRef = ComponentRef<typeof WrapperCamera>;
+const exactCameraCenter: Equal<Parameters<WrapperCameraRef["easeTo"]>[0]["center"], [number, number] | undefined> = true;
+void exactCameraCenter;
+const applyPartialCameraTargets = (camera: WrapperCameraRef | null): void => {
+  camera?.jumpTo({ zoom: 0 });
+  camera?.easeTo({ bearing: 0 });
+  camera?.flyTo({ pitch: 0, duration: 0 });
+};
+void <WrapperMap mapStyle={style}><WrapperCamera ref={applyPartialCameraTargets} initialViewState={{center: [0,0], zoom: 0}} /><WrapperGeoJSONSource id="selected" data={{ type: "FeatureCollection", features: [] }} hitbox={{ top: 10, right: 10, bottom: 10, left: 10 }} onPress={() => {}} /></WrapperMap>;
 void <SelectedLayer type="raster" afterId="labels" layerIndex={7} style={{ rasterResampling: "nearest" }} />;
 void Animated; void TransformRequestManager;
 NetworkManager.setConnected(false);

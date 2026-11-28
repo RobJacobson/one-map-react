@@ -919,27 +919,36 @@ index 5d84da5..4a33191 100644
  
    /**
 diff --git a/lib/typescript/module/components/sources/geojson-source/GeoJSONSource.d.ts b/lib/typescript/module/components/sources/geojson-source/GeoJSONSource.d.ts
-index fa223d9..2ec7003 100644
+index fa223d9..f08056e 100644
 --- a/lib/typescript/module/components/sources/geojson-source/GeoJSONSource.d.ts
 +++ b/lib/typescript/module/components/sources/geojson-source/GeoJSONSource.d.ts
-@@ -4,7 +4,7 @@ import { type ReactNativeElement } from "react-native";
- import GeoJSONSourceNativeComponent from "./GeoJSONSourceNativeComponent";
- import { type BaseProps } from "../../../types/BaseProps";
- import type { FeatureState } from "../../../types/FeatureState";
+@@ -1,10 +1,10 @@
+ import type { FilterSpecification, GeoJSONSourceSpecification } from "@maplibre/maplibre-gl-style-spec";
+ import { Component, type ComponentProps, type ReactNode, type Ref } from "react";
+ import { type ReactNativeElement } from "react-native";
+-import GeoJSONSourceNativeComponent from "./GeoJSONSourceNativeComponent";
+-import { type BaseProps } from "../../../types/BaseProps";
+-import type { FeatureState } from "../../../types/FeatureState";
 -import type { PressableSourceProps } from "../../../types/PressableSourceProps";
++import GeoJSONSourceNativeComponent from "./GeoJSONSourceNativeComponent.js";
++import { type BaseProps } from "../../../types/BaseProps.js";
++import type { FeatureState } from "../../../types/FeatureState.js";
 +import type { PressableSourceProps } from "../../../types/PressableSourceProps.js";
  export type NativeGeoJSONSourceRef = Component<ComponentProps<typeof GeoJSONSourceNativeComponent>> & ReactNativeElement;
  export interface GeoJSONSourceRef {
      /**
 diff --git a/lib/typescript/module/components/sources/vector-source/VectorSource.d.ts b/lib/typescript/module/components/sources/vector-source/VectorSource.d.ts
-index 3111419..cd7cdb7 100644
+index 3111419..070aa3a 100644
 --- a/lib/typescript/module/components/sources/vector-source/VectorSource.d.ts
 +++ b/lib/typescript/module/components/sources/vector-source/VectorSource.d.ts
-@@ -2,7 +2,7 @@ import type { FilterSpecification } from "@maplibre/maplibre-gl-style-spec";
+@@ -1,8 +1,8 @@
+ import type { FilterSpecification } from "@maplibre/maplibre-gl-style-spec";
  import { type ReactNode, type Ref } from "react";
- import { type BaseProps } from "../../../types/BaseProps";
- import type { FeatureState } from "../../../types/FeatureState";
+-import { type BaseProps } from "../../../types/BaseProps";
+-import type { FeatureState } from "../../../types/FeatureState";
 -import type { PressableSourceProps } from "../../../types/PressableSourceProps";
++import { type BaseProps } from "../../../types/BaseProps.js";
++import type { FeatureState } from "../../../types/FeatureState.js";
 +import type { PressableSourceProps } from "../../../types/PressableSourceProps.js";
  export interface VectorSourceRef {
      /**
@@ -2025,3 +2034,484 @@ index 5e29cb1..50b483b 100644
    if ([_styleType isEqualToString:@"color"] &&
        [expressionJSON respondsToSelector:@selector(objectEnumerator)] &&
        [[[(NSArray *)expressionJSON objectEnumerator] nextObject] isKindOfClass:[NSNumber class]]) {
+diff --git a/lib/typescript/module/components/annotations/LayerAnnotation.d.ts b/lib/typescript/module/components/annotations/LayerAnnotation.d.ts
+index 3c5eee6..7ef9f2f 100644
+--- a/lib/typescript/module/components/annotations/LayerAnnotation.d.ts
++++ b/lib/typescript/module/components/annotations/LayerAnnotation.d.ts
+@@ -1,8 +1,8 @@
+ import { type ReactNode } from "react";
+ import { type NativeSyntheticEvent } from "react-native";
+-import type { BaseProps } from "../../types/BaseProps";
+-import type { LngLat } from "../../types/LngLat";
+-import type { PressEventWithFeatures } from "../../types/PressEventWithFeatures";
++import type { BaseProps } from "../../types/BaseProps.js";
++import type { LngLat } from "../../types/LngLat.js";
++import type { PressEventWithFeatures } from "../../types/PressEventWithFeatures.js";
+ export interface LayerAnnotationProps extends BaseProps {
+     id?: string;
+     lngLat: LngLat;
+diff --git a/lib/typescript/module/components/annotations/marker/Marker.d.ts b/lib/typescript/module/components/annotations/marker/Marker.d.ts
+index 02888a9..ec66719 100644
+--- a/lib/typescript/module/components/annotations/marker/Marker.d.ts
++++ b/lib/typescript/module/components/annotations/marker/Marker.d.ts
+@@ -1,10 +1,10 @@
+ import { Component, type ComponentProps, type ReactElement, type Ref } from "react";
+ import { type NativeSyntheticEvent, type ReactNativeElement, type ViewProps } from "react-native";
+-import MarkerViewNativeComponent from "./MarkerViewNativeComponent";
+-import { type Anchor } from "../../../types/Anchor";
+-import type { LngLat } from "../../../types/LngLat";
+-import type { PixelPoint } from "../../../types/PixelPoint";
+-import type { PressEvent } from "../../../types/PressEvent";
++import MarkerViewNativeComponent from "./MarkerViewNativeComponent.js";
++import { type Anchor } from "../../../types/Anchor.js";
++import type { LngLat } from "../../../types/LngLat.js";
++import type { PixelPoint } from "../../../types/PixelPoint.js";
++import type { PressEvent } from "../../../types/PressEvent.js";
+ export type NativeMarkerRef = Component<ComponentProps<typeof MarkerViewNativeComponent>> & ReactNativeElement;
+ /**
+  * Event emitted by a Marker on press.
+diff --git a/lib/typescript/module/components/annotations/marker/MarkerViewNativeComponent.d.ts b/lib/typescript/module/components/annotations/marker/MarkerViewNativeComponent.d.ts
+index 77165c8..8767b73 100644
+--- a/lib/typescript/module/components/annotations/marker/MarkerViewNativeComponent.d.ts
++++ b/lib/typescript/module/components/annotations/marker/MarkerViewNativeComponent.d.ts
+@@ -1,5 +1,5 @@
+ import { type CodegenTypes, type HostComponent, type ViewProps } from "react-native";
+-import type { UnsafeMixed } from "../../../types/codegen/UnsafeMixed";
++import type { UnsafeMixed } from "../../../types/codegen/UnsafeMixed.js";
+ type NativeAnchor = {
+     x?: CodegenTypes.WithDefault<CodegenTypes.Double, 0.5>;
+     y?: CodegenTypes.WithDefault<CodegenTypes.Double, 0.5>;
+diff --git a/lib/typescript/module/components/annotations/view-annotation/PointAnnotationNativeComponent.d.ts b/lib/typescript/module/components/annotations/view-annotation/PointAnnotationNativeComponent.d.ts
+index 23e8917..1576216 100644
+--- a/lib/typescript/module/components/annotations/view-annotation/PointAnnotationNativeComponent.d.ts
++++ b/lib/typescript/module/components/annotations/view-annotation/PointAnnotationNativeComponent.d.ts
+@@ -1,5 +1,5 @@
+ import { type CodegenTypes, type HostComponent, type ViewProps } from "react-native";
+-import type { UnsafeMixed } from "../../../types/codegen/UnsafeMixed";
++import type { UnsafeMixed } from "../../../types/codegen/UnsafeMixed.js";
+ type NativeAnchor = {
+     x?: CodegenTypes.WithDefault<CodegenTypes.Double, 0.5>;
+     y?: CodegenTypes.WithDefault<CodegenTypes.Double, 0.5>;
+diff --git a/lib/typescript/module/components/annotations/view-annotation/ViewAnnotation.d.ts b/lib/typescript/module/components/annotations/view-annotation/ViewAnnotation.d.ts
+index 76ac153..85a16d4 100644
+--- a/lib/typescript/module/components/annotations/view-annotation/ViewAnnotation.d.ts
++++ b/lib/typescript/module/components/annotations/view-annotation/ViewAnnotation.d.ts
+@@ -1,10 +1,10 @@
+ import { Component, type ComponentProps, type ReactElement, type Ref } from "react";
+ import { type NativeSyntheticEvent, type ReactNativeElement, type ViewProps } from "react-native";
+-import PointAnnotationNativeComponent from "./PointAnnotationNativeComponent";
+-import { type Anchor } from "../../../types/Anchor";
+-import type { LngLat } from "../../../types/LngLat";
+-import type { PixelPoint } from "../../../types/PixelPoint";
+-import type { PressEvent } from "../../../types/PressEvent";
++import PointAnnotationNativeComponent from "./PointAnnotationNativeComponent.js";
++import { type Anchor } from "../../../types/Anchor.js";
++import type { LngLat } from "../../../types/LngLat.js";
++import type { PixelPoint } from "../../../types/PixelPoint.js";
++import type { PressEvent } from "../../../types/PressEvent.js";
+ export type NativeViewAnnotationRef = Component<ComponentProps<typeof PointAnnotationNativeComponent>> & ReactNativeElement;
+ /**
+  * Event emitted by a ViewAnnotation on press.
+diff --git a/lib/typescript/module/components/camera/Camera.d.ts b/lib/typescript/module/components/camera/Camera.d.ts
+index f112d58..4c66132 100644
+--- a/lib/typescript/module/components/camera/Camera.d.ts
++++ b/lib/typescript/module/components/camera/Camera.d.ts
+@@ -1,9 +1,9 @@
+ import { type Ref } from "react";
+ import { type NativeSyntheticEvent } from "react-native";
+-import { type BaseProps } from "../../types/BaseProps";
+-import type { LngLat } from "../../types/LngLat";
+-import type { LngLatBounds } from "../../types/LngLatBounds";
+-import type { ViewPadding } from "../../types/ViewPadding";
++import { type BaseProps } from "../../types/BaseProps.js";
++import type { LngLat } from "../../types/LngLat.js";
++import type { LngLatBounds } from "../../types/LngLatBounds.js";
++import type { ViewPadding } from "../../types/ViewPadding.js";
+ /**
+  * Camera viewport configuration: zoom, bearing, pitch, and padding.
+  */
+@@ -95,32 +95,32 @@ export type TrackUserLocationChangeEvent = {
+ };
+ export interface CameraRef {
+     /**
+-     * Map camera will move to new coordinates at the same zoom level
++     * Applies the supplied camera target immediately.
+      *
+      * @example Jump to a position
+      * ```ts
+      * cameraRef.current?.jumpTo({ center: [lng, lat] });
+      * ```
+      */
+-    jumpTo(options: CameraCenterOptions & CameraOptions): void;
++    jumpTo(options: CameraOptions & Partial<CameraCenterOptions>): void;
+     /**
+-     * Map camera will move to new coordinates at the same zoom level
++     * Eases the camera to the supplied target.
+      *
+      * @example Eases camera to new location based on duration
+      * ```ts
+      * cameraRef.current?.easeTo({ center: [lng, lat], duration: 200 });
+      * ```
+      */
+-    easeTo(options: CameraCenterOptions & CameraOptions & CameraAnimationOptions): void;
++    easeTo(options: CameraOptions & Partial<CameraCenterOptions> & CameraAnimationOptions): void;
+     /**
+-     * Map camera will fly to new coordinate
++     * Flies the camera to the supplied target.
+      *
+      * @example
+      * ```ts
+      * cameraRef.current?.flyTo({ center: [lng, lat], duration: 12000 });
+      * ```
+      */
+-    flyTo(options: CameraCenterOptions & CameraOptions & CameraAnimationOptions): void;
++    flyTo(options: CameraOptions & Partial<CameraCenterOptions> & CameraAnimationOptions): void;
+     /**
+      * Map camera transitions to fit provided bounds
+      *
+diff --git a/lib/typescript/module/components/images/Images.d.ts b/lib/typescript/module/components/images/Images.d.ts
+index 473e240..29c9f1f 100644
+--- a/lib/typescript/module/components/images/Images.d.ts
++++ b/lib/typescript/module/components/images/Images.d.ts
+@@ -1,6 +1,6 @@
+ import { type ImageRequireSource, type ImageSourcePropType, type NativeSyntheticEvent } from "react-native";
+-import "./NativeImagesModule";
+-import { type BaseProps } from "../../types/BaseProps";
++import "./NativeImagesModule.js";
++import { type BaseProps } from "../../types/BaseProps.js";
+ /**
+  * An image source with optional SDF (Signed Distance Field) rendering mode.
+  */
+diff --git a/lib/typescript/module/components/layer/Layer.d.ts b/lib/typescript/module/components/layer/Layer.d.ts
+index 294a5c4..a9def53 100644
+--- a/lib/typescript/module/components/layer/Layer.d.ts
++++ b/lib/typescript/module/components/layer/Layer.d.ts
+@@ -1,6 +1,6 @@
+ import type { FilterSpecification, LayerSpecification } from "@maplibre/maplibre-gl-style-spec";
+-import { type BaseProps } from "../../types/BaseProps";
+-import { type BackgroundLayerStyle, type CircleLayerStyle, type FillExtrusionLayerStyle, type FillLayerStyle, type HeatmapLayerStyle, type LineLayerStyle, type RasterLayerStyle, type SymbolLayerStyle } from "../../types/MapLibreRNStyles";
++import { type BaseProps } from "../../types/BaseProps.js";
++import { type BackgroundLayerStyle, type CircleLayerStyle, type FillExtrusionLayerStyle, type FillLayerStyle, type HeatmapLayerStyle, type LineLayerStyle, type RasterLayerStyle, type SymbolLayerStyle } from "../../types/MapLibreRNStyles.js";
+ /**
+  * Additional props specific to @maplibre/maplibre-react-native.
+  */
+diff --git a/lib/typescript/module/components/map/Map.d.ts b/lib/typescript/module/components/map/Map.d.ts
+index 2565757..8b704dd 100644
+--- a/lib/typescript/module/components/map/Map.d.ts
++++ b/lib/typescript/module/components/map/Map.d.ts
+@@ -1,14 +1,14 @@
+ import type { FilterSpecification, LightSpecification, StyleSpecification } from "@maplibre/maplibre-gl-style-spec";
+ import { type Ref } from "react";
+ import { type NativeSyntheticEvent, type ViewProps } from "react-native";
+-import type { BaseProps } from "../../types/BaseProps";
+-import type { LngLat } from "../../types/LngLat";
+-import type { LngLatBounds } from "../../types/LngLatBounds";
+-import type { PixelPoint } from "../../types/PixelPoint";
+-import type { PixelPointBounds } from "../../types/PixelPointBounds";
+-import type { PressEvent } from "../../types/PressEvent";
+-import type { PressEventWithFeatures } from "../../types/PressEventWithFeatures";
+-import type { ViewPadding } from "../../types/ViewPadding";
++import type { BaseProps } from "../../types/BaseProps.js";
++import type { LngLat } from "../../types/LngLat.js";
++import type { LngLatBounds } from "../../types/LngLatBounds.js";
++import type { PixelPoint } from "../../types/PixelPoint.js";
++import type { PixelPointBounds } from "../../types/PixelPointBounds.js";
++import type { PressEvent } from "../../types/PressEvent.js";
++import type { PressEventWithFeatures } from "../../types/PressEventWithFeatures.js";
++import type { ViewPadding } from "../../types/ViewPadding.js";
+ /**
+  * Screen position for map ornaments (logo, compass, scale bar). Exactly one of
+  * `top` / `bottom` and one of `left` / `right` must be provided.
+diff --git a/lib/typescript/module/components/sources/geojson-source/GeoJSONSourceNativeComponent.d.ts b/lib/typescript/module/components/sources/geojson-source/GeoJSONSourceNativeComponent.d.ts
+index db0d79f..02402d5 100644
+--- a/lib/typescript/module/components/sources/geojson-source/GeoJSONSourceNativeComponent.d.ts
++++ b/lib/typescript/module/components/sources/geojson-source/GeoJSONSourceNativeComponent.d.ts
+@@ -1,5 +1,5 @@
+ import { type CodegenTypes, type HostComponent, type ViewProps } from "react-native";
+-import type { UnsafeMixed } from "../../../types/codegen/UnsafeMixed";
++import type { UnsafeMixed } from "../../../types/codegen/UnsafeMixed.js";
+ type NativeHitbox = {
+     top?: CodegenTypes.WithDefault<CodegenTypes.Int32, 0>;
+     right?: CodegenTypes.WithDefault<CodegenTypes.Int32, 0>;
+diff --git a/lib/typescript/module/components/sources/image-source/ImageSource.d.ts b/lib/typescript/module/components/sources/image-source/ImageSource.d.ts
+index 4aae6bb..948f520 100644
+--- a/lib/typescript/module/components/sources/image-source/ImageSource.d.ts
++++ b/lib/typescript/module/components/sources/image-source/ImageSource.d.ts
+@@ -1,6 +1,6 @@
+ import { type ReactNode } from "react";
+-import { type BaseProps } from "../../../types/BaseProps";
+-import type { LngLat } from "../../../types/LngLat";
++import { type BaseProps } from "../../../types/BaseProps.js";
++import type { LngLat } from "../../../types/LngLat.js";
+ export interface ImageSourceProps extends BaseProps {
+     /**
+      * A string that uniquely identifies the source.
+diff --git a/lib/typescript/module/components/sources/raster-dem-source/RasterDEMSource.d.ts b/lib/typescript/module/components/sources/raster-dem-source/RasterDEMSource.d.ts
+index 0f97e15..60c58aa 100644
+--- a/lib/typescript/module/components/sources/raster-dem-source/RasterDEMSource.d.ts
++++ b/lib/typescript/module/components/sources/raster-dem-source/RasterDEMSource.d.ts
+@@ -1,5 +1,5 @@
+ import { type ReactNode } from "react";
+-import { type BaseProps } from "../../../types/BaseProps";
++import { type BaseProps } from "../../../types/BaseProps.js";
+ export interface RasterDEMSourceProps extends BaseProps {
+     /**
+      * A string that uniquely identifies the source.
+diff --git a/lib/typescript/module/components/sources/raster-source/RasterSource.d.ts b/lib/typescript/module/components/sources/raster-source/RasterSource.d.ts
+index 7f70912..08e250e 100644
+--- a/lib/typescript/module/components/sources/raster-source/RasterSource.d.ts
++++ b/lib/typescript/module/components/sources/raster-source/RasterSource.d.ts
+@@ -1,5 +1,5 @@
+ import { type ReactNode } from "react";
+-import { type BaseProps } from "../../../types/BaseProps";
++import { type BaseProps } from "../../../types/BaseProps.js";
+ export interface RasterSourceProps extends BaseProps {
+     /**
+      * A string that uniquely identifies the source.
+diff --git a/lib/typescript/module/components/user-location/NativeUserLocation.d.ts b/lib/typescript/module/components/user-location/NativeUserLocation.d.ts
+index 9b84f99..7863596 100644
+--- a/lib/typescript/module/components/user-location/NativeUserLocation.d.ts
++++ b/lib/typescript/module/components/user-location/NativeUserLocation.d.ts
+@@ -1,4 +1,4 @@
+-import type { BaseProps } from "../../types/BaseProps";
++import type { BaseProps } from "../../types/BaseProps.js";
+ interface NativeUserLocationProps extends BaseProps {
+     /**
+      * Rendering mode
+diff --git a/lib/typescript/module/hooks/useCurrentPosition.d.ts b/lib/typescript/module/hooks/useCurrentPosition.d.ts
+index 4804fe2..9764d8e 100644
+--- a/lib/typescript/module/hooks/useCurrentPosition.d.ts
++++ b/lib/typescript/module/hooks/useCurrentPosition.d.ts
+@@ -1,4 +1,4 @@
+-import { type GeolocationPosition } from "../modules/location/LocationManager";
++import { type GeolocationPosition } from "../modules/location/LocationManager.js";
+ interface UseCurrentPositionOptions {
+     /**
+      * Enable or disable position updates
+diff --git a/lib/typescript/module/modules/offline/OfflineManager.d.ts b/lib/typescript/module/modules/offline/OfflineManager.d.ts
+index 0cdbe24..a17f1bc 100644
+--- a/lib/typescript/module/modules/offline/OfflineManager.d.ts
++++ b/lib/typescript/module/modules/offline/OfflineManager.d.ts
+@@ -1,5 +1,5 @@
+-import { OfflinePack, type OfflinePackStatus } from "./OfflinePack";
+-import type { LngLatBounds } from "../../types/LngLatBounds";
++import { OfflinePack, type OfflinePackStatus } from "./OfflinePack.js";
++import type { LngLatBounds } from "../../types/LngLatBounds.js";
+ export interface OfflinePackCreateOptions {
+     mapStyle: string;
+     bounds: LngLatBounds;
+diff --git a/lib/typescript/module/modules/offline/OfflinePack.d.ts b/lib/typescript/module/modules/offline/OfflinePack.d.ts
+index ac05c0b..60b18b7 100644
+--- a/lib/typescript/module/modules/offline/OfflinePack.d.ts
++++ b/lib/typescript/module/modules/offline/OfflinePack.d.ts
+@@ -1,6 +1,6 @@
+-import { type NativeOfflinePack } from "./NativeOfflineModule";
+-import type { OfflinePackDownloadState } from "./OfflineManager";
+-import type { LngLatBounds } from "../../types/LngLatBounds";
++import { type NativeOfflinePack } from "./NativeOfflineModule.js";
++import type { OfflinePackDownloadState } from "./OfflineManager.js";
++import type { LngLatBounds } from "../../types/LngLatBounds.js";
+ export type OfflinePackStatus = {
+     id: string;
+     state: OfflinePackDownloadState;
+diff --git a/lib/typescript/module/modules/static-map/StaticMapManager.d.ts b/lib/typescript/module/modules/static-map/StaticMapManager.d.ts
+index d332c21..6e4e72b 100644
+--- a/lib/typescript/module/modules/static-map/StaticMapManager.d.ts
++++ b/lib/typescript/module/modules/static-map/StaticMapManager.d.ts
+@@ -1,5 +1,5 @@
+-import type { LngLat } from "../../types/LngLat";
+-import type { LngLatBounds } from "../../types/LngLatBounds";
++import type { LngLat } from "../../types/LngLat.js";
++import type { LngLatBounds } from "../../types/LngLatBounds.js";
+ export interface StaticMapOptions {
+     /**
+      * Maplibre style - either a URL or a Style JSON.
+diff --git a/lib/typescript/module/types/PressEvent.d.ts b/lib/typescript/module/types/PressEvent.d.ts
+index bf06243..befe9e7 100644
+--- a/lib/typescript/module/types/PressEvent.d.ts
++++ b/lib/typescript/module/types/PressEvent.d.ts
+@@ -1,5 +1,5 @@
+-import type { LngLat } from "./LngLat";
+-import type { PixelPoint } from "./PixelPoint";
++import type { LngLat } from "./LngLat.js";
++import type { PixelPoint } from "./PixelPoint.js";
+ /**
+  * Event data for map press interactions.
+  */
+diff --git a/lib/typescript/module/types/PressEventWithFeatures.d.ts b/lib/typescript/module/types/PressEventWithFeatures.d.ts
+index 690862c..b5ae3a7 100644
+--- a/lib/typescript/module/types/PressEventWithFeatures.d.ts
++++ b/lib/typescript/module/types/PressEventWithFeatures.d.ts
+@@ -1,4 +1,4 @@
+-import type { PressEvent } from "./PressEvent";
++import type { PressEvent } from "./PressEvent.js";
+ /**
+  * Press event data enriched with GeoJSON features at the pressed location.
+  */
+diff --git a/lib/typescript/module/types/PressableSourceProps.d.ts b/lib/typescript/module/types/PressableSourceProps.d.ts
+index 68e2427..7935ba1 100644
+--- a/lib/typescript/module/types/PressableSourceProps.d.ts
++++ b/lib/typescript/module/types/PressableSourceProps.d.ts
+@@ -1,6 +1,6 @@
+ import type { NativeSyntheticEvent } from "react-native";
+-import type { PressEventWithFeatures } from "./PressEventWithFeatures";
+-import type { ViewPadding } from "./ViewPadding";
++import type { PressEventWithFeatures } from "./PressEventWithFeatures.js";
++import type { ViewPadding } from "./ViewPadding.js";
+ /**
+  * Props shared by source components that support press interactions.
+  */
+diff --git a/lib/typescript/module/utils/animated/Animated.d.ts b/lib/typescript/module/utils/animated/Animated.d.ts
+index 88a149d..291a7c0 100644
+--- a/lib/typescript/module/utils/animated/Animated.d.ts
++++ b/lib/typescript/module/utils/animated/Animated.d.ts
+@@ -1,17 +1,17 @@
+ import type { ComponentType } from "react";
+ import { Animated as RNAnimated } from "react-native";
+-import { AnimatedCoordinatesArray } from "./AnimatedCoordinatesArray";
+-import { AnimatedExtractCoordinateFromArray } from "./AnimatedExtractCoordinateFromArray";
+-import { AnimatedGeoJSON } from "./AnimatedGeoJSON";
+-import { AnimatedPoint } from "./AnimatedPoint";
+-import { AnimatedRouteCoordinatesArray } from "./AnimatedRouteCoordinatesArray";
++import { AnimatedCoordinatesArray } from "./AnimatedCoordinatesArray.js";
++import { AnimatedExtractCoordinateFromArray } from "./AnimatedExtractCoordinateFromArray.js";
++import { AnimatedGeoJSON } from "./AnimatedGeoJSON.js";
++import { AnimatedPoint } from "./AnimatedPoint.js";
++import { AnimatedRouteCoordinatesArray } from "./AnimatedRouteCoordinatesArray.js";
+ export declare const Animated: {
+-    GeoJSONSource: RNAnimated.AnimatedComponent<ComponentType<Omit<import("../..").GeoJSONSourceProps, "data"> & {
++    GeoJSONSource: RNAnimated.AnimatedComponent<ComponentType<Omit<import("../../index.js").GeoJSONSourceProps, "data"> & {
+         data: string | GeoJSON.GeoJSON | AnimatedGeoJSON;
+     }>>;
+-    ImageSource: RNAnimated.AnimatedComponent<import("react").MemoExoticComponent<({ id, url, ...props }: import("../..").ImageSourceProps) => import("react/jsx-runtime").JSX.Element>>;
+-    Marker: RNAnimated.AnimatedComponent<({ id, anchor, offset, ref, ...props }: import("../..").MarkerProps) => import("react/jsx-runtime").JSX.Element>;
+-    Layer: RNAnimated.AnimatedComponent<({ id, ...props }: import("../..").LayerProps) => import("react/jsx-runtime").JSX.Element>;
++    ImageSource: RNAnimated.AnimatedComponent<import("react").MemoExoticComponent<({ id, url, ...props }: import("../../index.js").ImageSourceProps) => import("react/jsx-runtime").JSX.Element>>;
++    Marker: RNAnimated.AnimatedComponent<({ id, anchor, offset, ref, ...props }: import("../../index.js").MarkerProps) => import("react/jsx-runtime").JSX.Element>;
++    Layer: RNAnimated.AnimatedComponent<({ id, ...props }: import("../../index.js").LayerProps) => import("react/jsx-runtime").JSX.Element>;
+     Point: typeof AnimatedPoint;
+     CoordinatesArray: typeof AnimatedCoordinatesArray;
+     RouteCoordinatesArray: typeof AnimatedRouteCoordinatesArray;
+diff --git a/lib/typescript/module/utils/animated/AnimatedCoordinatesArray.d.ts b/lib/typescript/module/utils/animated/AnimatedCoordinatesArray.d.ts
+index 95b6bc1..333ac70 100644
+--- a/lib/typescript/module/utils/animated/AnimatedCoordinatesArray.d.ts
++++ b/lib/typescript/module/utils/animated/AnimatedCoordinatesArray.d.ts
+@@ -1,4 +1,4 @@
+-import { AbstractAnimatedCoordinates, type AnimatedCoordinates } from "./AbstractAnimatedCoordinates";
++import { AbstractAnimatedCoordinates, type AnimatedCoordinates } from "./AbstractAnimatedCoordinates.js";
+ interface CoordinatesState {
+     coords: AnimatedCoordinates[];
+     targetCoords: AnimatedCoordinates[];
+diff --git a/lib/typescript/module/utils/animated/AnimatedExtractCoordinateFromArray.d.ts b/lib/typescript/module/utils/animated/AnimatedExtractCoordinateFromArray.d.ts
+index 7e6e3df..a007ad4 100644
+--- a/lib/typescript/module/utils/animated/AnimatedExtractCoordinateFromArray.d.ts
++++ b/lib/typescript/module/utils/animated/AnimatedExtractCoordinateFromArray.d.ts
+@@ -1,5 +1,5 @@
+-import type { AnimatedCoordinates } from "./AbstractAnimatedCoordinates";
+-import { AnimatedRouteCoordinatesArray } from "./AnimatedRouteCoordinatesArray";
++import type { AnimatedCoordinates } from "./AbstractAnimatedCoordinates.js";
++import { AnimatedRouteCoordinatesArray } from "./AnimatedRouteCoordinatesArray.js";
+ declare const AnimatedWithChildren: any;
+ export declare class AnimatedExtractCoordinateFromArray extends AnimatedWithChildren {
+     private array;
+diff --git a/lib/typescript/module/utils/animated/AnimatedGeoJSON.d.ts b/lib/typescript/module/utils/animated/AnimatedGeoJSON.d.ts
+index 5397803..67fd859 100644
+--- a/lib/typescript/module/utils/animated/AnimatedGeoJSON.d.ts
++++ b/lib/typescript/module/utils/animated/AnimatedGeoJSON.d.ts
+@@ -1,6 +1,6 @@
+-import type { AnimatedCoordinatesArray } from "./AnimatedCoordinatesArray";
+-import { AnimatedExtractCoordinateFromArray } from "./AnimatedExtractCoordinateFromArray";
+-import { AnimatedRouteCoordinatesArray } from "./AnimatedRouteCoordinatesArray";
++import type { AnimatedCoordinatesArray } from "./AnimatedCoordinatesArray.js";
++import { AnimatedExtractCoordinateFromArray } from "./AnimatedExtractCoordinateFromArray.js";
++import { AnimatedRouteCoordinatesArray } from "./AnimatedRouteCoordinatesArray.js";
+ declare const AnimatedWithChildren: any;
+ type AnimatedGeoJSONValueIn = {
+     type: "Point";
+diff --git a/lib/typescript/module/utils/animated/AnimatedRouteCoordinatesArray.d.ts b/lib/typescript/module/utils/animated/AnimatedRouteCoordinatesArray.d.ts
+index ad0191f..93f1272 100644
+--- a/lib/typescript/module/utils/animated/AnimatedRouteCoordinatesArray.d.ts
++++ b/lib/typescript/module/utils/animated/AnimatedRouteCoordinatesArray.d.ts
+@@ -1,5 +1,5 @@
+ import { type Coord, type Units } from "@turf/helpers";
+-import { AbstractAnimatedCoordinates, type AnimatedCoordinates } from "./AbstractAnimatedCoordinates";
++import { AbstractAnimatedCoordinates, type AnimatedCoordinates } from "./AbstractAnimatedCoordinates.js";
+ interface AnimatedRouteToValue {
+     end: {
+         point: Coord | AnimatedCoordinates;
+diff --git a/src/components/camera/Camera.tsx b/src/components/camera/Camera.tsx
+index fbd228e..5c80c50 100644
+--- a/src/components/camera/Camera.tsx
++++ b/src/components/camera/Camera.tsx
+@@ -138,3 +138,3 @@ export interface CameraRef {
+   /**
+-   * Map camera will move to new coordinates at the same zoom level
++   * Applies the supplied camera target immediately.
+    *
+@@ -145,6 +145,6 @@ export interface CameraRef {
+    */
+-  jumpTo(options: CameraCenterOptions & CameraOptions): void;
++  jumpTo(options: CameraOptions & Partial<CameraCenterOptions>): void;
+
+   /**
+-   * Map camera will move to new coordinates at the same zoom level
++   * Eases the camera to the supplied target.
+    *
+@@ -156,3 +156,3 @@ export interface CameraRef {
+   easeTo(
+-    options: CameraCenterOptions & CameraOptions & CameraAnimationOptions,
++    options: CameraOptions & Partial<CameraCenterOptions> & CameraAnimationOptions,
+   ): void;
+@@ -160,3 +160,3 @@ export interface CameraRef {
+   /**
+-   * Map camera will fly to new coordinate
++   * Flies the camera to the supplied target.
+    *
+@@ -168,3 +168,3 @@ export interface CameraRef {
+   flyTo(
+-    options: CameraCenterOptions & CameraOptions & CameraAnimationOptions,
++    options: CameraOptions & Partial<CameraCenterOptions> & CameraAnimationOptions,
+   ): void;
+diff --git a/lib/typescript/commonjs/components/camera/Camera.d.ts b/lib/typescript/commonjs/components/camera/Camera.d.ts
+index f112d58..20671ae 100644
+--- a/lib/typescript/commonjs/components/camera/Camera.d.ts
++++ b/lib/typescript/commonjs/components/camera/Camera.d.ts
+@@ -95,32 +95,32 @@ export type TrackUserLocationChangeEvent = {
+ };
+ export interface CameraRef {
+     /**
+-     * Map camera will move to new coordinates at the same zoom level
++     * Applies the supplied camera target immediately.
+      *
+      * @example Jump to a position
+      * ```ts
+      * cameraRef.current?.jumpTo({ center: [lng, lat] });
+      * ```
+      */
+-    jumpTo(options: CameraCenterOptions & CameraOptions): void;
++    jumpTo(options: CameraOptions & Partial<CameraCenterOptions>): void;
+     /**
+-     * Map camera will move to new coordinates at the same zoom level
++     * Eases the camera to the supplied target.
+      *
+      * @example Eases camera to new location based on duration
+      * ```ts
+      * cameraRef.current?.easeTo({ center: [lng, lat], duration: 200 });
+      * ```
+      */
+-    easeTo(options: CameraCenterOptions & CameraOptions & CameraAnimationOptions): void;
++    easeTo(options: CameraOptions & Partial<CameraCenterOptions> & CameraAnimationOptions): void;
+     /**
+-     * Map camera will fly to new coordinate
++     * Flies the camera to the supplied target.
+      *
+      * @example
+      * ```ts
+      * cameraRef.current?.flyTo({ center: [lng, lat], duration: 12000 });
+      * ```
+      */
+-    flyTo(options: CameraCenterOptions & CameraOptions & CameraAnimationOptions): void;
++    flyTo(options: CameraOptions & Partial<CameraCenterOptions> & CameraAnimationOptions): void;
+     /**
+      * Map camera transitions to fit provided bounds
+      *

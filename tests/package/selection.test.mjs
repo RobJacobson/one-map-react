@@ -163,6 +163,8 @@ const main = async () => {
         "package/README.md",
         "package/package.json",
         "package/patches/maplibre-native-11.5.1.patch",
+        "package/patches/react-mapbox-8.1.3.patch",
+        "package/patches/react-maplibre-8.1.3.patch",
         rnmapboxPatch,
       ]
     );

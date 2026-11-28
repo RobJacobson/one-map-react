@@ -9,7 +9,12 @@ import {
   RasterLayer,
   SymbolLayer,
 } from "@rnmapbox/maps";
-import { type ComponentType, type ReactElement, useState } from "react";
+import {
+  type Component,
+  type ComponentProps,
+  type ReactElement,
+  useState,
+} from "react";
 
 import type { LayerProps } from "../../contracts/layer-types.js";
 import { useLayerOptions } from "../../facade/layer.js";
@@ -27,16 +32,10 @@ export const MapboxNativeLayer = (props: LayerProps): ReactElement => {
   // Keep explicit undefined keys until layout has overridden paint.
   const layout = { ...rawLayout };
   const style = toRnmapboxLayerStyle({ ...paint, ...layout });
-  const rawFilter = "filter" in layerProps ? layerProps.filter : undefined;
-  // The snapshot preserves the filter array and all of its positions.
-  const filter = omitUndefinedFields(rawFilter) as typeof rawFilter;
-  const layer = { ...layerProps, layout, filter };
+  const layer = { ...layerProps, layout };
   useLayerOptions(layer, "mapbox-native");
 
-  // Wrapper style unions are narrower than the preserved portable expressions.
-  const NativeLayer = nativeLayers[props.type] as ComponentType<
-    ReturnType<typeof rnmapboxLayerFields> & { style: Record<string, unknown> }
-  >;
+  const NativeLayer = nativeLayers[props.type];
   const key = useLayerPlacementKey(layer.beforeId);
   return (
     <NativeLayer key={key} {...rnmapboxLayerFields(layer)} style={style} />
@@ -53,7 +52,17 @@ const useLayerPlacementKey = (beforeId: string | undefined): number => {
   return key;
 };
 
-const nativeLayers = {
+type RnmapboxLayerProps = Partial<ReturnType<typeof rnmapboxLayerFields>> & {
+  id: string;
+  style?: object;
+};
+
+// The adapter always supplies a style. Individual RNMapbox layers may allow it to be omitted.
+type RnmapboxLayer = new (
+  props: RnmapboxLayerProps & { style: object }
+) => Component<RnmapboxLayerProps>;
+
+const nativeLayers: Record<LayerProps["type"], RnmapboxLayer> = {
   hillshade: HillshadeLayer,
   background: BackgroundLayer,
   fill: FillLayer,
@@ -63,7 +72,7 @@ const nativeLayers = {
   raster: RasterLayer,
   heatmap: HeatmapLayer,
   "fill-extrusion": FillExtrusionLayer,
-} satisfies Record<LayerProps["type"], ComponentType<never>>;
+};
 
 /** Snapshots the merged style with the field names RNMapbox expects. */
 const toRnmapboxLayerStyle = (style: object): Record<string, unknown> => {
@@ -100,6 +109,9 @@ const rnmapboxLayerFields = (props: PortableLayerFields) => ({
   minZoomLevel: props.minzoom,
   maxZoomLevel: props.maxzoom,
   belowLayerID: props.beforeId,
-  filter: props.filter,
+  // Snapshot the intact filter. RNMapbox forwards it for renderer validation.
+  filter: omitUndefinedFields(props.filter) as ComponentProps<
+    typeof LineLayer
+  >["filter"],
   sourceLayerID: props["source-layer"],
 });

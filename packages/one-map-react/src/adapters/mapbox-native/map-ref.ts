@@ -157,8 +157,10 @@ export const createMapboxMapRef = (
         }
 
         // RNMapbox uses an empty rectangle for the whole viewport.
-        const rect = target === undefined ? [] : toRnmapboxRect(target);
-        return map.queryRenderedFeaturesInRect(rect, ...args);
+        return map.queryRenderedFeaturesInRect(
+          target === undefined ? [] : toRnmapboxRect(target),
+          ...args
+        );
       }
     ),
     querySourceFeatures: async (sourceId, options) => {
