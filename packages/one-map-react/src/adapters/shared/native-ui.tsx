@@ -9,7 +9,6 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useRef,
-  useState,
 } from "react";
 import {
   AppState,
@@ -18,7 +17,6 @@ import {
   type ViewProps,
 } from "react-native";
 
-import type { NativeBackend } from "../../contracts/backend.js";
 import type { LngLat, Point } from "../../contracts/camera-types.js";
 import type {
   Anchor,
@@ -66,30 +64,23 @@ export interface NativeAnnotationHostProps extends NativeMarkerContentProps {
   readonly ref?: Ref<MarkerRef>;
 }
 
-/** Wrapper components needed by native UI compositions. */
-interface NativeUIOptions {
-  /** Snapshot annotation wrapper. */
-  readonly Annotation: ComponentType<NativeAnnotationHostProps>;
-  /** Selected native backend. */
-  readonly backend: NativeBackend;
-}
-
 type NativeUI = Pick<NativeComponents, "Marker">;
 
 /**
  * Composes native markers.
  *
- * @param options - The backend and its snapshot annotation wrapper.
+ * @param Annotation - The backend's snapshot annotation wrapper.
  * @returns UI implementations for a native adapter.
  */
-export const createNativeUI = (options: NativeUIOptions): NativeUI => {
+export const createNativeUI = (
+  Annotation: ComponentType<NativeAnnotationHostProps>
+): NativeUI => {
   const NativeMarker = forwardRef<MarkerRef, NativeMarkerProps>(
     (props, ref) => {
       const coordinate = lngLatFromWrapper([props.longitude, props.latitude]);
       const offset = pointFromWrapper(props.offset ?? [0, 0]);
       const generatedId = useId();
       const annotationRef = useRef<MarkerRef>(null);
-      const [annotationRevision, setAnnotationRevision] = useState(0);
       const markerId = props.id ?? generatedId;
       const isAnnotation = props.renderMode === "annotation";
       const reportError = useActiveCallback(props.onError);
@@ -120,14 +111,6 @@ export const createNativeUI = (options: NativeUIOptions): NativeUI => {
         [isAnnotation]
       );
 
-      const markerClick = useActiveCallback((event: MarkerEvent): void => {
-        props.onClick?.(event);
-        // RNMapbox toggles selection on taps. Reset until it exposes per-tap events.
-        if (options.backend === "mapbox-native") {
-          setAnnotationRevision((revision) => revision + 1);
-        }
-      });
-
       const content = (
         <View
           {...composeViewResponders(responders, props.hostProps)}
@@ -145,12 +128,11 @@ export const createNativeUI = (options: NativeUIOptions): NativeUI => {
 
       if (isAnnotation) {
         return (
-          <options.Annotation
+          <Annotation
             {...hostProps}
-            key={annotationRevision}
             ref={annotationRef}
             id={markerId}
-            onClick={markerClick}
+            onClick={props.onClick}
           />
         );
       }

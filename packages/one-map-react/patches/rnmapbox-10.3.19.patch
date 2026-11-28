@@ -2748,3 +2748,148 @@ index a2e2a35..1e65f2f 100644
        
        if var styleLayer = self.styleLayer as? LayerType,
           let reactStyle = self.reactStyle {
+diff --git a/android/src/main/java/com/rnmapbox/rnmbx/components/annotation/RNMBXPointAnnotation.kt b/android/src/main/java/com/rnmapbox/rnmbx/components/annotation/RNMBXPointAnnotation.kt
+index 30091e8..048b394 100644
+--- a/android/src/main/java/com/rnmapbox/rnmbx/components/annotation/RNMBXPointAnnotation.kt
++++ b/android/src/main/java/com/rnmapbox/rnmbx/components/annotation/RNMBXPointAnnotation.kt
+@@ -212,9 +212,9 @@ class RNMBXPointAnnotation(private val mContext: Context, private val mManager:
+         }
+     }
+ 
+-    fun doDeselect() {
++    fun doDeselect(deselectedByTap: Boolean = false) {
+         mIsSelected = false
+-        mManager.handleEvent(makeEvent(false))
++        mManager.handleEvent(makeEvent(false, deselectedByTap = deselectedByTap))
+         mCalloutSymbol?.let { mCalloutSymbol ->
+             pointAnnotations?.delete(mCalloutSymbol)
+         }
+@@ -319,11 +319,11 @@ class RNMBXPointAnnotation(private val mContext: Context, private val mManager:
+         }
+     }
+ 
+-    private fun makeEvent(isSelect: Boolean): PointAnnotationClickEvent {
++    private fun makeEvent(isSelect: Boolean, deselectedByTap: Boolean = false): PointAnnotationClickEvent {
+         val type = if (isSelect) EventTypes.ANNOTATION_SELECTED else EventTypes.ANNOTATION_DESELECTED
+         val latLng = GeoJSONUtils.toLatLng(mCoordinate!!)
+         val screenPos = getScreenPosition(latLng)
+-        return PointAnnotationClickEvent(this, latLng, ScreenCoordinate(screenPos.x.toDouble(), screenPos.y.toDouble()), type)
++        return PointAnnotationClickEvent(this, latLng, ScreenCoordinate(screenPos.x.toDouble(), screenPos.y.toDouble()), type, deselectedByTap)
+     }
+ 
+     private fun makeDragEvent(type: String): PointAnnotationDragEvent {
+diff --git a/android/src/main/java/com/rnmapbox/rnmbx/components/annotation/RNMBXPointAnnotationCoordinator.kt b/android/src/main/java/com/rnmapbox/rnmbx/components/annotation/RNMBXPointAnnotationCoordinator.kt
+index 076eea1..f50389d 100644
+--- a/android/src/main/java/com/rnmapbox/rnmbx/components/annotation/RNMBXPointAnnotationCoordinator.kt
++++ b/android/src/main/java/com/rnmapbox/rnmbx/components/annotation/RNMBXPointAnnotationCoordinator.kt
+@@ -113,7 +113,7 @@ class RNMBXPointAnnotationCoordinator(val mapView: MapPluginProviderDelegate, la
+             newSelected = null
+         }
+ 
+-        oldSelected?.let { deselectAnnotation(it) }
++        oldSelected?.let { deselectAnnotation(it, deselectedByTap = it == pointAnnotation) }
+         newSelected?.let { selectAnnotation(it) }
+ 
+     }
+@@ -137,9 +137,9 @@ class RNMBXPointAnnotationCoordinator(val mapView: MapPluginProviderDelegate, la
+         annotation.doSelect(true)
+     }
+ 
+-    fun deselectAnnotation(annotation: RNMBXPointAnnotation) {
++    fun deselectAnnotation(annotation: RNMBXPointAnnotation, deselectedByTap: Boolean = false) {
+         selected = null
+-        annotation.doDeselect()
++        annotation.doDeselect(deselectedByTap = deselectedByTap)
+     }
+ 
+     fun remove(annotation: RNMBXPointAnnotation) {
+diff --git a/android/src/main/java/com/rnmapbox/rnmbx/events/PointAnnotationClickEvent.java b/android/src/main/java/com/rnmapbox/rnmbx/events/PointAnnotationClickEvent.java
+index 4d76038..4347aa4 100644
+--- a/android/src/main/java/com/rnmapbox/rnmbx/events/PointAnnotationClickEvent.java
++++ b/android/src/main/java/com/rnmapbox/rnmbx/events/PointAnnotationClickEvent.java
+@@ -18,12 +18,14 @@ public class PointAnnotationClickEvent extends MapClickEvent {
+     private RNMBXPointAnnotation mView;
+     private LatLng mTouchedLatLng;
+     private ScreenCoordinate mScreenPoint;
++    private final boolean mDeselectedByTap;
+ 
+-    public PointAnnotationClickEvent(RNMBXPointAnnotation view, @NonNull LatLng latLng, @NonNull ScreenCoordinate screenPoint, String eventType) {
++    public PointAnnotationClickEvent(RNMBXPointAnnotation view, @NonNull LatLng latLng, @NonNull ScreenCoordinate screenPoint, String eventType, boolean deselectedByTap) {
+         super(view, latLng, screenPoint, eventType);
+         mView = view;
+         mTouchedLatLng = latLng;
+         mScreenPoint = screenPoint;
++        mDeselectedByTap = deselectedByTap;
+     }
+ 
+     @Override
+@@ -37,6 +39,9 @@ public class PointAnnotationClickEvent extends MapClickEvent {
+         properties.putString("id", mView.getID());
+         properties.putDouble("screenPointX", mScreenPoint.getX());
+         properties.putDouble("screenPointY", mScreenPoint.getY());
++        if (mDeselectedByTap) {
++            properties.putBoolean("deselectedByTap", true);
++        }
+         return GeoJSONUtils.toPointFeature(mTouchedLatLng, properties);
+     }
+ }
+diff --git a/ios/RNMBX/RNMBXMapView.swift b/ios/RNMBX/RNMBXMapView.swift
+index aaa0a98..2b276e1 100644
+--- a/ios/RNMBX/RNMBXMapView.swift
++++ b/ios/RNMBX/RNMBXMapView.swift
+@@ -2258,9 +2258,9 @@ class RNMBXPointAnnotationManager : AnnotationInteractionDelegate {
+     }
+   }
+ 
+-  func deselectCurrentlySelected(deselectAnnotationOnTap: Bool = false) -> Bool {
++  func deselectCurrentlySelected(deselectAnnotationOnTap: Bool = false, deselectedByTap: Bool = false) -> Bool {
+     if let selected = selected {
+-      selected.doDeselect(deselectAnnotationOnMapTap: deselectAnnotationOnTap)
++      selected.doDeselect(deselectAnnotationOnMapTap: deselectAnnotationOnTap, deselectedByTap: deselectedByTap)
+       self.selected = nil
+       return true
+     }
+@@ -2275,7 +2275,7 @@ class RNMBXPointAnnotationManager : AnnotationInteractionDelegate {
+       newSelected = nil
+     }
+ 
+-    deselectCurrentlySelected()
++    deselectCurrentlySelected(deselectedByTap: newSelected == nil)
+ 
+     if let newSelected = newSelected {
+       newSelected.doSelect()
+diff --git a/ios/RNMBX/RNMBXPointAnnotation.swift b/ios/RNMBX/RNMBXPointAnnotation.swift
+index 62b3abf..bc66357 100644
+--- a/ios/RNMBX/RNMBXPointAnnotation.swift
++++ b/ios/RNMBX/RNMBXPointAnnotation.swift
+@@ -181,7 +181,7 @@ public class RNMBXPointAnnotation : RNMBXInteractiveElement {
+     return image
+   }
+   
+-  func makeEvent(isSelect: Bool, deselectAnnotationOnMapTap: Bool = false) -> RNMBXEvent {
++  func makeEvent(isSelect: Bool, deselectAnnotationOnMapTap: Bool = false, deselectedByTap: Bool = false) -> RNMBXEvent {
+     let position = superview?.convert(layer.position, to: nil)
+     let location = map?.mapboxMap.coordinate(for: position!)
+     var geojson = Feature(geometry: .point(Point(location!)))
+@@ -193,6 +193,9 @@ public class RNMBXPointAnnotation : RNMBXInteractiveElement {
+     if deselectAnnotationOnMapTap {
+       properties["deselectAnnotationOnMapTap"] = true
+     }
++    if deselectedByTap {
++      properties["deselectedByTap"] = true
++    }
+     geojson.properties = properties
+     let event = RNMBXEvent(type:isSelect ? .annotationSelected : .annotationDeselected, payload: logged("doHandleTap") { try geojson.toJSON() })
+     return event
+@@ -207,9 +210,9 @@ public class RNMBXPointAnnotation : RNMBXInteractiveElement {
+     onSelect()
+   }
+ 
+-  func doDeselect(deselectAnnotationOnMapTap: Bool = false) {
++  func doDeselect(deselectAnnotationOnMapTap: Bool = false, deselectedByTap: Bool = false) {
+     self.selected = false
+-    let event = makeEvent(isSelect: false, deselectAnnotationOnMapTap: deselectAnnotationOnMapTap)
++    let event = makeEvent(isSelect: false, deselectAnnotationOnMapTap: deselectAnnotationOnMapTap, deselectedByTap: deselectedByTap)
+     if let onDeselected = onDeselected {
+       onDeselected(event.toJSON())
+     }

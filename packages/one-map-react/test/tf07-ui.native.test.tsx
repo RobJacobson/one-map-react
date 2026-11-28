@@ -74,45 +74,52 @@ const FixtureSessionProvider = ({
   </MapSessionContext.Provider>
 );
 
-const refresh = jest.fn(async () => undefined);
+const mockRefresh = jest.fn(async () => undefined);
 
 type MapboxAnnotationProps = ComponentProps<
   typeof import("@rnmapbox/maps").PointAnnotation
 >;
 
 jest.mock("@rnmapbox/maps", () => {
-  const React = require("react");
+  const React = jest.requireActual<typeof import("react")>("react");
   const Native = require("react-native");
   return {
-    PointAnnotation: React.forwardRef(
-      (props: MapboxAnnotationProps, ref: unknown) => {
-        const selected = React.useRef(false);
-        React.useImperativeHandle(ref, () => ({ refresh: () => undefined }));
+    // RNMapbox handles native events with class methods that read this.props.
+    PointAnnotation: class extends React.Component<MapboxAnnotationProps> {
+      selected = false;
+
+      refresh = mockRefresh;
+
+      press = () => {
+        this.selected = !this.selected;
+        const event = {
+          type: "Feature" as const,
+          geometry: {
+            type: "Point" as const,
+            coordinates: this.props.coordinate,
+          },
+          properties: {
+            screenPointX: 100,
+            screenPointY: 200,
+            ...(!this.selected && { deselectedByTap: true }),
+          },
+        };
+        if (this.selected) this.props.onSelected?.(event);
+        else this.props.onDeselected?.(event);
+      };
+
+      render() {
         return React.createElement(
           Native.View,
           {
-            ...props,
+            ...this.props,
             testID: "mapbox-annotation",
-            onPress: () => {
-              // RNMapbox toggles selection on repeated taps.
-              // eslint-disable-next-line react/immutability -- This mock useRef tracks SDK selection toggled by a press; the untyped require hides the ref from analysis.
-              selected.current = !selected.current;
-              const event = {
-                type: "Feature" as const,
-                geometry: {
-                  type: "Point" as const,
-                  coordinates: props.coordinate,
-                },
-                properties: { screenPointX: 100, screenPointY: 200 },
-              };
-              if (selected.current) props.onSelected?.(event);
-              else props.onDeselected?.(event);
-            },
+            onPress: this.press,
           },
-          props.children
+          this.props.children
         );
       }
-    ),
+    },
     MarkerView: () => null,
     Callout: () => null,
     Annotation: () => null,
@@ -145,14 +152,11 @@ jest.mock("@maplibre/maplibre-react-native", () => {
 });
 const AnnotationHost = forwardRef<MarkerRef, NativeAnnotationHostProps>(
   ({ children }, ref) => {
-    useImperativeHandle(ref, () => ({ refresh }), []);
+    useImperativeHandle(ref, () => ({ refresh: mockRefresh }), []);
     return <View>{children}</View>;
   }
 );
-const ui = createNativeUI({
-  Annotation: AnnotationHost,
-  backend: "mapbox-native",
-});
+const ui = createNativeUI(AnnotationHost);
 
 const MarkerMap = forwardRef<MapRef, NativeMapInputs>(({ children }, _ref) => (
   <>{children}</>
@@ -165,6 +169,10 @@ const components = {
   ...ui,
 };
 const { Marker: BoundMarker } = createNativeMapBinding(MarkerMap, components);
+const { Marker: MapboxMarker } = createNativeMapBinding(MarkerMap, {
+  ...components,
+  ...mapboxNativeUI,
+});
 
 const sessionFixture = (backend: NativeBackend = "mapbox-native") => {
   const project = jest.fn(async (): Promise<Point> => [100, 200]);
@@ -286,7 +294,7 @@ const nativeTouch = async (
 afterEach(() => {
   jest.restoreAllMocks();
   jest.useRealTimers();
-  refresh.mockClear();
+  mockRefresh.mockClear();
 });
 
 describe("TF07 native UI composition", () => {
@@ -951,6 +959,63 @@ describe("TF07 native UI composition", () => {
     expect(annotation().props.anchor).toEqual({ x: 0.8, y: 0.2 });
   });
 
+  test("RNMapbox annotation keeps its child when tapped with and without a click handler", async () => {
+    const { session } = sessionFixture();
+    const ref = createRef<MarkerRef>();
+    const clicked = jest.fn(async () => {
+      await Promise.resolve();
+      await ref.current?.refresh();
+    });
+    const Pin = () => {
+      const [label, setLabel] = useState("Initial");
+      return (
+        <Pressable onPress={() => setLabel("Updated")}>
+          <Text>{label}</Text>
+        </Pressable>
+      );
+    };
+    const tree = (onClick?: () => void) => (
+      <FixtureSessionProvider value={session}>
+        <MapboxMarker
+          ref={ref}
+          longitude={10}
+          latitude={20}
+          renderMode="annotation"
+          onClick={onClick}
+        >
+          <Pin />
+        </MapboxMarker>
+      </FixtureSessionProvider>
+    );
+    const view = await render(tree());
+    const annotation = () => view.getByTestId("mapbox-annotation");
+    await fireEvent.press(view.getByText("Initial"));
+    await fireEvent.press(annotation());
+    expect(view.getByText("Updated")).toBeTruthy();
+    expect(annotation().props.onSelected).toBeUndefined();
+    expect(annotation().props.onDeselected).toBeUndefined();
+
+    await view.rerender(tree(clicked));
+    await fireEvent.press(annotation());
+    expect(clicked).toHaveBeenCalledTimes(1);
+    await fireEvent.press(annotation());
+    expect(clicked).toHaveBeenCalledTimes(2);
+    expect(view.getByText("Updated")).toBeTruthy();
+    await expect(clicked.mock.results[1]?.value).resolves.toBeUndefined();
+    expect(mockRefresh).toHaveBeenCalledTimes(2);
+
+    // Map taps and selection moving to another annotation also deselect this one.
+    await fireEvent(annotation(), "deselected", { properties: {} });
+    await fireEvent(annotation(), "deselected", {
+      properties: { deselectAnnotationOnMapTap: true },
+    });
+    expect(clicked).toHaveBeenCalledTimes(2);
+    await view.rerender(tree());
+    await fireEvent.press(annotation());
+    expect(clicked).toHaveBeenCalledTimes(2);
+    expect(view.getByText("Updated")).toBeTruthy();
+  });
+
   test.each(["ios", "android"] as const)(
     "Mapbox %s annotation reports consecutive taps and retains refresh",
     async (os) => {
@@ -1045,12 +1110,17 @@ describe("TF07 native UI composition", () => {
     await annotation.unmount();
   });
 
-  test.each(["view", "annotation"] as const)(
-    "%s activation keeps committed callbacks during a suspended update",
-    async (renderMode) => {
+  test.each([
+    { renderMode: "view", change: "replace" },
+    { renderMode: "annotation", change: "replace" },
+    { renderMode: "annotation", change: "remove" },
+  ] as const)(
+    "$renderMode activation keeps its callback during a suspended $change update",
+    async ({ renderMode, change }) => {
       const fixture = sessionFixture();
       const committed = jest.fn();
       const abandoned = jest.fn();
+      const nextCallback = change === "remove" ? undefined : abandoned;
       const pending = new Promise<never>(() => {});
       let suspend = () => {};
       const Pending = ({ enabled }: { readonly enabled: boolean }) => {
@@ -1069,7 +1139,7 @@ describe("TF07 native UI composition", () => {
               latitude={20}
               anchor="bottom"
               renderMode={renderMode}
-              onClick={enabled ? abandoned : committed}
+              onClick={enabled ? nextCallback : committed}
               {...{ hostProps: { testID: "committed-marker" } }}
             />
             <Pending enabled={enabled} />
@@ -1318,7 +1388,7 @@ describe("TF07 native UI composition", () => {
       </FixtureSessionProvider>
     );
     await ref.current?.refresh();
-    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
     await view.unmount();
     await render(
       <FixtureSessionProvider value={fixture.session}>
@@ -1326,7 +1396,7 @@ describe("TF07 native UI composition", () => {
       </FixtureSessionProvider>
     );
     await ref.current?.refresh();
-    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
   });
 
   test("onResponderTerminationRequest honors hostProps and defaults to true on active live markers", async () => {
