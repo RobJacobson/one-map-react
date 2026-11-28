@@ -30,11 +30,6 @@ const reactTypes = join(root, "node_modules/@types/react");
 const retiredClusterMethods =
   '"getClusterExpansionZoom" | "getClusterLeaves" | "getClusterChildren"';
 const styleSpecName = "@maplibre/maplibre-gl-style-spec";
-const styleSpec = join(
-  root,
-  "packages/one-map-react/node_modules",
-  styleSpecName
-);
 
 const backends = [
   "react-map-gl",
@@ -139,6 +134,16 @@ const main = async () => {
     const manifest = JSON.parse(
       run("tar", ["-xOzf", archive, "package/package.json"], output)
     );
+    for (const field of [
+      "dependencies",
+      "optionalDependencies",
+      "peerDependencies",
+    ]) {
+      assert(
+        !Object.hasOwn(manifest[field] ?? {}, styleSpecName),
+        `Packed ${field} must omit ${styleSpecName}.`
+      );
+    }
     const expo = JSON.parse(
       readFileSync(join(root, "apps/expo/package.json"), "utf8")
     );
@@ -163,6 +168,8 @@ const main = async () => {
     );
     assert(files.includes("package/dist/index.d.ts"));
     assert(files.includes("package/dist/contracts/camera-types.d.ts"));
+    assert(files.includes("package/dist/LICENSE.geojson.txt"));
+    assert(files.includes("package/dist/LICENSE.maplibre-gl-style-spec.txt"));
     const contractJavaScript = files.find((file) =>
       /^package\/dist\/contracts\/[^/]+\.js$/.test(file)
     );
@@ -252,24 +259,12 @@ const checkConsumer = async (archive, scenario) => {
       ],
       consumer
     );
-  } else {
-    // This offline fixture hand-installs declarations. Include the version the archive declares.
-    const dependency = JSON.parse(
-      readFileSync(join(styleSpec, "package.json"), "utf8")
-    );
-    const manifest = JSON.parse(
-      readFileSync(join(installed, "package.json"), "utf8")
-    );
-    assert.equal(manifest.dependencies[styleSpecName], dependency.version);
-    const target = join(consumer, "node_modules", styleSpecName);
-    for (const file of ["package.json", dependency.types]) {
-      cpSync(join(styleSpec, file), join(target, file));
-    }
   }
 
   if (scenario.name === "common") {
-    walkDeclarations(join(installed, "dist/index.d.ts"), backends);
-    walkDeclarations(join(installed, "dist/native-extensions.d.ts"), backends);
+    const forbidden = [...backends, styleSpecName];
+    walkDeclarations(join(installed, "dist/index.d.ts"), forbidden);
+    walkDeclarations(join(installed, "dist/native-extensions.d.ts"), forbidden);
     writeFileSync(
       join(consumer, "common.mjs"),
       `import assert from "node:assert/strict";
@@ -321,7 +316,15 @@ import type { MapSetupProps } from "one-map-react";
 import type * as Legacy from "one-map-react/legacy";
 // @ts-expect-error The root layer types reject cross-family properties.
 const badLine: LayerProps = { id: "bad-line", type: "line", paint: { "circle-radius": 3 } };
-const routes: LayerProps = { id: "routes", type: "line", paint: { "line-width-transition": { duration: 250 } } };
+// @ts-expect-error The root layer types reject unknown expression operators.
+const badExpression: LayerProps = { id: "bad-expression", type: "line", paint: { "line-width": ["unknown", 1] } };
+const zoomWidth = ["interpolate", ["linear"], ["zoom"], 0, 1, 12, 3] as const;
+const routes: LayerProps = {
+  id: "routes",
+  type: "line",
+  layout: { "line-cap": "round" },
+  paint: { "line-width": zoomWidth, "line-width-transition": { duration: 250 } },
+};
 void routes;
 declare const commonRef: MapRef;
 // @ts-expect-error Native cluster queries use the source handle.
@@ -448,6 +451,17 @@ void selectedRefHasNoClusterMethods${index};`;
     ["-p", "tsconfig.json", "--traceResolution"],
     consumer
   );
+  if (scenario.name === "common") {
+    writeFileSync(
+      join(consumer, "tsconfig.layers.json"),
+      JSON.stringify({
+        extends: "./tsconfig.json",
+        compilerOptions: { skipLibCheck: false },
+        files: ["node_modules/one-map-react/dist/contracts/layer-types.d.ts"],
+      })
+    );
+    run(compiler, ["-p", "tsconfig.layers.json"], consumer);
+  }
   for (const [entry, backend] of scenario.entries) {
     assert(
       trace.includes(
@@ -463,6 +477,10 @@ void selectedRefHasNoClusterMethods${index};`;
       `Unexpected peer: ${peer}`
     );
   }
+  assert(
+    !existsSync(join(consumer, "node_modules", styleSpecName)),
+    `Unexpected dependency: ${styleSpecName}`
+  );
   evidence.push({
     scenario: scenario.name,
     archiveSha256: createHash("sha256")

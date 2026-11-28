@@ -101,8 +101,9 @@
     "packages/one-map-react": {
       "name": "one-map-react",
       "version": "0.1.0-rc.11",
-      "dependencies": {
+      "devDependencies": {
         "@maplibre/maplibre-gl-style-spec": "26.2.1",
+        "@types/geojson": "7946.0.16",
       },
       "peerDependencies": {
         "@maplibre/maplibre-react-native": "11.5.1",
