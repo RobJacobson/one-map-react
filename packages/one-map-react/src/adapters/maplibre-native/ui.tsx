@@ -18,6 +18,7 @@ import {
   type NativeAnnotationHostProps,
   useNativeAnnotationRefresh,
 } from "../shared/native-ui.js";
+import { useActiveCallback } from "../shared/use-active-callback.js";
 import {
   lngLatFromWrapper,
   pointFromWrapper,
@@ -30,13 +31,14 @@ type AnnotationEvent = Parameters<
 const MaplibreAnnotationHost = forwardRef<MarkerRef, NativeAnnotationHostProps>(
   (props, ref): ReactElement => {
     const annotationRef = useRef<ViewAnnotationRef>(null);
+    const click = useActiveCallback((event: AnnotationEvent) => {
+      props.onClick?.({
+        lngLat: lngLatFromWrapper(event.nativeEvent.lngLat),
+        point: pointFromWrapper(event.nativeEvent.point),
+      });
+    });
 
     useNativeAnnotationRefresh(ref, annotationRef, "MapLibre");
-
-    const normalize = (event: AnnotationEvent) => ({
-      lngLat: lngLatFromWrapper(event.nativeEvent.lngLat),
-      point: pointFromWrapper(event.nativeEvent.point),
-    });
 
     return (
       <ViewAnnotation
@@ -47,7 +49,7 @@ const MaplibreAnnotationHost = forwardRef<MarkerRef, NativeAnnotationHostProps>(
         offset={[props.offset[0], props.offset[1]]}
         onPress={(event: AnnotationEvent) => {
           event.stopPropagation();
-          props.onClick?.(normalize(event));
+          click(event);
         }}
       >
         {props.children}
@@ -57,10 +59,7 @@ const MaplibreAnnotationHost = forwardRef<MarkerRef, NativeAnnotationHostProps>(
 );
 
 /** Native MapLibre annotations and controls used by the selected adapter. */
-export const maplibreNativeUI = createNativeUI({
-  Annotation: MaplibreAnnotationHost,
-  backend: "maplibre-native",
-});
+export const maplibreNativeUI = createNativeUI(MaplibreAnnotationHost);
 
 /** Direct live native marker, including animatable-ref access. */
 export const MarkerView = NativeMarker;

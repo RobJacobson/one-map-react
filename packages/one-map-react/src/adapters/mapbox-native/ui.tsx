@@ -3,12 +3,13 @@ import {
   type ComponentProps,
   forwardRef,
   type ReactElement,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import { type LayoutChangeEvent, Platform, View } from "react-native";
 
-import type { MarkerRef } from "../../contracts/ui-types.js";
+import type { MarkerEvent, MarkerRef } from "../../contracts/ui-types.js";
 import { anchorFraction } from "../shared/native-marker-overlay.js";
 import {
   createNativeUI,
@@ -17,6 +18,7 @@ import {
 } from "../shared/native-ui.js";
 import { useActiveCallback } from "../shared/use-active-callback.js";
 import {
+  isRecord,
   lngLatFromWrapper,
   pointFromWrapper,
   updateLayoutSize,
@@ -28,8 +30,15 @@ type AnnotationEvent = Parameters<
 
 const MapboxAnnotationHost = forwardRef<MarkerRef, NativeAnnotationHostProps>(
   (props, ref): ReactElement => {
-    // PointAnnotation's class handler reads props even during a suspended render.
-    const click = useActiveCallback(props.onClick);
+    const { onClick } = props;
+    const isInteractive = onClick !== undefined;
+    const [isListening, setListening] = useState(isInteractive);
+    const activate = useActiveCallback(
+      (event: AnnotationEvent, isDeselection = false): void => {
+        if (!onClick || (isDeselection && !wasDeselectedByTap(event))) return;
+        onClick(normalizeAnnotationEvent(event));
+      }
+    );
     const annotationRef =
       useRef<InstanceType<typeof Mapbox.PointAnnotation>>(null);
     const [size, setSize] = useState({ width: 0, height: 0 });
@@ -51,6 +60,11 @@ const MapboxAnnotationHost = forwardRef<MarkerRef, NativeAnnotationHostProps>(
 
     useNativeAnnotationRefresh(ref, annotationRef, "RNMapbox");
 
+    useLayoutEffect(() => {
+      // eslint-disable-next-line react/set-state-in-effect -- PointAnnotation's class handlers can read props from a suspended render, so only a committed update changes listener attachment.
+      setListening(isInteractive);
+    }, [isInteractive]);
+
     const measure = (event: LayoutChangeEvent): void => {
       const { width, height } = event.nativeEvent.layout;
       setSize((previous) => updateLayoutSize(previous, width, height));
@@ -71,26 +85,18 @@ const MapboxAnnotationHost = forwardRef<MarkerRef, NativeAnnotationHostProps>(
         </View>
       </View>
     );
-    const normalize = (event: AnnotationEvent) => ({
-      lngLat: lngLatFromWrapper(event.geometry.coordinates),
-      // Pinned RNMapbox iOS reports window coordinates for annotation screen points.
-      ...(Platform.OS === "ios"
-        ? {}
-        : {
-            point: pointFromWrapper({
-              x: event.properties.screenPointX,
-              y: event.properties.screenPointY,
-            }),
-          }),
-    });
-
     return (
       <Mapbox.PointAnnotation
         ref={annotationRef}
         id={props.id}
         coordinate={[props.lngLat[0], props.lngLat[1]]}
         anchor={anchor}
-        onSelected={(event: AnnotationEvent) => click(normalize(event))}
+        onSelected={isListening ? activate : undefined}
+        onDeselected={
+          isListening
+            ? (event: AnnotationEvent) => activate(event, true)
+            : undefined
+        }
       >
         {content}
       </Mapbox.PointAnnotation>
@@ -99,10 +105,7 @@ const MapboxAnnotationHost = forwardRef<MarkerRef, NativeAnnotationHostProps>(
 );
 
 /** Native Mapbox annotations and controls used by the selected adapter. */
-export const mapboxNativeUI = createNativeUI({
-  Annotation: MapboxAnnotationHost,
-  backend: "mapbox-native",
-});
+export const mapboxNativeUI = createNativeUI(MapboxAnnotationHost);
 
 /** Direct live native marker, including wrapper-specific collision options. */
 export const MarkerView = Mapbox.MarkerView;
@@ -112,3 +115,21 @@ export const PointAnnotation = Mapbox.PointAnnotation;
 export const Callout = Mapbox.Callout;
 /** Native layer annotation for animated and rotated marker imagery. */
 export const Annotation = Mapbox.Annotation;
+
+const wasDeselectedByTap = (event: AnnotationEvent): boolean => {
+  const properties: unknown = event.properties;
+  return isRecord(properties) && properties.deselectedByTap === true;
+};
+
+const normalizeAnnotationEvent = (event: AnnotationEvent): MarkerEvent => ({
+  lngLat: lngLatFromWrapper(event.geometry.coordinates),
+  // Pinned RNMapbox iOS reports window coordinates for annotation screen points.
+  ...(Platform.OS === "ios"
+    ? {}
+    : {
+        point: pointFromWrapper({
+          x: event.properties.screenPointX,
+          y: event.properties.screenPointY,
+        }),
+      }),
+});
