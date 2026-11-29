@@ -5,6 +5,17 @@ import type {
 import type { GeoJsonFeature } from "../../contracts/source-types.js";
 import { isRecord } from "./wrapper-values.js";
 
+type MutableFeatureStateValue =
+  | boolean
+  | number
+  | string
+  | MutableFeatureStateValue[]
+  | MutableFeatureState;
+
+interface MutableFeatureState {
+  [key: string]: MutableFeatureStateValue;
+}
+
 /**
  * Normalizes a wrapper query result into a feature array.
  *
@@ -118,7 +129,7 @@ export const requireSourceLayerName = (sourceLayer: unknown): string => {
  */
 export const copyValidatedFeatureState = (
   state: FeatureState
-): Record<string, unknown> => {
+): MutableFeatureState => {
   if (!isNonArrayRecord(state)) {
     throw new Error("Feature state must be an object.");
   }
@@ -151,7 +162,10 @@ const invalidStateError = (topKey: string): Error =>
     `Feature state key "${topKey}" must be JSON without null, undefined, or non-finite numbers.`
   );
 
-const copyStateValue = (value: unknown, topKey: string): unknown => {
+const copyStateValue = (
+  value: unknown,
+  topKey: string
+): MutableFeatureStateValue => {
   if (typeof value === "boolean" || typeof value === "string") {
     return value;
   }
@@ -166,7 +180,7 @@ const copyStateValue = (value: unknown, topKey: string): unknown => {
 
   if (Array.isArray(value)) {
     const { length } = value;
-    const copied: unknown[] = [];
+    const copied: MutableFeatureStateValue[] = [];
 
     // Array methods skip holes, and Object.hasOwn blocks inherited indices.
     for (let index = 0; index < length; index += 1) {
@@ -190,13 +204,13 @@ const copyStateValue = (value: unknown, topKey: string): unknown => {
 const copyRecord = (
   record: Record<string, unknown>,
   topKey?: string
-): Record<string, unknown> =>
-  Object.fromEntries(
-    Object.entries(record).map(([key, value]) => [
-      key,
-      copyStateValue(value, topKey ?? key),
-    ])
-  );
+): MutableFeatureState => {
+  const copyEntry = ([key, value]: [string, unknown]): [
+    string,
+    MutableFeatureStateValue,
+  ] => [key, copyStateValue(value, topKey ?? key)];
+  return Object.fromEntries(Object.entries(record).map(copyEntry));
+};
 
 const isNonArrayRecord = (value: unknown): value is Record<string, unknown> =>
   isRecord(value) && !Array.isArray(value);

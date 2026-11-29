@@ -1,0 +1,30 @@
+diff --git a/dist/components/map.d.ts b/dist/components/map.d.ts
+index 38eb29d..359a109 100644
+--- a/dist/components/map.d.ts
++++ b/dist/components/map.d.ts
+@@ -19,9 +19,9 @@ export type MapProps = MapInitOptions & MapboxProps & GlobalSettings & {
+     style?: CSSProperties;
+     children?: any;
+ };
+-export declare const Map: React.ForwardRefExoticComponent<MapInitOptions & Partial<import("..").ViewState> & import("..").MapCallbacks & {
++export declare const Map: React.ForwardRefExoticComponent<MapInitOptions & Partial<import("../index.js").ViewState> & import("../index.js").MapCallbacks & {
+     mapboxAccessToken?: string;
+-    initialViewState?: Partial<import("..").ViewState> & {
++    initialViewState?: Partial<import("../index.js").ViewState> & {
+         bounds?: import("mapbox-gl").LngLatBoundsLike;
+         fitBoundsOptions?: {
+             offset?: import("mapbox-gl").PointLike;
+@@ -31,11 +31,11 @@ export declare const Map: React.ForwardRefExoticComponent<MapInitOptions & Parti
+         };
+     };
+     gl?: WebGLRenderingContext;
+-    viewState?: import("..").ViewState & {
++    viewState?: import("../index.js").ViewState & {
+         width: number;
+         height: number;
+     };
+-    mapStyle?: string | import("mapbox-gl").StyleSpecification | import("..").ImmutableLike<import("mapbox-gl").StyleSpecification>;
++    mapStyle?: string | import("mapbox-gl").StyleSpecification | import("../index.js").ImmutableLike<import("mapbox-gl").StyleSpecification>;
+     styleDiffing?: boolean;
+     projection?: import("mapbox-gl").ProjectionSpecification | import("mapbox-gl").ProjectionSpecification["name"];
+     fog?: import("mapbox-gl").FogSpecification;

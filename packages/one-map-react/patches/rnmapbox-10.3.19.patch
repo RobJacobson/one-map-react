@@ -1321,19 +1321,158 @@ similarity index 100%
 rename from lib/module/specs/NativeMapViewModule.js
 rename to lib/module/specs/NativeRNMBXMapViewModule.js
 diff --git a/lib/typescript/src/Mapbox.native.d.ts b/lib/typescript/src/Mapbox.native.d.ts
-index 504e37c..64a7d1d 100644
+index 504e37c..081afbb 100644
 --- a/lib/typescript/src/Mapbox.native.d.ts
 +++ b/lib/typescript/src/Mapbox.native.d.ts
-@@ -1,4 +1,4 @@
+@@ -1,66 +1,66 @@
 -export * from './RNMBXModule';
+-export { Camera, UserTrackingMode, type CameraPadding, type CameraAnimationMode, type CameraBounds, type CameraStop, } from './components/Camera';
+-export { Atmosphere } from './components/Atmosphere';
+-export { Snow } from './components/Snow';
+-export { Rain } from './components/Rain';
+-export { default as MapView, type MapState, type ScreenPointPayload, type DebugOption, } from './components/MapView';
+-export { default as Light } from './components/Light';
+-export { default as PointAnnotation } from './components/PointAnnotation';
+-export { default as PointAnnotationManager } from './components/PointAnnotationManager';
+-export { default as Annotation } from './components/Annotation';
+-export { default as Callout } from './components/Callout';
+-export { default as StyleImport } from './components/StyleImport';
+-export type { StandardStyleConfig } from './components/StyleImport';
+-export { default as UserLocation, UserLocationRenderMode, } from './components/UserLocation';
+-export { default as LocationPuck } from './components/LocationPuck';
+-export { default as VectorSource } from './components/VectorSource';
+-export { ShapeSource } from './components/ShapeSource';
+-export { default as RasterSource } from './components/RasterSource';
+-export { default as RasterArraySource } from './components/RasterArraySource';
+-export { default as RasterDemSource } from './components/RasterDemSource';
+-export { default as ImageSource } from './components/ImageSource';
+-export { Viewport } from './components/Viewport';
+-export { default as Models } from './components/Models';
+-export { default as Images, type ImageEntry } from './components/Images';
+-export { default as Image } from './components/Image';
+-export { default as FillLayer } from './components/FillLayer';
+-export { default as FillExtrusionLayer } from './components/FillExtrusionLayer';
+-export { default as HeatmapLayer } from './components/HeatmapLayer';
+-export { default as LineLayer } from './components/LineLayer';
+-export { default as CircleLayer } from './components/CircleLayer';
+-export { default as SkyLayer } from './components/SkyLayer';
+-export { default as ModelLayer } from './components/ModelLayer';
+-export { SymbolLayer } from './components/SymbolLayer';
+-export { default as RasterLayer } from './components/RasterLayer';
+-export { default as RasterParticleLayer } from './components/RasterParticleLayer';
+-export { default as HillshadeLayer } from './components/HillshadeLayer';
+-export { default as BackgroundLayer } from './components/BackgroundLayer';
+-export { default as CustomLocationProvider } from './components/CustomLocationProvider';
+-export { Terrain } from './components/Terrain';
+-export { default as CameraGestureObserver } from './components/CameraGestureObserver';
+-export { type OnCameraChangedEvent, type OnMapSteadyEvent, } from './specs/RNMBXCameraGestureObserverNativeComponent';
+-export { default as locationManager, type Location, } from './modules/location/locationManager';
+-export { default as offlineManager, OfflineCreatePackOptions, } from './modules/offline/offlineManager';
+-export { default as offlineManagerLegacy } from './modules/offline/offlineManagerLegacy';
+-export { default as TileStore } from './modules/offline/TileStore';
+-export { default as snapshotManager, type SnapshotOptions, } from './modules/snapshot/snapshotManager';
+-export { default as MarkerView } from './components/MarkerView';
+-export { default as Animated } from './utils/animated/Animated';
+-export { AnimatedCoordinatesArray, AnimatedExtractCoordinateFromArray, AnimatedPoint, AnimatedRouteCoordinatesArray, AnimatedShape, } from './classes';
+-export { default as Style } from './components/Style';
+-export { default as Logger, type LogLevel } from './utils/Logger';
+-export { requestAndroidLocationPermissions } from './requestAndroidLocationPermissions';
+-export { getAnnotationsLayerID } from './utils/getAnnotationsLayerID';
+-export { normalizeLanguageTag } from './utils/normalizeLanguageTag';
+-export type { FillLayerStyleProps as FillLayerStyle, LineLayerStyleProps as LineLayerStyle, SymbolLayerStyleProps as SymbolLayerStyle, CircleLayerStyleProps as CircleLayerStyle, HeatmapLayerStyleProps as HeatmapLayerStyle, FillExtrusionLayerStyleProps as FillExtrusionLayerStyle, RasterLayerStyleProps as RasterLayerStyle, RasterParticleLayerStyleProps as RasterParticleLayerStyle, HillshadeLayerStyleProps as HillshadeLayerStyle, BackgroundLayerStyleProps as BackgroundLayerStyle, SkyLayerStyleProps as SkyLayerStyle, LightLayerStyleProps as LightLayerStyle, AtmosphereLayerStyleProps as AtmosphereLayerStyle, TerrainLayerStyleProps as TerrainLayerStyle, ModelLayerStyleProps as ModelLayerStyle, } from './utils/MapboxStyles';
+-import { AnimatedPoint } from './classes';
+-import { UserTrackingMode } from './components/Camera';
+-import MovePointShapeAnimator from './shapeAnimators/MovePointShapeAnimator';
+-import ChangeLineOffsetsShapeAnimator from './shapeAnimators/ChangeLineOffsetsShapeAnimator';
 +export * from './RNMBXModule.js';
- export { Camera, UserTrackingMode, type CameraPadding, type CameraAnimationMode, type CameraBounds, type CameraStop, } from './components/Camera';
- export { Atmosphere } from './components/Atmosphere';
- export { Snow } from './components/Snow';
++export { Camera, UserTrackingMode, type CameraPadding, type CameraAnimationMode, type CameraBounds, type CameraStop, } from './components/Camera.js';
++export { Atmosphere } from './components/Atmosphere.js';
++export { Snow } from './components/Snow.js';
++export { Rain } from './components/Rain.js';
++export { default as MapView, type MapState, type ScreenPointPayload, type DebugOption, } from './components/MapView.js';
++export { default as Light } from './components/Light.js';
++export { default as PointAnnotation } from './components/PointAnnotation.js';
++export { default as PointAnnotationManager } from './components/PointAnnotationManager.js';
++export { default as Annotation } from './components/Annotation.js';
++export { default as Callout } from './components/Callout.js';
++export { default as StyleImport } from './components/StyleImport.js';
++export type { StandardStyleConfig } from './components/StyleImport.js';
++export { default as UserLocation, UserLocationRenderMode, } from './components/UserLocation.js';
++export { default as LocationPuck } from './components/LocationPuck.js';
++export { default as VectorSource } from './components/VectorSource.js';
++export { ShapeSource } from './components/ShapeSource.js';
++export { default as RasterSource } from './components/RasterSource.js';
++export { default as RasterArraySource } from './components/RasterArraySource.js';
++export { default as RasterDemSource } from './components/RasterDemSource.js';
++export { default as ImageSource } from './components/ImageSource.js';
++export { Viewport } from './components/Viewport.js';
++export { default as Models } from './components/Models.js';
++export { default as Images, type ImageEntry } from './components/Images.js';
++export { default as Image } from './components/Image.js';
++export { default as FillLayer } from './components/FillLayer.js';
++export { default as FillExtrusionLayer } from './components/FillExtrusionLayer.js';
++export { default as HeatmapLayer } from './components/HeatmapLayer.js';
++export { default as LineLayer } from './components/LineLayer.js';
++export { default as CircleLayer } from './components/CircleLayer.js';
++export { default as SkyLayer } from './components/SkyLayer.js';
++export { default as ModelLayer } from './components/ModelLayer.js';
++export { SymbolLayer } from './components/SymbolLayer.js';
++export { default as RasterLayer } from './components/RasterLayer.js';
++export { default as RasterParticleLayer } from './components/RasterParticleLayer.js';
++export { default as HillshadeLayer } from './components/HillshadeLayer.js';
++export { default as BackgroundLayer } from './components/BackgroundLayer.js';
++export { default as CustomLocationProvider } from './components/CustomLocationProvider.js';
++export { Terrain } from './components/Terrain.js';
++export { default as CameraGestureObserver } from './components/CameraGestureObserver.js';
++export { type OnCameraChangedEvent, type OnMapSteadyEvent, } from './specs/RNMBXCameraGestureObserverNativeComponent.js';
++export { default as locationManager, type Location, } from './modules/location/locationManager.js';
++export { default as offlineManager, OfflineCreatePackOptions, } from './modules/offline/offlineManager.js';
++export { default as offlineManagerLegacy } from './modules/offline/offlineManagerLegacy.js';
++export { default as TileStore } from './modules/offline/TileStore.js';
++export { default as snapshotManager, type SnapshotOptions, } from './modules/snapshot/snapshotManager.js';
++export { default as MarkerView } from './components/MarkerView.js';
++export { default as Animated } from './utils/animated/Animated.js';
++export { AnimatedCoordinatesArray, AnimatedExtractCoordinateFromArray, AnimatedPoint, AnimatedRouteCoordinatesArray, AnimatedShape, } from './classes/index.js';
++export { default as Style } from './components/Style.js';
++export { default as Logger, type LogLevel } from './utils/Logger.js';
++export { requestAndroidLocationPermissions } from './requestAndroidLocationPermissions.js';
++export { getAnnotationsLayerID } from './utils/getAnnotationsLayerID.js';
++export { normalizeLanguageTag } from './utils/normalizeLanguageTag.js';
++export type { FillLayerStyleProps as FillLayerStyle, LineLayerStyleProps as LineLayerStyle, SymbolLayerStyleProps as SymbolLayerStyle, CircleLayerStyleProps as CircleLayerStyle, HeatmapLayerStyleProps as HeatmapLayerStyle, FillExtrusionLayerStyleProps as FillExtrusionLayerStyle, RasterLayerStyleProps as RasterLayerStyle, RasterParticleLayerStyleProps as RasterParticleLayerStyle, HillshadeLayerStyleProps as HillshadeLayerStyle, BackgroundLayerStyleProps as BackgroundLayerStyle, SkyLayerStyleProps as SkyLayerStyle, LightLayerStyleProps as LightLayerStyle, AtmosphereLayerStyleProps as AtmosphereLayerStyle, TerrainLayerStyleProps as TerrainLayerStyle, ModelLayerStyleProps as ModelLayerStyle, } from './utils/MapboxStyles.js';
++import { AnimatedPoint } from './classes/index.js';
++import { UserTrackingMode } from './components/Camera.js';
++import MovePointShapeAnimator from './shapeAnimators/MovePointShapeAnimator.js';
++import ChangeLineOffsetsShapeAnimator from './shapeAnimators/ChangeLineOffsetsShapeAnimator.js';
+ /** @deprecated This will be removed in a future release. Use `AnimatedPoint` instead. */
+ export declare const AnimatedMapPoint: typeof AnimatedPoint;
+ /** @deprecated NativeUserLocation will be removed in future release. Use `LocationPuck` instead. */
+-export declare const NativeUserLocation: import("react").MemoExoticComponent<(props: import("./components/LocationPuck").Props) => import("react/jsx-runtime").JSX.Element>;
++export declare const NativeUserLocation: import("react").MemoExoticComponent<(props: import("./components/LocationPuck.js").Props) => import("react/jsx-runtime").JSX.Element>;
+ export declare enum StyleURL {
+     Street = "mapbox://styles/mapbox/streets-v11",
+     Dark = "mapbox://styles/mapbox/dark-v10",
 diff --git a/lib/typescript/src/components/MapView.d.ts b/lib/typescript/src/components/MapView.d.ts
-index c754299..e23e4cc 100644
+index c754299..0273377 100644
 --- a/lib/typescript/src/components/MapView.d.ts
 +++ b/lib/typescript/src/components/MapView.d.ts
+@@ -1,11 +1,11 @@
+ import React, { Component } from 'react';
+ import { type ViewProps, type NativeSyntheticEvent, type NativeMethods, type LayoutChangeEvent } from 'react-native';
+-import { type NativeMapViewActual } from '../specs/RNMBXMapViewNativeComponent';
+-import { type NativeArg, type OrnamentPositonProp } from '../utils';
+-import Logger from '../utils/Logger';
+-import type { FilterExpression } from '../utils/MapboxStyles';
+-import { type Position } from '../types/Position';
+-import { type Location } from '../modules/location/locationManager';
++import { type NativeMapViewActual } from '../specs/RNMBXMapViewNativeComponent.js';
++import { type NativeArg, type OrnamentPositonProp } from '../utils/index.js';
++import Logger from '../utils/Logger.js';
++import type { FilterExpression } from '../utils/MapboxStyles.js';
++import { type Position } from '../types/Position.js';
++import { type Location } from '../modules/location/locationManager.js';
+ export type Point = {
+     x: number;
+     y: number;
 @@ -633,7 +633,7 @@ declare class MapView extends MapView_base {
       * @param {Position} coordinate - The geographic coordinates `[longitude, latitude]` at which to query elevation.
       * @return {number} Elevation in meters relative to mean sea-level.
@@ -1356,9 +1495,20 @@ index e57b0af..d9bd66e 100644
  //# sourceMappingURL=index.native.d.ts.map
 \ No newline at end of file
 diff --git a/lib/typescript/src/modules/offline/offlineManager.d.ts b/lib/typescript/src/modules/offline/offlineManager.d.ts
-index fd0c239..cccc144 100644
+index fd0c239..42674bc 100644
 --- a/lib/typescript/src/modules/offline/offlineManager.d.ts
 +++ b/lib/typescript/src/modules/offline/offlineManager.d.ts
+@@ -1,7 +1,7 @@
+ import { NativeEventEmitter, type EventSubscription } from 'react-native';
+-export { default as OfflineCreatePackOptions, type OfflineCreatePackOptionsArgs, } from './OfflineCreatePackOptions';
+-import { type OfflineCreatePackOptionsArgs } from './OfflineCreatePackOptions';
+-import OfflinePack from './OfflinePack';
++export { default as OfflineCreatePackOptions, type OfflineCreatePackOptionsArgs, } from './OfflineCreatePackOptions.js';
++import { type OfflineCreatePackOptionsArgs } from './OfflineCreatePackOptions.js';
++import OfflinePack from './OfflinePack.js';
+ export declare const OfflineModuleEventEmitter: NativeEventEmitter<Readonly<Record<string, readonly Object[]>>>;
+ export type OfflineProgressStatus = {
+     name: string;
 @@ -107,8 +107,6 @@ declare class OfflineManager {
       * Erases resources from the ambient cache.
       * This method clears the cache and decreases the amount of space that map resources take up on the device.
@@ -2893,3 +3043,1041 @@ index 62b3abf..bc66357 100644
      if let onDeselected = onDeselected {
        onDeselected(event.toJSON())
      }
+diff --git a/lib/typescript/src/classes/AnimatedRouteCoordinatesArray.d.ts b/lib/typescript/src/classes/AnimatedRouteCoordinatesArray.d.ts
+index 22f70e1..b0d4a53 100644
+--- a/lib/typescript/src/classes/AnimatedRouteCoordinatesArray.d.ts
++++ b/lib/typescript/src/classes/AnimatedRouteCoordinatesArray.d.ts
+@@ -19,5 +19,5 @@ export class AnimatedRouteCoordinatesArray extends AnimatedCoordinatesArray {
+     get originalRoute(): any;
+ }
+ export default AnimatedRouteCoordinatesArray;
+-import AnimatedCoordinatesArray from './AnimatedCoordinatesArray';
++import AnimatedCoordinatesArray from './AnimatedCoordinatesArray.js';
+ //# sourceMappingURL=AnimatedRouteCoordinatesArray.d.ts.map
+\ No newline at end of file
+diff --git a/lib/typescript/src/classes/index.d.ts b/lib/typescript/src/classes/index.d.ts
+index f1fd4c2..7ac561d 100644
+--- a/lib/typescript/src/classes/index.d.ts
++++ b/lib/typescript/src/classes/index.d.ts
+@@ -1,6 +1,6 @@
+-export * from "./AnimatedCoordinatesArray";
+-export * from "./AnimatedExtractCoordinateFromArray";
+-export * from "./AnimatedPoint";
+-export * from "./AnimatedRouteCoordinatesArray";
+-export * from "./AnimatedShape";
++export * from "./AnimatedCoordinatesArray.js";
++export * from "./AnimatedExtractCoordinateFromArray.js";
++export * from "./AnimatedPoint.js";
++export * from "./AnimatedRouteCoordinatesArray.js";
++export * from "./AnimatedShape.js";
+ //# sourceMappingURL=index.d.ts.map
+\ No newline at end of file
+diff --git a/lib/typescript/src/components/AbstractLayer.d.ts b/lib/typescript/src/components/AbstractLayer.d.ts
+index 3a0146d..6db41dc 100644
+--- a/lib/typescript/src/components/AbstractLayer.d.ts
++++ b/lib/typescript/src/components/AbstractLayer.d.ts
+@@ -1,8 +1,8 @@
+ import React from 'react';
+ import { type NativeMethods } from 'react-native';
+-import type { AllLayerStyleProps, FilterExpression } from '../utils/MapboxStyles';
+-import { type StyleValue } from '../utils/StyleValue';
+-import type { BaseProps } from '../types/BaseProps';
++import type { AllLayerStyleProps, FilterExpression } from '../utils/MapboxStyles.js';
++import { type StyleValue } from '../utils/StyleValue.js';
++import type { BaseProps } from '../types/BaseProps.js';
+ type PropsBase = BaseProps & {
+     id: string;
+     existing?: boolean;
+diff --git a/lib/typescript/src/components/AbstractSource.d.ts b/lib/typescript/src/components/AbstractSource.d.ts
+index feb6ed5..b9867e1 100644
+--- a/lib/typescript/src/components/AbstractSource.d.ts
++++ b/lib/typescript/src/components/AbstractSource.d.ts
+@@ -1,6 +1,6 @@
+ import React from 'react';
+ import { type NativeMethods } from 'react-native';
+-import type { BaseProps } from '../types/BaseProps';
++import type { BaseProps } from '../types/BaseProps.js';
+ declare class AbstractSource<PropsType, NativePropsType extends object> extends React.PureComponent<PropsType & BaseProps> {
+     _nativeRef?: React.Component<NativePropsType> & Readonly<NativeMethods>;
+     setNativeProps(props: NativePropsType): void;
+diff --git a/lib/typescript/src/components/Annotation.d.ts b/lib/typescript/src/components/Annotation.d.ts
+index 72d39ce..402db5e 100644
+--- a/lib/typescript/src/components/Annotation.d.ts
++++ b/lib/typescript/src/components/Annotation.d.ts
+@@ -1,8 +1,8 @@
+ import React, { type ReactElement } from 'react';
+ import { type Point } from 'geojson';
+-import { AnimatedPoint } from '../classes';
+-import { type OnPressEvent } from '../types/OnPressEvent';
+-import { type SymbolLayerStyle } from '../Mapbox';
++import { AnimatedPoint } from '../classes/index.js';
++import { type OnPressEvent } from '../types/OnPressEvent.js';
++import { type SymbolLayerStyle } from '../Mapbox.js';
+ type Props = {
+     id: string;
+     animated?: boolean;
+diff --git a/lib/typescript/src/components/Atmosphere.d.ts b/lib/typescript/src/components/Atmosphere.d.ts
+index b7ee8fc..e9512d3 100644
+--- a/lib/typescript/src/components/Atmosphere.d.ts
++++ b/lib/typescript/src/components/Atmosphere.d.ts
+@@ -1,5 +1,5 @@
+-import type { AtmosphereLayerStyleProps } from '../utils/MapboxStyles';
+-import type { BaseProps } from '../types/BaseProps';
++import type { AtmosphereLayerStyleProps } from '../utils/MapboxStyles.js';
++import type { BaseProps } from '../types/BaseProps.js';
+ type Props = BaseProps & {
+     style: AtmosphereLayerStyleProps;
+ };
+diff --git a/lib/typescript/src/components/BackgroundLayer.d.ts b/lib/typescript/src/components/BackgroundLayer.d.ts
+index e55394e..e86e8ca 100644
+--- a/lib/typescript/src/components/BackgroundLayer.d.ts
++++ b/lib/typescript/src/components/BackgroundLayer.d.ts
+@@ -1,7 +1,7 @@
+ import React from 'react';
+-import type { FilterExpression, BackgroundLayerStyleProps } from '../utils/MapboxStyles';
+-import type { StyleValue } from '../utils/StyleValue';
+-import AbstractLayer from './AbstractLayer';
++import type { FilterExpression, BackgroundLayerStyleProps } from '../utils/MapboxStyles.js';
++import type { StyleValue } from '../utils/StyleValue.js';
++import AbstractLayer from './AbstractLayer.js';
+ export type Props = {
+     /**
+      * A string that uniquely identifies the layer in the style to which it is added.
+diff --git a/lib/typescript/src/components/Camera.d.ts b/lib/typescript/src/components/Camera.d.ts
+index e097863..0c2a22e 100644
+--- a/lib/typescript/src/components/Camera.d.ts
++++ b/lib/typescript/src/components/Camera.d.ts
+@@ -1,6 +1,6 @@
+ import React from 'react';
+-import { type MapboxGLEvent } from '../types';
+-import { type Position } from '../types/Position';
++import { type MapboxGLEvent } from '../types/index.js';
++import { type Position } from '../types/Position.js';
+ export declare enum UserTrackingMode {
+     Follow = "normal",
+     FollowWithHeading = "compass",
+diff --git a/lib/typescript/src/components/CameraGestureObserver.d.ts b/lib/typescript/src/components/CameraGestureObserver.d.ts
+index 20dd54b..1ea707c 100644
+--- a/lib/typescript/src/components/CameraGestureObserver.d.ts
++++ b/lib/typescript/src/components/CameraGestureObserver.d.ts
+@@ -1,5 +1,5 @@
+ import type { ViewProps } from 'react-native';
+-import { type OnCameraChangedEvent, type OnMapSteadyEvent } from '../specs/RNMBXCameraGestureObserverNativeComponent';
++import { type OnCameraChangedEvent, type OnMapSteadyEvent } from '../specs/RNMBXCameraGestureObserverNativeComponent.js';
+ type Props = ViewProps & {
+     /**
+      * Time in milliseconds to wait after last camera change before emitting 'steady' event.
+diff --git a/lib/typescript/src/components/CircleLayer.d.ts b/lib/typescript/src/components/CircleLayer.d.ts
+index c101421..2d3f051 100644
+--- a/lib/typescript/src/components/CircleLayer.d.ts
++++ b/lib/typescript/src/components/CircleLayer.d.ts
+@@ -1,7 +1,7 @@
+ import React from 'react';
+-import type { FilterExpression, CircleLayerStyleProps } from '../utils/MapboxStyles';
+-import { type StyleValue } from '../utils/StyleValue';
+-import AbstractLayer from './AbstractLayer';
++import type { FilterExpression, CircleLayerStyleProps } from '../utils/MapboxStyles.js';
++import { type StyleValue } from '../utils/StyleValue.js';
++import AbstractLayer from './AbstractLayer.js';
+ type Slot = 'bottom' | 'middle' | 'top';
+ type LayerPropsCommon = {
+     /**
+diff --git a/lib/typescript/src/components/CustomLocationProvider.d.ts b/lib/typescript/src/components/CustomLocationProvider.d.ts
+index b587c17..e193335 100644
+--- a/lib/typescript/src/components/CustomLocationProvider.d.ts
++++ b/lib/typescript/src/components/CustomLocationProvider.d.ts
+@@ -1,4 +1,4 @@
+-import { type Position } from '../types/Position';
++import { type Position } from '../types/Position.js';
+ export type Props = {
+     /**
+      * longitude and latitude to use for the custom location provider that gets applied to the NativeUserLocation
+diff --git a/lib/typescript/src/components/FillExtrusionLayer.d.ts b/lib/typescript/src/components/FillExtrusionLayer.d.ts
+index 18508aa..38ebfa8 100644
+--- a/lib/typescript/src/components/FillExtrusionLayer.d.ts
++++ b/lib/typescript/src/components/FillExtrusionLayer.d.ts
+@@ -1,7 +1,7 @@
+ import React from 'react';
+-import type { FilterExpression, FillExtrusionLayerStyleProps } from '../utils/MapboxStyles';
+-import { type StyleValue } from '../utils/StyleValue';
+-import AbstractLayer from './AbstractLayer';
++import type { FilterExpression, FillExtrusionLayerStyleProps } from '../utils/MapboxStyles.js';
++import { type StyleValue } from '../utils/StyleValue.js';
++import AbstractLayer from './AbstractLayer.js';
+ export type Props = {
+     /**
+      * A string that uniquely identifies the layer in the style to which it is added.
+@@ -40,11 +40,11 @@ export type Props = {
+     /**
+      * The minimum zoom level at which the layer gets parsed and appears.
+      */
+-    minZoomLevel: number;
++    minZoomLevel?: number;
+     /**
+      * The maximum zoom level at which the layer gets parsed and appears.
+      */
+-    maxZoomLevel: number;
++    maxZoomLevel?: number;
+     /**
+      * Customizable style attributes
+      */
+diff --git a/lib/typescript/src/components/FillLayer.d.ts b/lib/typescript/src/components/FillLayer.d.ts
+index 0a00c1f..2b742cd 100644
+--- a/lib/typescript/src/components/FillLayer.d.ts
++++ b/lib/typescript/src/components/FillLayer.d.ts
+@@ -1,7 +1,7 @@
+ import React from 'react';
+-import type { FilterExpression, FillLayerStyleProps } from '../utils/MapboxStyles';
+-import type { StyleValue } from '../utils/StyleValue';
+-import AbstractLayer from './AbstractLayer';
++import type { FilterExpression, FillLayerStyleProps } from '../utils/MapboxStyles.js';
++import type { StyleValue } from '../utils/StyleValue.js';
++import AbstractLayer from './AbstractLayer.js';
+ type Slot = 'bottom' | 'middle' | 'top';
+ type LayerPropsCommon = {
+     /**
+diff --git a/lib/typescript/src/components/HeatmapLayer.d.ts b/lib/typescript/src/components/HeatmapLayer.d.ts
+index 0937927..1cbacfb 100644
+--- a/lib/typescript/src/components/HeatmapLayer.d.ts
++++ b/lib/typescript/src/components/HeatmapLayer.d.ts
+@@ -1,7 +1,7 @@
+ import React from 'react';
+-import type { FilterExpression, HeatmapLayerStyleProps } from '../utils/MapboxStyles';
+-import type { StyleValue } from '../utils/StyleValue';
+-import AbstractLayer from './AbstractLayer';
++import type { FilterExpression, HeatmapLayerStyleProps } from '../utils/MapboxStyles.js';
++import type { StyleValue } from '../utils/StyleValue.js';
++import AbstractLayer from './AbstractLayer.js';
+ type Slot = 'bottom' | 'middle' | 'top';
+ type LayerPropsCommon = {
+     /**
+diff --git a/lib/typescript/src/components/HillshadeLayer.d.ts b/lib/typescript/src/components/HillshadeLayer.d.ts
+index e113125..c1a9eff 100644
+--- a/lib/typescript/src/components/HillshadeLayer.d.ts
++++ b/lib/typescript/src/components/HillshadeLayer.d.ts
+@@ -1,7 +1,7 @@
+ import React from 'react';
+-import type { FilterExpression, HillshadeLayerStyleProps } from '../utils/MapboxStyles';
+-import { type StyleValue } from '../utils/StyleValue';
+-import AbstractLayer from './AbstractLayer';
++import type { FilterExpression, HillshadeLayerStyleProps } from '../utils/MapboxStyles.js';
++import { type StyleValue } from '../utils/StyleValue.js';
++import AbstractLayer from './AbstractLayer.js';
+ type Slot = 'bottom' | 'middle' | 'top';
+ type LayerPropsCommon = {
+     /**
+diff --git a/lib/typescript/src/components/ImageSource.d.ts b/lib/typescript/src/components/ImageSource.d.ts
+index 3125aa8..daa187c 100644
+--- a/lib/typescript/src/components/ImageSource.d.ts
++++ b/lib/typescript/src/components/ImageSource.d.ts
+@@ -1,6 +1,6 @@
+ import React from 'react';
+-import { type BaseProps } from '../types/BaseProps';
+-import AbstractSource from './AbstractSource';
++import { type BaseProps } from '../types/BaseProps.js';
++import AbstractSource from './AbstractSource.js';
+ export declare const NATIVE_MODULE_NAME = "RNMBXImageSource";
+ type Position = [number, number];
+ type Props = BaseProps & {
+@@ -21,7 +21,7 @@ type Props = BaseProps & {
+      * The top left, top right, bottom right, and bottom left coordinates for the image.
+      */
+     coordinates?: [Position, Position, Position, Position];
+-    children?: React.ReactElement | React.ReactElement[];
++    children?: React.ReactNode;
+ };
+ type NativeProps = Props;
+ /**
+diff --git a/lib/typescript/src/components/Images.d.ts b/lib/typescript/src/components/Images.d.ts
+index c3f603a..777219e 100644
+--- a/lib/typescript/src/components/Images.d.ts
++++ b/lib/typescript/src/components/Images.d.ts
+@@ -1,6 +1,6 @@
+ import React, { type ReactElement } from 'react';
+ import { type ImageSourcePropType, type ImageResolvedAssetSource } from 'react-native';
+-import Image from './Image';
++import Image from './Image.js';
+ export declare const NATIVE_MODULE_NAME = "RNMBXImages";
+ export type RNMBEvent<PayloadType = {
+     [key: string]: string;
+diff --git a/lib/typescript/src/components/Light.d.ts b/lib/typescript/src/components/Light.d.ts
+index e3a5ad4..16f1ef4 100644
+--- a/lib/typescript/src/components/Light.d.ts
++++ b/lib/typescript/src/components/Light.d.ts
+@@ -1,6 +1,6 @@
+ import React from 'react';
+-import type { LightLayerStyleProps } from '../utils/MapboxStyles';
+-import { type BaseProps } from '../types/BaseProps';
++import type { LightLayerStyleProps } from '../utils/MapboxStyles.js';
++import { type BaseProps } from '../types/BaseProps.js';
+ interface LightMethods {
+     setNativeProps(props: {
+         [key: string]: unknown;
+diff --git a/lib/typescript/src/components/LineLayer.d.ts b/lib/typescript/src/components/LineLayer.d.ts
+index faf429a..409f939 100644
+--- a/lib/typescript/src/components/LineLayer.d.ts
++++ b/lib/typescript/src/components/LineLayer.d.ts
+@@ -1,6 +1,6 @@
+-import type { FilterExpression, LineLayerStyleProps } from '../utils/MapboxStyles';
+-import { type StyleValue } from '../utils/StyleValue';
+-import AbstractLayer from './AbstractLayer';
++import type { FilterExpression, LineLayerStyleProps } from '../utils/MapboxStyles.js';
++import { type StyleValue } from '../utils/StyleValue.js';
++import AbstractLayer from './AbstractLayer.js';
+ type Slot = 'bottom' | 'middle' | 'top';
+ type LayerPropsCommon = {
+     /**
+diff --git a/lib/typescript/src/components/LocationPuck.d.ts b/lib/typescript/src/components/LocationPuck.d.ts
+index 3a9b45e..019f5a8 100644
+--- a/lib/typescript/src/components/LocationPuck.d.ts
++++ b/lib/typescript/src/components/LocationPuck.d.ts
+@@ -1,5 +1,5 @@
+ import { type ColorValue } from 'react-native';
+-import type { Expression } from '../utils/MapboxStyles';
++import type { Expression } from '../utils/MapboxStyles.js';
+ type Value<T> = T | Expression;
+ export type Props = {
+     /**
+diff --git a/lib/typescript/src/components/MarkerView.d.ts b/lib/typescript/src/components/MarkerView.d.ts
+index a455b51..675bda2 100644
+--- a/lib/typescript/src/components/MarkerView.d.ts
++++ b/lib/typescript/src/components/MarkerView.d.ts
+@@ -1,6 +1,6 @@
+ import React from 'react';
+ import { type ViewProps } from 'react-native';
+-import { type Position } from '../types/Position';
++import { type Position } from '../types/Position.js';
+ type Props = ViewProps & {
+     /**
+      * The center point (specified as a map coordinate) of the marker.
+diff --git a/lib/typescript/src/components/ModelLayer.d.ts b/lib/typescript/src/components/ModelLayer.d.ts
+index 7ef9416..fdd21d6 100644
+--- a/lib/typescript/src/components/ModelLayer.d.ts
++++ b/lib/typescript/src/components/ModelLayer.d.ts
+@@ -1,6 +1,6 @@
+-import type { FilterExpression, ModelLayerStyleProps } from '../utils/MapboxStyles';
+-import { type StyleValue } from '../utils/StyleValue';
+-import AbstractLayer from './AbstractLayer';
++import type { FilterExpression, ModelLayerStyleProps } from '../utils/MapboxStyles.js';
++import { type StyleValue } from '../utils/StyleValue.js';
++import AbstractLayer from './AbstractLayer.js';
+ type Slot = 'bottom' | 'middle' | 'top';
+ type LayerPropsCommon = {
+     /**
+diff --git a/lib/typescript/src/components/NativeBridgeComponent.d.ts b/lib/typescript/src/components/NativeBridgeComponent.d.ts
+index bb81b53..014aa3b 100644
+--- a/lib/typescript/src/components/NativeBridgeComponent.d.ts
++++ b/lib/typescript/src/components/NativeBridgeComponent.d.ts
+@@ -1,6 +1,6 @@
+ import React from 'react';
+ import { type TurboModule } from 'react-native';
+-import { type NativeArg } from '../utils';
++import { type NativeArg } from '../utils/index.js';
+ export type RNMBEvent<PayloadType = {
+     [key: string]: string;
+ }> = {
+diff --git a/lib/typescript/src/components/PointAnnotation.d.ts b/lib/typescript/src/components/PointAnnotation.d.ts
+index 99b3e20..d6d589f 100644
+--- a/lib/typescript/src/components/PointAnnotation.d.ts
++++ b/lib/typescript/src/components/PointAnnotation.d.ts
+@@ -1,9 +1,9 @@
+ import React, { type SyntheticEvent, type Component } from 'react';
+ import { type ViewProps } from 'react-native';
+ import { type Feature, type GeoJsonProperties, type Geometry, type Point } from 'geojson';
+-import { type BaseProps } from '../types/BaseProps';
+-import { type Position } from '../types/Position';
+-import { type RNMBEvent } from './NativeBridgeComponent';
++import { type BaseProps } from '../types/BaseProps.js';
++import { type Position } from '../types/Position.js';
++import { type RNMBEvent } from './NativeBridgeComponent.js';
+ export declare const NATIVE_MODULE_NAME = "RNMBXPointAnnotation";
+ type FeaturePayload = Feature<Point, {
+     screenPointX: number;
+@@ -83,14 +83,14 @@ declare const PointAnnotation_base: {
+         _preRefMapMethodQueue: Array<{
+             method: {
+                 name: string;
+-                args: import("../utils").NativeArg[];
++                args: import("../utils/index.js").NativeArg[];
+             };
+-            resolver: (value: import("../utils").NativeArg) => void;
++            resolver: (value: import("../utils/index.js").NativeArg) => void;
+         }>;
+         _warnNativeMethodFailed(methodName: string, error: unknown): void;
+         _runPendingNativeMethods<RefType>(nativeRef: RefType): Promise<void>;
+-        _runNativeMethod<RefType, ReturnType = import("../utils").NativeArg>(methodName: string, nativeRef: RefType | undefined, args?: import("../utils").NativeArg[]): Promise<ReturnType>;
+-        _runNativeMethodDetached<RefType>(methodName: string, nativeRef: RefType | undefined, args?: import("../utils").NativeArg[]): void;
++        _runNativeMethod<RefType, ReturnType = import("../utils/index.js").NativeArg>(methodName: string, nativeRef: RefType | undefined, args?: import("../utils/index.js").NativeArg[]): Promise<ReturnType>;
++        _runNativeMethodDetached<RefType>(methodName: string, nativeRef: RefType | undefined, args?: import("../utils/index.js").NativeArg[]): void;
+         context: unknown;
+         setState<K extends never>(state: {} | ((prevState: Readonly<{}>, props: object) => {} | Pick<{}, K> | null) | Pick<{}, K> | null, callback?: (() => void) | undefined): void;
+         forceUpdate(callback?: (() => void) | undefined): void;
+diff --git a/lib/typescript/src/components/Rain.d.ts b/lib/typescript/src/components/Rain.d.ts
+index 5b94135..d98e44c 100644
+--- a/lib/typescript/src/components/Rain.d.ts
++++ b/lib/typescript/src/components/Rain.d.ts
+@@ -1,5 +1,5 @@
+-import type { RainLayerStyleProps } from '../utils/MapboxStyles';
+-import type { BaseProps } from '../types/BaseProps';
++import type { RainLayerStyleProps } from '../utils/MapboxStyles.js';
++import type { BaseProps } from '../types/BaseProps.js';
+ type Props = BaseProps & {
+     /** Rain particle effect style properties.
+      *
+diff --git a/lib/typescript/src/components/RasterArraySource.d.ts b/lib/typescript/src/components/RasterArraySource.d.ts
+index 4e972df..d82c0f7 100644
+--- a/lib/typescript/src/components/RasterArraySource.d.ts
++++ b/lib/typescript/src/components/RasterArraySource.d.ts
+@@ -1,6 +1,6 @@
+ import React from 'react';
+-import { type BaseProps } from '../types/BaseProps';
+-import AbstractSource from './AbstractSource';
++import { type BaseProps } from '../types/BaseProps.js';
++import AbstractSource from './AbstractSource.js';
+ type Props = BaseProps & {
+     /**
+      * A string that uniquely identifies the source.
+diff --git a/lib/typescript/src/components/RasterDemSource.d.ts b/lib/typescript/src/components/RasterDemSource.d.ts
+index 44fbcdc..2931ecc 100644
+--- a/lib/typescript/src/components/RasterDemSource.d.ts
++++ b/lib/typescript/src/components/RasterDemSource.d.ts
+@@ -1,5 +1,5 @@
+ import React from 'react';
+-import AbstractSource from './AbstractSource';
++import AbstractSource from './AbstractSource.js';
+ type Props = {
+     /**
+      * A string that uniquely identifies the source.
+@@ -35,7 +35,7 @@ type Props = {
+      * Mapbox urls default to 256, all others default to 512.
+      */
+     tileSize?: number;
+-    children?: React.ReactElement | React.ReactElement[];
++    children?: React.ReactNode;
+ };
+ type NativeProps = Props;
+ declare class RasterDemSource extends AbstractSource<Props, NativeProps> {
+diff --git a/lib/typescript/src/components/RasterLayer.d.ts b/lib/typescript/src/components/RasterLayer.d.ts
+index 12295ff..9cfe66a 100644
+--- a/lib/typescript/src/components/RasterLayer.d.ts
++++ b/lib/typescript/src/components/RasterLayer.d.ts
+@@ -1,7 +1,7 @@
+ import React from 'react';
+-import type { FilterExpression, RasterLayerStyleProps } from '../utils/MapboxStyles';
+-import { type StyleValue } from '../utils/StyleValue';
+-import AbstractLayer from './AbstractLayer';
++import type { FilterExpression, RasterLayerStyleProps } from '../utils/MapboxStyles.js';
++import { type StyleValue } from '../utils/StyleValue.js';
++import AbstractLayer from './AbstractLayer.js';
+ type Slot = 'bottom' | 'middle' | 'top';
+ type LayerPropsCommon = {
+     /**
+diff --git a/lib/typescript/src/components/RasterParticleLayer.d.ts b/lib/typescript/src/components/RasterParticleLayer.d.ts
+index 3914f4d..d5fefe0 100644
+--- a/lib/typescript/src/components/RasterParticleLayer.d.ts
++++ b/lib/typescript/src/components/RasterParticleLayer.d.ts
+@@ -1,7 +1,7 @@
+ import React from 'react';
+-import type { FilterExpression, RasterParticleLayerStyleProps } from '../utils/MapboxStyles';
+-import { type StyleValue } from '../utils/StyleValue';
+-import AbstractLayer from './AbstractLayer';
++import type { FilterExpression, RasterParticleLayerStyleProps } from '../utils/MapboxStyles.js';
++import { type StyleValue } from '../utils/StyleValue.js';
++import AbstractLayer from './AbstractLayer.js';
+ type Slot = 'bottom' | 'middle' | 'top';
+ type LayerPropsCommon = {
+     /**
+diff --git a/lib/typescript/src/components/RasterSource.d.ts b/lib/typescript/src/components/RasterSource.d.ts
+index 5d7d3eb..95fd2e3 100644
+--- a/lib/typescript/src/components/RasterSource.d.ts
++++ b/lib/typescript/src/components/RasterSource.d.ts
+@@ -1,6 +1,6 @@
+ import React from 'react';
+-import { type BaseProps } from '../types/BaseProps';
+-import AbstractSource from './AbstractSource';
++import { type BaseProps } from '../types/BaseProps.js';
++import AbstractSource from './AbstractSource.js';
+ type Props = BaseProps & {
+     /**
+      * A string that uniquely identifies the source.
+@@ -59,7 +59,7 @@ type Props = BaseProps & {
+      * source is part of a map view’s style and the map view’s attribution button is pressed.
+      */
+     attribution?: string;
+-    children?: React.ReactElement | React.ReactElement[];
++    children?: React.ReactNode;
+     /**
+      * An array containing the longitude and latitude of the southwest and northeast corners of
+      * the source's bounding box in the following order: `[sw.lng, sw.lat, ne.lng, ne.lat]`.
+diff --git a/lib/typescript/src/components/ShapeSource.d.ts b/lib/typescript/src/components/ShapeSource.d.ts
+index e033aea..7952b30 100644
+--- a/lib/typescript/src/components/ShapeSource.d.ts
++++ b/lib/typescript/src/components/ShapeSource.d.ts
+@@ -1,9 +1,9 @@
+ import React from 'react';
+ import { type NativeMethods, type NativeSyntheticEvent } from 'react-native';
+-import { type OnPressEvent } from '../types/OnPressEvent';
+-import { type ShapeAnimatorInterface } from '../shapeAnimators';
+-import { type Expression } from '../utils/MapboxStyles';
+-import AbstractSource from './AbstractSource';
++import { type OnPressEvent } from '../types/OnPressEvent.js';
++import { type ShapeAnimatorInterface } from '../shapeAnimators/index.js';
++import { type Expression } from '../utils/MapboxStyles.js';
++import AbstractSource from './AbstractSource.js';
+ export type Props = {
+     /**
+      * A string that uniquely identifies the source.
+@@ -116,7 +116,7 @@ export type Props = {
+          */
+         height: number;
+     };
+-    children?: React.ReactElement | React.ReactElement[];
++    children?: React.ReactNode;
+ };
+ declare const ShapeSource_base: {
+     new (...args: any[]): {
+@@ -124,14 +124,14 @@ declare const ShapeSource_base: {
+         _preRefMapMethodQueue: Array<{
+             method: {
+                 name: string;
+-                args: import("../utils").NativeArg[];
++                args: import("../utils/index.js").NativeArg[];
+             };
+-            resolver: (value: import("../utils").NativeArg) => void;
++            resolver: (value: import("../utils/index.js").NativeArg) => void;
+         }>;
+         _warnNativeMethodFailed(methodName: string, error: unknown): void;
+         _runPendingNativeMethods<RefType>(nativeRef: RefType): Promise<void>;
+-        _runNativeMethod<RefType, ReturnType = import("../utils").NativeArg>(methodName: string, nativeRef: RefType | undefined, args?: import("../utils").NativeArg[]): Promise<ReturnType>;
+-        _runNativeMethodDetached<RefType>(methodName: string, nativeRef: RefType | undefined, args?: import("../utils").NativeArg[]): void;
++        _runNativeMethod<RefType, ReturnType = import("../utils/index.js").NativeArg>(methodName: string, nativeRef: RefType | undefined, args?: import("../utils/index.js").NativeArg[]): Promise<ReturnType>;
++        _runNativeMethodDetached<RefType>(methodName: string, nativeRef: RefType | undefined, args?: import("../utils/index.js").NativeArg[]): void;
+         context: unknown;
+         setState<K extends never>(state: {} | ((prevState: Readonly<{}>, props: object) => {} | Pick<{}, K> | null) | Pick<{}, K> | null, callback?: (() => void) | undefined): void;
+         forceUpdate(callback?: (() => void) | undefined): void;
+@@ -152,8 +152,8 @@ declare const ShapeSource_base: {
+         UNSAFE_componentWillUpdate?(nextProps: object, nextState: Readonly<{}>, nextContext: any): void;
+     };
+ } & {
+-    new (props: Props & import("../types/BaseProps").BaseProps): AbstractSource<Props, NativeProps>;
+-    new (props: Props & import("../types/BaseProps").BaseProps, context: any): AbstractSource<Props, NativeProps>;
++    new (props: Props & import("../types/BaseProps.js").BaseProps): AbstractSource<Props, NativeProps>;
++    new (props: Props & import("../types/BaseProps.js").BaseProps, context: any): AbstractSource<Props, NativeProps>;
+     contextType?: React.Context<any> | undefined;
+     propTypes?: any;
+ };
+diff --git a/lib/typescript/src/components/SkyLayer.d.ts b/lib/typescript/src/components/SkyLayer.d.ts
+index 924bc45..c0abbb6 100644
+--- a/lib/typescript/src/components/SkyLayer.d.ts
++++ b/lib/typescript/src/components/SkyLayer.d.ts
+@@ -1,7 +1,7 @@
+ import React from 'react';
+-import type { FilterExpression, SkyLayerStyleProps } from '../utils/MapboxStyles';
+-import { type StyleValue } from '../utils/StyleValue';
+-import AbstractLayer from './AbstractLayer';
++import type { FilterExpression, SkyLayerStyleProps } from '../utils/MapboxStyles.js';
++import { type StyleValue } from '../utils/StyleValue.js';
++import AbstractLayer from './AbstractLayer.js';
+ export type Props = {
+     /**
+      * A string that uniquely identifies the source in the style to which it is added.
+diff --git a/lib/typescript/src/components/Snow.d.ts b/lib/typescript/src/components/Snow.d.ts
+index b3aa03d..4ff8d9f 100644
+--- a/lib/typescript/src/components/Snow.d.ts
++++ b/lib/typescript/src/components/Snow.d.ts
+@@ -1,5 +1,5 @@
+-import type { SnowLayerStyleProps } from '../utils/MapboxStyles';
+-import type { BaseProps } from '../types/BaseProps';
++import type { SnowLayerStyleProps } from '../utils/MapboxStyles.js';
++import type { BaseProps } from '../types/BaseProps.js';
+ type Props = BaseProps & {
+     style?: SnowLayerStyleProps;
+ };
+diff --git a/lib/typescript/src/components/Style.d.ts b/lib/typescript/src/components/Style.d.ts
+index 2dac492..c13f8ca 100644
+--- a/lib/typescript/src/components/Style.d.ts
++++ b/lib/typescript/src/components/Style.d.ts
+@@ -1,4 +1,4 @@
+-import type { FilterExpression } from '../utils/MapboxStyles';
++import type { FilterExpression } from '../utils/MapboxStyles.js';
+ type MapboxJSONLayer = {
+     type: string;
+     id: string;
+diff --git a/lib/typescript/src/components/SymbolLayer.d.ts b/lib/typescript/src/components/SymbolLayer.d.ts
+index 5370421..a2202ef 100644
+--- a/lib/typescript/src/components/SymbolLayer.d.ts
++++ b/lib/typescript/src/components/SymbolLayer.d.ts
+@@ -1,7 +1,7 @@
+ import { type JSX } from 'react';
+-import type { FilterExpression, SymbolLayerStyleProps } from '../utils/MapboxStyles';
+-import { type StyleValue } from '../utils/StyleValue';
+-import AbstractLayer from './AbstractLayer';
++import type { FilterExpression, SymbolLayerStyleProps } from '../utils/MapboxStyles.js';
++import { type StyleValue } from '../utils/StyleValue.js';
++import AbstractLayer from './AbstractLayer.js';
+ export declare const NATIVE_MODULE_NAME = "RNMBXSymbolLayer";
+ type Slot = 'bottom' | 'middle' | 'top';
+ type LayerPropsCommon = {
+diff --git a/lib/typescript/src/components/Terrain.d.ts b/lib/typescript/src/components/Terrain.d.ts
+index fa3279b..9e62069 100644
+--- a/lib/typescript/src/components/Terrain.d.ts
++++ b/lib/typescript/src/components/Terrain.d.ts
+@@ -1,5 +1,5 @@
+-import type { TerrainLayerStyleProps, Value } from '../utils/MapboxStyles';
+-import type { BaseProps } from '../types/BaseProps';
++import type { TerrainLayerStyleProps, Value } from '../utils/MapboxStyles.js';
++import type { BaseProps } from '../types/BaseProps.js';
+ type Props = BaseProps & {
+     /**
+      * Name of a source of raster_dem type to be used for terrain elevation.
+diff --git a/lib/typescript/src/components/UserLocation.d.ts b/lib/typescript/src/components/UserLocation.d.ts
+index d9eb761..32e28fc 100644
+--- a/lib/typescript/src/components/UserLocation.d.ts
++++ b/lib/typescript/src/components/UserLocation.d.ts
+@@ -1,5 +1,5 @@
+ import React, { type ReactElement } from 'react';
+-import { type Location } from '../modules/location/locationManager';
++import { type Location } from '../modules/location/locationManager.js';
+ export declare enum UserLocationRenderMode {
+     Native = "native",
+     Normal = "normal"
+diff --git a/lib/typescript/src/components/VectorSource.d.ts b/lib/typescript/src/components/VectorSource.d.ts
+index 6221e4e..49e6c1c 100644
+--- a/lib/typescript/src/components/VectorSource.d.ts
++++ b/lib/typescript/src/components/VectorSource.d.ts
+@@ -1,8 +1,8 @@
+ import React from 'react';
+ import { type NativeSyntheticEvent } from 'react-native';
+-import { type OnPressEvent } from '../types/OnPressEvent';
+-import { type Expression } from '../utils/MapboxStyles';
+-import AbstractSource from './AbstractSource';
++import { type OnPressEvent } from '../types/OnPressEvent.js';
++import { type Expression } from '../utils/MapboxStyles.js';
++import AbstractSource from './AbstractSource.js';
+ export declare const NATIVE_MODULE_NAME = "RNMBXVectorSource";
+ interface Props {
+     /**
+@@ -71,7 +71,7 @@ interface Props {
+          */
+         height: number;
+     };
+-    children?: React.ReactElement | React.ReactElement[];
++    children?: React.ReactNode;
+ }
+ type NativeProps = Props;
+ /**
+diff --git a/lib/typescript/src/modules/offline/OfflinePack.d.ts b/lib/typescript/src/modules/offline/OfflinePack.d.ts
+index d562c72..ec178d5 100644
+--- a/lib/typescript/src/modules/offline/OfflinePack.d.ts
++++ b/lib/typescript/src/modules/offline/OfflinePack.d.ts
+@@ -1,4 +1,4 @@
+-import OfflineCreatePackOptions from './OfflineCreatePackOptions';
++import OfflineCreatePackOptions from './OfflineCreatePackOptions.js';
+ type OfflinePackStatus = {
+     name: string;
+     state: number;
+diff --git a/lib/typescript/src/modules/offline/OfflinePackLegacy.d.ts b/lib/typescript/src/modules/offline/OfflinePackLegacy.d.ts
+index ec3464a..1377139 100644
+--- a/lib/typescript/src/modules/offline/OfflinePackLegacy.d.ts
++++ b/lib/typescript/src/modules/offline/OfflinePackLegacy.d.ts
+@@ -1,4 +1,4 @@
+-import OfflineCreatePackOptions from './OfflineCreatePackOptions';
++import OfflineCreatePackOptions from './OfflineCreatePackOptions.js';
+ type OfflinePackStatus = {
+     name: string;
+     state: number;
+diff --git a/lib/typescript/src/modules/offline/offlineManagerLegacy.d.ts b/lib/typescript/src/modules/offline/offlineManagerLegacy.d.ts
+index 07bb758..7961c56 100644
+--- a/lib/typescript/src/modules/offline/offlineManagerLegacy.d.ts
++++ b/lib/typescript/src/modules/offline/offlineManagerLegacy.d.ts
+@@ -1,6 +1,6 @@
+-export { default as OfflineCreatePackOptions, type OfflineCreatePackOptionsArgs, } from './OfflineCreatePackOptions';
+-import { type OfflineCreatePackOptionsArgs } from './OfflineCreatePackOptions';
+-import OfflinePack from './OfflinePackLegacy';
++export { default as OfflineCreatePackOptions, type OfflineCreatePackOptionsArgs, } from './OfflineCreatePackOptions.js';
++import { type OfflineCreatePackOptionsArgs } from './OfflineCreatePackOptions.js';
++import OfflinePack from './OfflinePackLegacy.js';
+ /**
+  * OfflineManagerLegacy implements a singleton (shared object) that manages offline packs.
+  * All of this class’s instance methods are asynchronous, reflecting the fact that offline resources are stored in a database.
+diff --git a/lib/typescript/src/modules/snapshot/snapshotManager.d.ts b/lib/typescript/src/modules/snapshot/snapshotManager.d.ts
+index ba73136..06dd66c 100644
+--- a/lib/typescript/src/modules/snapshot/snapshotManager.d.ts
++++ b/lib/typescript/src/modules/snapshot/snapshotManager.d.ts
+@@ -1,4 +1,4 @@
+-export type { default as SnapshotOptions } from './SnapshotOptions';
++export type { default as SnapshotOptions } from './SnapshotOptions.js';
+ /**
+  * The snapshotManager generates static raster images of the map.
+  * Each snapshot image depicts a portion of a map defined by an SnapshotOptions object you provide.
+diff --git a/lib/typescript/src/shapeAnimators/ChangeLineOffsetsShapeAnimator.d.ts b/lib/typescript/src/shapeAnimators/ChangeLineOffsetsShapeAnimator.d.ts
+index bc6f1af..4bce81c 100644
+--- a/lib/typescript/src/shapeAnimators/ChangeLineOffsetsShapeAnimator.d.ts
++++ b/lib/typescript/src/shapeAnimators/ChangeLineOffsetsShapeAnimator.d.ts
+@@ -1,5 +1,5 @@
+ import { Position } from '@turf/helpers';
+-import { type ShapeAnimatorInterface } from '.';
++import { type ShapeAnimatorInterface } from './index.js';
+ export default class ChangeLineOffsetsShapeAnimator implements ShapeAnimatorInterface {
+     __nativeTag: number;
+     constructor(args: {
+diff --git a/lib/typescript/src/shapeAnimators/MovePointShapeAnimator.d.ts b/lib/typescript/src/shapeAnimators/MovePointShapeAnimator.d.ts
+index 2b12de5..36ecae0 100644
+--- a/lib/typescript/src/shapeAnimators/MovePointShapeAnimator.d.ts
++++ b/lib/typescript/src/shapeAnimators/MovePointShapeAnimator.d.ts
+@@ -1,5 +1,5 @@
+-import { type Position } from '../types/Position';
+-import { type ShapeAnimatorInterface } from '.';
++import { type Position } from '../types/Position.js';
++import { type ShapeAnimatorInterface } from './index.js';
+ export default class MovePointShapeAnimator implements ShapeAnimatorInterface {
+     __nativeTag: number;
+     constructor(startCoordinate: Position);
+diff --git a/lib/typescript/src/specs/RNMBXCameraGestureObserverNativeComponent.d.ts b/lib/typescript/src/specs/RNMBXCameraGestureObserverNativeComponent.d.ts
+index d66560e..29889ef 100644
+--- a/lib/typescript/src/specs/RNMBXCameraGestureObserverNativeComponent.d.ts
++++ b/lib/typescript/src/specs/RNMBXCameraGestureObserverNativeComponent.d.ts
+@@ -1,6 +1,6 @@
+ import type { ViewProps } from 'react-native';
+ import { DirectEventHandler, Double } from 'react-native/Libraries/Types/CodegenTypes';
+-import type { UnsafeMixed } from './codegenUtils';
++import type { UnsafeMixed } from './codegenUtils.js';
+ export type OnMapSteadyEvent = {
+     reason: 'steady' | 'timeout';
+     idleDurationMs?: Double;
+diff --git a/lib/typescript/src/specs/RNMBXMapViewNativeComponent.d.ts b/lib/typescript/src/specs/RNMBXMapViewNativeComponent.d.ts
+index 16d3ec8..ca417e2 100644
+--- a/lib/typescript/src/specs/RNMBXMapViewNativeComponent.d.ts
++++ b/lib/typescript/src/specs/RNMBXMapViewNativeComponent.d.ts
+@@ -1,6 +1,6 @@
+ import type { HostComponent, ViewProps } from 'react-native';
+ import { type BubblingEventHandler, type DirectEventHandler, type Int32, type Double } from 'react-native/Libraries/Types/CodegenTypes';
+-import type { Point, UnsafeMixed } from './codegenUtils';
++import type { Point, UnsafeMixed } from './codegenUtils.js';
+ type OptionalProp<T> = UnsafeMixed<T>;
+ type GestureSettings = {
+     doubleTapToZoomInEnabled?: boolean;
+diff --git a/lib/typescript/src/utils/MapboxStyles.d.ts b/lib/typescript/src/utils/MapboxStyles.d.ts
+index d77f35b..2aaffb3 100644
+--- a/lib/typescript/src/utils/MapboxStyles.d.ts
++++ b/lib/typescript/src/utils/MapboxStyles.d.ts
+@@ -4,8 +4,8 @@ export type Translation = {
+     y: number;
+ } | [number, number];
+ export interface Transition {
+-    duration: number;
+-    delay: number;
++    duration?: number;
++    delay?: number;
+ }
+ export type FormattedString = string;
+ type ExpressionName = 'array' | 'boolean' | 'collator' | 'format' | 'image' | 'literal' | 'number' | 'number-format' | 'object' | 'string' | 'to-boolean' | 'to-color' | 'to-number' | 'to-string' | 'typeof' | 'accumulated' | 'feature-state' | 'geometry-type' | 'id' | 'line-progress' | 'properties' | 'at' | 'get' | 'has' | 'in' | 'index-of' | 'length' | 'slice' | '!' | '!=' | '<' | '<=' | '==' | '>' | '>=' | 'all' | 'any' | 'case' | 'match' | 'coalesce' | 'within' | 'interpolate' | 'interpolate-hcl' | 'interpolate-lab' | 'step' | 'let' | 'var' | 'concat' | 'downcase' | 'is-supported-script' | 'resolved-locale' | 'upcase' | 'rgb' | 'rgba' | 'to-rgba' | '-' | '*' | '/' | '%' | '^' | '+' | 'abs' | 'acos' | 'asin' | 'atan' | 'ceil' | 'cos' | 'distance' | 'e' | 'floor' | 'ln' | 'ln2' | 'log10' | 'log2' | 'max' | 'min' | 'pi' | 'round' | 'sin' | 'sqrt' | 'tan' | 'zoom' | 'heatmap-density';
+diff --git a/lib/typescript/src/utils/StyleValue.d.ts b/lib/typescript/src/utils/StyleValue.d.ts
+index 5f61b11..a9135a0 100644
+--- a/lib/typescript/src/utils/StyleValue.d.ts
++++ b/lib/typescript/src/utils/StyleValue.d.ts
+@@ -1,5 +1,5 @@
+-import { type StyleValueJSON } from './BridgeValue';
+-import { type AllLayerStyleProps } from './MapboxStyles';
++import { type StyleValueJSON } from './BridgeValue.js';
++import { type AllLayerStyleProps } from './MapboxStyles.js';
+ export type StyleValue = {
+     styletype: string;
+     stylevalue: StyleValueJSON;
+diff --git a/lib/typescript/src/utils/animated/Animated.d.ts b/lib/typescript/src/utils/animated/Animated.d.ts
+index af8a6c1..df9e017 100644
+--- a/lib/typescript/src/utils/animated/Animated.d.ts
++++ b/lib/typescript/src/utils/animated/Animated.d.ts
+@@ -1,16 +1,16 @@
+ import { Animated as RNAnimated } from 'react-native';
+-import { ShapeSource } from '../../components/ShapeSource';
+-import ImageSource from '../../components/ImageSource';
+-import FillLayer from '../../components/FillLayer';
+-import FillExtrusionLayer from '../../components/FillExtrusionLayer';
+-import LineLayer from '../../components/LineLayer';
+-import CircleLayer from '../../components/CircleLayer';
+-import { SymbolLayer } from '../../components/SymbolLayer';
+-import RasterLayer from '../../components/RasterLayer';
+-import BackgroundLayer from '../../components/BackgroundLayer';
++import { ShapeSource } from '../../components/ShapeSource.js';
++import ImageSource from '../../components/ImageSource.js';
++import FillLayer from '../../components/FillLayer.js';
++import FillExtrusionLayer from '../../components/FillExtrusionLayer.js';
++import LineLayer from '../../components/LineLayer.js';
++import CircleLayer from '../../components/CircleLayer.js';
++import { SymbolLayer } from '../../components/SymbolLayer.js';
++import RasterLayer from '../../components/RasterLayer.js';
++import BackgroundLayer from '../../components/BackgroundLayer.js';
+ declare const Animated: {
+-    ShapeSource: RNAnimated.AnimatedComponent<Readonly<import("../../components/ShapeSource").Props>, ShapeSource>;
+-    ImageSource: RNAnimated.AnimatedComponent<Readonly<import("../../types/BaseProps").BaseProps & {
++    ShapeSource: RNAnimated.AnimatedComponent<Readonly<import("../../components/ShapeSource.js").Props>, ShapeSource>;
++    ImageSource: RNAnimated.AnimatedComponent<Readonly<import("../../types/BaseProps.js").BaseProps & {
+         id: string;
+         existing?: boolean;
+         url?: number | string;
+@@ -25,13 +25,13 @@ declare const Animated: {
+         aboveLayerID?: string;
+         belowLayerID?: string;
+         layerIndex?: number;
+-        filter?: import("../MapboxStyles").FilterExpression;
++        filter?: import("../MapboxStyles.js").FilterExpression;
+         minZoomLevel?: number;
+         maxZoomLevel?: number;
+         slot?: "top" | "bottom" | "middle";
+     } & {
+-        style?: import("../MapboxStyles").FillLayerStyleProps;
+-    } & import("../../types/BaseProps").BaseProps & {
++        style?: import("../MapboxStyles.js").FillLayerStyleProps;
++    } & import("../../types/BaseProps.js").BaseProps & {
+         id: string;
+         existing?: boolean;
+         sourceID?: string;
+@@ -40,8 +40,8 @@ declare const Animated: {
+         aboveLayerID?: string;
+         belowLayerID?: string;
+         layerIndex?: number;
+-        filter?: import("../MapboxStyles").FilterExpression;
+-        style?: import("../MapboxStyles").AllLayerStyleProps;
++        filter?: import("../MapboxStyles.js").FilterExpression;
++        style?: import("../MapboxStyles.js").AllLayerStyleProps;
+     }>, FillLayer>;
+     FillExtrusionLayer: RNAnimated.AnimatedComponent<Readonly<{
+         id: string;
+@@ -51,11 +51,11 @@ declare const Animated: {
+         aboveLayerID?: string;
+         belowLayerID?: string;
+         layerIndex?: number;
+-        filter?: import("../MapboxStyles").FilterExpression;
++        filter?: import("../MapboxStyles.js").FilterExpression;
+         minZoomLevel: number;
+         maxZoomLevel: number;
+-        style?: import("../MapboxStyles").FillExtrusionLayerStyleProps;
+-    } & import("../../types/BaseProps").BaseProps & {
++        style?: import("../MapboxStyles.js").FillExtrusionLayerStyleProps;
++    } & import("../../types/BaseProps.js").BaseProps & {
+         id: string;
+         existing?: boolean;
+         sourceID?: string;
+@@ -64,8 +64,8 @@ declare const Animated: {
+         aboveLayerID?: string;
+         belowLayerID?: string;
+         layerIndex?: number;
+-        filter?: import("../MapboxStyles").FilterExpression;
+-        style?: import("../MapboxStyles").AllLayerStyleProps;
++        filter?: import("../MapboxStyles.js").FilterExpression;
++        style?: import("../MapboxStyles.js").AllLayerStyleProps;
+     }>, FillExtrusionLayer>;
+     LineLayer: RNAnimated.AnimatedComponent<Readonly<{
+         id: string;
+@@ -75,12 +75,12 @@ declare const Animated: {
+         aboveLayerID?: string;
+         belowLayerID?: string;
+         layerIndex?: number;
+-        filter?: import("../MapboxStyles").FilterExpression;
++        filter?: import("../MapboxStyles.js").FilterExpression;
+         minZoomLevel?: number;
+         maxZoomLevel?: number;
+         slot?: "top" | "bottom" | "middle";
+     } & {
+-        style?: import("../MapboxStyles").LineLayerStyleProps;
++        style?: import("../MapboxStyles.js").LineLayerStyleProps;
+     }>, LineLayer>;
+     CircleLayer: RNAnimated.AnimatedComponent<Readonly<{
+         id: string;
+@@ -90,13 +90,13 @@ declare const Animated: {
+         aboveLayerID?: string;
+         belowLayerID?: string;
+         layerIndex?: number;
+-        filter?: import("../MapboxStyles").FilterExpression;
++        filter?: import("../MapboxStyles.js").FilterExpression;
+         minZoomLevel?: number;
+         maxZoomLevel?: number;
+         slot?: "top" | "bottom" | "middle";
+     } & {
+-        style?: import("../MapboxStyles").CircleLayerStyleProps;
+-    } & import("../../types/BaseProps").BaseProps & {
++        style?: import("../MapboxStyles.js").CircleLayerStyleProps;
++    } & import("../../types/BaseProps.js").BaseProps & {
+         id: string;
+         existing?: boolean;
+         sourceID?: string;
+@@ -105,8 +105,8 @@ declare const Animated: {
+         aboveLayerID?: string;
+         belowLayerID?: string;
+         layerIndex?: number;
+-        filter?: import("../MapboxStyles").FilterExpression;
+-        style?: import("../MapboxStyles").AllLayerStyleProps;
++        filter?: import("../MapboxStyles.js").FilterExpression;
++        style?: import("../MapboxStyles.js").AllLayerStyleProps;
+     }>, CircleLayer>;
+     SymbolLayer: RNAnimated.AnimatedComponent<Readonly<{
+         id: string;
+@@ -116,12 +116,12 @@ declare const Animated: {
+         aboveLayerID?: string;
+         belowLayerID?: string;
+         layerIndex?: number;
+-        filter?: import("../MapboxStyles").FilterExpression;
++        filter?: import("../MapboxStyles.js").FilterExpression;
+         minZoomLevel?: number;
+         maxZoomLevel?: number;
+         slot?: "top" | "bottom" | "middle";
+     } & {
+-        style: import("../MapboxStyles").SymbolLayerStyleProps;
++        style: import("../MapboxStyles.js").SymbolLayerStyleProps;
+         children?: import("react").JSX.Element | import("react").JSX.Element[];
+     }>, SymbolLayer>;
+     RasterLayer: RNAnimated.AnimatedComponent<Readonly<{
+@@ -132,13 +132,13 @@ declare const Animated: {
+         aboveLayerID?: string;
+         belowLayerID?: string;
+         layerIndex?: number;
+-        filter?: import("../MapboxStyles").FilterExpression;
++        filter?: import("../MapboxStyles.js").FilterExpression;
+         minZoomLevel?: number;
+         maxZoomLevel?: number;
+         slot?: "top" | "bottom" | "middle";
+     } & {
+-        style: import("../MapboxStyles").RasterLayerStyleProps;
+-    } & import("../../types/BaseProps").BaseProps & {
++        style: import("../MapboxStyles.js").RasterLayerStyleProps;
++    } & import("../../types/BaseProps.js").BaseProps & {
+         id: string;
+         existing?: boolean;
+         sourceID?: string;
+@@ -147,8 +147,8 @@ declare const Animated: {
+         aboveLayerID?: string;
+         belowLayerID?: string;
+         layerIndex?: number;
+-        filter?: import("../MapboxStyles").FilterExpression;
+-        style?: import("../MapboxStyles").AllLayerStyleProps;
++        filter?: import("../MapboxStyles.js").FilterExpression;
++        style?: import("../MapboxStyles.js").AllLayerStyleProps;
+     }>, RasterLayer>;
+     BackgroundLayer: RNAnimated.AnimatedComponent<Readonly<{
+         id: string;
+@@ -158,11 +158,11 @@ declare const Animated: {
+         aboveLayerID?: string;
+         belowLayerID?: string;
+         layerIndex?: number;
+-        filter?: import("../MapboxStyles").FilterExpression;
++        filter?: import("../MapboxStyles.js").FilterExpression;
+         minZoomLevel?: number;
+         maxZoomLevel?: number;
+-        style?: import("../MapboxStyles").BackgroundLayerStyleProps;
+-    } & import("../../types/BaseProps").BaseProps & {
++        style?: import("../MapboxStyles.js").BackgroundLayerStyleProps;
++    } & import("../../types/BaseProps.js").BaseProps & {
+         id: string;
+         existing?: boolean;
+         sourceID?: string;
+@@ -171,8 +171,8 @@ declare const Animated: {
+         aboveLayerID?: string;
+         belowLayerID?: string;
+         layerIndex?: number;
+-        filter?: import("../MapboxStyles").FilterExpression;
+-        style?: import("../MapboxStyles").AllLayerStyleProps;
++        filter?: import("../MapboxStyles.js").FilterExpression;
++        style?: import("../MapboxStyles.js").AllLayerStyleProps;
+     }>, BackgroundLayer>;
+ };
+ export default Animated;
+diff --git a/src/components/FillExtrusionLayer.tsx b/src/components/FillExtrusionLayer.tsx
+index 56eab90..e1fd61a 100644
+--- a/src/components/FillExtrusionLayer.tsx
++++ b/src/components/FillExtrusionLayer.tsx
+@@ -58,12 +58,12 @@ export type Props = {
+   /**
+    * The minimum zoom level at which the layer gets parsed and appears.
+    */
+-  minZoomLevel: number;
++  minZoomLevel?: number;
+
+   /**
+    * The maximum zoom level at which the layer gets parsed and appears.
+    */
+-  maxZoomLevel: number;
++  maxZoomLevel?: number;
+
+   /**
+    * Customizable style attributes
+diff --git a/src/components/ImageSource.tsx b/src/components/ImageSource.tsx
+index a5f1a7b..a3d18c1 100644
+--- a/src/components/ImageSource.tsx
++++ b/src/components/ImageSource.tsx
+@@ -36,7 +36,7 @@ type Props = BaseProps & {
+    */
+   coordinates?: [Position, Position, Position, Position];
+
+-  children?: React.ReactElement | React.ReactElement[];
++  children?: React.ReactNode;
+ };
+
+ type NativeProps = Props;
+diff --git a/src/components/RasterDemSource.tsx b/src/components/RasterDemSource.tsx
+index 7a15c0e..63ac027 100644
+--- a/src/components/RasterDemSource.tsx
++++ b/src/components/RasterDemSource.tsx
+@@ -54,7 +54,7 @@ type Props = {
+    */
+   tileSize?: number;
+
+-  children?: React.ReactElement | React.ReactElement[];
++  children?: React.ReactNode;
+ };
+
+ type NativeProps = Props;
+diff --git a/src/components/RasterSource.tsx b/src/components/RasterSource.tsx
+index 03acb08..815f1b2 100644
+--- a/src/components/RasterSource.tsx
++++ b/src/components/RasterSource.tsx
+@@ -82,7 +82,7 @@ type Props = BaseProps & {
+    */
+   attribution?: string;
+
+-  children?: React.ReactElement | React.ReactElement[];
++  children?: React.ReactNode;
+   /**
+    * An array containing the longitude and latitude of the southwest and northeast corners of
+    * the source's bounding box in the following order: `[sw.lng, sw.lat, ne.lng, ne.lat]`.
+diff --git a/src/components/ShapeSource.tsx b/src/components/ShapeSource.tsx
+index 730ff77..e2c53da 100644
+--- a/src/components/ShapeSource.tsx
++++ b/src/components/ShapeSource.tsx
+@@ -161,7 +161,7 @@ export type Props = {
+     height: number;
+   };
+
+-  children?: React.ReactElement | React.ReactElement[];
++  children?: React.ReactNode;
+ };
+
+ /**
+diff --git a/src/components/VectorSource.tsx b/src/components/VectorSource.tsx
+index 9ec76ee..868c20c 100644
+--- a/src/components/VectorSource.tsx
++++ b/src/components/VectorSource.tsx
+@@ -91,7 +91,7 @@ interface Props {
+     height: number;
+   };
+
+-  children?: React.ReactElement | React.ReactElement[];
++  children?: React.ReactNode;
+ }
+
+ //interface NativeProps extends Omit<Props, 'children'> {}
+diff --git a/src/utils/MapboxStyles.ts b/src/utils/MapboxStyles.ts
+index 980fc25..b1aa75e 100644
+--- a/src/utils/MapboxStyles.ts
++++ b/src/utils/MapboxStyles.ts
+@@ -4,8 +4,8 @@ import { type ImageSourcePropType } from 'react-native';
+ export type Translation = { x: number; y: number } | [number, number];
+
+ export interface Transition {
+-  duration: number;
+-  delay: number;
++  duration?: number;
++  delay?: number;
+ }
+
+ export type FormattedString = string; /* TODO */

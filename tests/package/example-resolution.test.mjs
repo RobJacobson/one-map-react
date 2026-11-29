@@ -64,8 +64,9 @@ try {
     archive = join(output, archives[0]);
   }
   for (const engine of ["mapbox", "maplibre"]) {
-    const shellRoot = join(output, engine);
-    mkdirSync(shellRoot);
+    // The checkout can share its name with the published package.
+    const shellRoot = join(output, engine, "one-map-react");
+    mkdirSync(shellRoot, { recursive: true });
     const reference = join(root, "packages/example-map/reference");
     for (const file of ["VesselMap.tsx", "vessel-fixture.ts"]) {
       cpSync(join(reference, file), join(shellRoot, file));
@@ -153,10 +154,10 @@ export default defineConfig({
     name: "selected-engine-isolation",
     generateBundle() {
       const modules = [...this.getModuleIds()];
-      if (!modules.some(id => id.includes("/${engine}-gl/"))) throw new Error("Missing selected SDK");
+      if (!modules.some(id => id.includes("/node_modules/${engine}-gl/"))) throw new Error("Missing selected SDK");
       const forbidden = ${JSON.stringify([engine === "mapbox" ? "maplibre-gl" : "mapbox-gl", "@rnmapbox/maps", "@maplibre/maplibre-react-native", ...(stock ? ["one-map-react"] : [])])};
       for (const id of modules) {
-        if (forbidden.some(pkg => id.includes("/" + pkg + "/"))) throw new Error("Unexpected module: " + id);
+        if (forbidden.some(pkg => id.includes("/node_modules/" + pkg + "/"))) throw new Error("Unexpected module: " + id);
       }
     }
   }],
@@ -217,9 +218,10 @@ export default defineConfig({
           for (const id of ids) {
             assert(
               ![
-                "/one-map-react/",
-                "/@rnmapbox/maps/",
-                "/@maplibre/maplibre-react-native/",
+                `${root.replaceAll("\\", "/")}/packages/one-map-react/`,
+                "/node_modules/one-map-react/",
+                "/node_modules/@rnmapbox/maps/",
+                "/node_modules/@maplibre/maplibre-react-native/",
               ].some((path) => id.includes(path)),
               `Browser scenario imported native code: ${id}`
             );

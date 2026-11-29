@@ -44,6 +44,13 @@ const mapboxStatus = {
   name: "native-name",
   state: 2,
 };
+const mapboxProgressStatus = {
+  ...mapboxStatus,
+  state: "complete",
+  erroredResourceCount: 0,
+  loadedResourceCount: 1,
+  loadedResourceSize: 42,
+} satisfies Parameters<Parameters<typeof Mapbox.subscribe>[1]>[1];
 const maplibreStatus = {
   ...downloadedResources,
   id: "generated",
@@ -61,6 +68,7 @@ const mapboxPack = {
 } as unknown as MapboxPack;
 const maplibrePack = {
   id: maplibreStatus.id,
+  bounds: [-10, -10, 10, 10],
   metadata: {
     oneMapReactOffline: { version: 1, id: "saved" },
     user: { retained: true },
@@ -68,9 +76,9 @@ const maplibrePack = {
   status: jest.fn(async () => maplibreStatus),
   pause: jest.fn(async () => {}),
   resume: jest.fn(async () => {}),
-} as unknown as MaplibrePack;
+} satisfies MaplibrePack;
 
-const mockSavedPacks = (librePack = maplibrePack) => {
+const mockSavedPacks = (librePack: MaplibrePack = maplibrePack) => {
   jest.mocked(Mapbox.getPacks).mockResolvedValue([mapboxPack]);
   jest.mocked(Mapbox.getPack).mockResolvedValue(mapboxPack);
   jest.mocked(Maplibre.getPacks).mockResolvedValue([librePack]);
@@ -172,14 +180,14 @@ describe("U11 selected offline application commands", () => {
 
       const mapboxFailure = { name: mapboxKey, message: "RNMapbox error" };
       const maplibreFailure = { id: maplibreKey, message: "MapLibre error" };
-      mapboxProgress(mapboxPack, mapboxStatus);
+      mapboxProgress(mapboxPack, mapboxProgressStatus);
       mapboxError?.(mapboxPack, mapboxFailure);
       await expect(mapbox.command("offline-unsubscribe", value)).resolves.toBe(
         null
       );
       expect(Mapbox.unsubscribe).toHaveBeenCalledWith(mapboxKey);
       expect(Maplibre.removeListener).not.toHaveBeenCalled();
-      mapboxProgress(mapboxPack, { ...mapboxStatus, percentage: 0 });
+      mapboxProgress(mapboxPack, { ...mapboxProgressStatus, percentage: 0 });
       mapboxError?.(mapboxPack, mapboxFailure);
       maplibreProgress(sameKeyPack, sameKeyStatus);
       maplibreError(sameKeyPack, maplibreFailure);
@@ -187,7 +195,7 @@ describe("U11 selected offline application commands", () => {
       await expect(mapbox.command("offline-status", value)).resolves.toEqual({
         pack: expect.objectContaining({ id: value.id, nativeId: mapboxKey }),
         status: mapboxStatus,
-        progress: [mapboxStatus],
+        progress: [mapboxProgressStatus],
         errors: 1,
         errorMessages: [mapboxFailure],
       });
@@ -244,7 +252,7 @@ describe("U11 selected offline application commands", () => {
     const persisted = {
       ...maplibrePack,
       metadata: { regionId: "new" },
-    } as MaplibrePack;
+    };
     jest
       .mocked(Maplibre.getPacks)
       .mockResolvedValueOnce([])
@@ -327,7 +335,7 @@ describe("U11 selected offline application commands", () => {
     const created = {
       ...maplibrePack,
       metadata: { regionId: "new" },
-    } as MaplibrePack;
+    };
     jest
       .mocked(Maplibre.getPacks)
       .mockResolvedValueOnce([])
@@ -404,25 +412,19 @@ for (const backend of ["mapbox", "maplibre"] as const) {
         jest.mocked(Mapbox.getPack).mockResolvedValue(mapboxPack);
         jest
           .mocked(Mapbox.subscribe)
-          .mockImplementation(
-            (
-              id: string,
-              progress: (pack: MapboxPack, status: unknown) => void,
-              error?: (pack: MapboxPack, error: unknown) => void
-            ) => {
-              slots.set(id, () => {
-                progress(mapboxPack, {
-                  name: id,
-                  state: "active",
-                  percentage: null,
-                });
-                error?.(mapboxPack, { name: id, message: "old callback" });
+          .mockImplementation((id, progress, error) => {
+            slots.set(id, () => {
+              progress(mapboxPack, {
+                name: id,
+                state: "active",
+                percentage: null,
               });
-              const pending = firstSetup ? setup : Promise.resolve();
-              firstSetup = false;
-              return pending;
-            }
-          );
+              error?.(mapboxPack, { name: id, message: "old callback" });
+            });
+            const pending = firstSetup ? setup : Promise.resolve();
+            firstSetup = false;
+            return pending;
+          });
         jest.mocked(Mapbox.unsubscribe).mockImplementation((id: string) => {
           slots.delete(id);
         });
@@ -498,7 +500,7 @@ for (const outcome of ["resolve", "reject"] as const) {
     const created = {
       ...maplibrePack,
       metadata: { regionId: "new" },
-    } as MaplibrePack;
+    };
     const slots = new Map<string, () => void>();
     let finish = () => {};
     let fail: (error: Error) => void = () => {};

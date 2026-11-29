@@ -18,6 +18,27 @@ bun add --exact @maplibre/maplibre-react-native@11.5.1 @types/geojson@7946.0.16
 
 Apply the [version-specific native repair](#native-patches-and-linking) and rebuild the app. RNMapbox applications call the native entry's `setAccessToken` with their public token. Native live markers use react-native-teleport to keep interactive children in the React tree.
 
+The native patches also repair imports in the wrappers' TypeScript declarations. The tested ESM configuration uses `strict: true`, `skipLibCheck: true`, and either `Bundler` or `NodeNext` resolution. For a native consumer, include `"react-native"` in `customConditions` and use `moduleSuffixes: [".native", ""]`.
+
+### TypeScript resolution on web
+
+The web consumer checks use `strict: true` and `skipLibCheck: true`. With TypeScript’s `Bundler` resolution, use react-map-gl 8.1.3 as installed. For an ESM app that uses `NodeNext`, apply the declaration patch for its selected engine. The upstream map declarations import a directory, which prevents TypeScript from inferring props such as `onClick`. The patch applies to both direct react-map-gl imports and the one-map-react web entries.
+
+| Web engine | Package to patch | Patch file |
+| --- | --- | --- |
+| Mapbox GL JS | `@vis.gl/react-mapbox@8.1.3` | [react-mapbox-8.1.3.patch](patches/react-mapbox-8.1.3.patch) |
+| MapLibre GL JS | `@vis.gl/react-maplibre@8.1.3` | [react-maplibre-8.1.3.patch](patches/react-maplibre-8.1.3.patch) |
+
+For example, with Bun and Mapbox GL JS, copy the patch to `patches/react-mapbox-8.1.3.patch` in your app. Add the following entry to the app's `package.json`, then run `bun install --force`. Commit the patch, manifest, and lockfile. For MapLibre GL JS, use its package name and patch file from the table.
+
+```json
+{
+  "patchedDependencies": {
+    "@vis.gl/react-mapbox@8.1.3": "patches/react-mapbox-8.1.3.patch"
+  }
+}
+```
+
 ## Choose a platform import
 
 The example below selects MapLibre GL JS on web and RNMapbox on native. Change either import to use the other engine on that platform.
@@ -32,7 +53,7 @@ export { Map, Layer, Marker, Source, MapProvider, useMap } from "react-map-gl/ma
 export { Map, Layer, Marker, Source, MapProvider, useMap } from "one-map-react/mapbox-native";
 ```
 
-Import from `./maps` in your screen and mount `<Map>` directly. Vite resolves `maps.ts` by default. Metro selects `maps.native.ts` on iOS and Android. For a shared screen, configure TypeScript to resolve the same file as your bundler for each platform. Platform files can also re-export `MapRef`, `MapProps`, `SourceProps`, `LayerProps`, and `MarkerProps` with the same names on each platform. Each type describes the selected implementation. Use the same selection for its descendants and hook. The [vessel example](https://github.com/RobJacobson/one-map-react/tree/main/packages/example-map/reference) shares its source, layers, click handling, and camera call across all four choices. The host supplies marker controls and a sized map container.
+Import from `./maps` in a bundler-based screen and mount `<Map>` directly. In an ESM screen compiled with `NodeNext`, write the relative import as `./maps.js`. Vite resolves `maps.ts` by default. Metro selects `maps.native.ts` on iOS and Android. For a shared screen, configure TypeScript to resolve the same file as your bundler for each platform. Platform files can also re-export `MapRef`, `MapProps`, `SourceProps`, `LayerProps`, and `MarkerProps` with the same names on each platform. Each type describes the selected implementation. Use the same selection for its descendants and hook. The [vessel example](https://github.com/RobJacobson/one-map-react/tree/main/packages/example-map/reference) shares its source, layers, click handling, and camera call across all four choices. The host supplies marker controls and a sized map container.
 
 | Task | Import or call |
 | --- | --- |
@@ -174,7 +195,7 @@ Native `fitBounds.maxZoom` remains owner-deferred and rejects every supplied val
 
 The owner excludes physical-device testing and RNMapbox `invalidateAmbientCache()` and `setMaximumAmbientCacheSize()` from release requirements. These operations are not certified as implemented. Full VoiceOver and TalkBack audits are outside the release certification; facade-owned interaction accessibility remains part of its checks. Representative integration does not certify every upstream expression operator, host property, hardware sensor, or build setting.
 
-The [library boundary](https://github.com/RobJacobson/one-map-react/blob/main/docs/architecture.md) describes what the library owns. [Testing](https://github.com/RobJacobson/one-map-react/blob/main/docs/testing.md) says which checks to run. The archive includes built output, this README, the manifest, the license, and native repairs.
+The [library boundary](https://github.com/RobJacobson/one-map-react/blob/main/docs/architecture.md) describes what the library owns. [Testing](https://github.com/RobJacobson/one-map-react/blob/main/docs/testing.md) says which checks to run. The archive includes built output, this README, the manifest, the license, and the version-specific patches.
 
 MapLibre React Native 11.5.1 selects MapLibre Native 6.31.0 on iOS and 13.6.1 on Android. Its parser supports Mercator projection, without terrain, sky or global-state style roots. Explicit unsupported roots and silently ignored source/layer fields reject. Unsupported expression operators retain native parser errors; `format.vertical-align` and `number-format.unit` reject before dispatch. The selected style types also describe newer JS features, so their presence alone does not promise native rendering. Use legacy `Layer` style `rasterResampling` for native raster sampling and `iconAllowOverlap`/`textAllowOverlap` for basic symbol overlap. Complete URL styles remain wrapper-owned; their loading/errors use native callbacks.
 

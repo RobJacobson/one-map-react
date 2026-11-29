@@ -1,4 +1,4 @@
-import type { LngLat, ViewState } from "../../contracts/camera-types.js";
+import type { ViewState } from "../../contracts/camera-types.js";
 import type {
   NativeCameraTarget,
   NativeFitBoundsOptions,
@@ -72,7 +72,7 @@ export const snapshotNativeInitialCamera = (
 export const nativeCameraCenter = (
   target: NativeCameraTarget,
   fallback?: Pick<ViewState, "longitude" | "latitude">
-): LngLat | undefined => {
+): [longitude: number, latitude: number] | undefined => {
   const { longitude, latitude } = target;
   if (longitude === undefined && latitude === undefined) {
     return undefined;

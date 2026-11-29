@@ -108,7 +108,7 @@ const MapboxAnnotationHost = forwardRef<MarkerRef, NativeAnnotationHostProps>(
 export const mapboxNativeUI = createNativeUI(MapboxAnnotationHost);
 
 /** Direct live native marker, including wrapper-specific collision options. */
-export const MarkerView = Mapbox.MarkerView;
+export const MarkerView: typeof Mapbox.MarkerView = Mapbox.MarkerView;
 /** Direct snapshot annotation, selection, callout, and native drag facilities. */
 export const PointAnnotation = Mapbox.PointAnnotation;
 /** Native annotation callout content. */

@@ -29,21 +29,21 @@ import {
  */
 export const toRnmapboxDefaultSettings = (
   viewState: NativeInitialViewState = {}
-) => {
+): CameraStop => {
   if (viewState.bounds !== undefined) {
     return {
       ...toRnmapboxFitBoundsStop(
         nativeBoundsInput(viewState.bounds),
         nativeInitialFit(viewState)
       ),
-      animationMode: "none" as const,
+      animationMode: "none",
       animationDuration: 0,
     };
   }
   return toRnmapboxViewState(nativeInitialCamera(viewState));
 };
 
-const toRnmapboxViewState = (viewState: NativeCameraTarget) => ({
+const toRnmapboxViewState = (viewState: NativeCameraTarget): CameraStop => ({
   centerCoordinate: nativeCameraCenter(viewState),
   zoomLevel: viewState.zoom,
   heading: viewState.bearing,
@@ -63,10 +63,12 @@ const toRnmapboxViewState = (viewState: NativeCameraTarget) => ({
  * @param viewState - Camera supplied by React.
  * @returns RNMapbox center, zoom, heading, pitch, and a non-animated update.
  */
-export const toRnmapboxControlledCamera = (viewState: NativeCameraTarget) => ({
+export const toRnmapboxControlledCamera = (
+  viewState: NativeCameraTarget
+): CameraStop => ({
   ...toRnmapboxViewState(viewState),
   animationDuration: 0,
-  animationMode: "none" as const,
+  animationMode: "none",
 });
 
 /**

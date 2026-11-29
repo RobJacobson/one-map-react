@@ -1,0 +1,29 @@
+diff --git a/dist/components/map.d.ts b/dist/components/map.d.ts
+index d13c110..3b3a9b1 100644
+--- a/dist/components/map.d.ts
++++ b/dist/components/map.d.ts
+@@ -19,8 +19,8 @@ export type MapProps = MapInitOptions & MaplibreProps & GlobalSettings & {
+     style?: CSSProperties;
+     children?: any;
+ };
+-export declare const Map: React.ForwardRefExoticComponent<MapInitOptions & Partial<import("..").ViewState> & import("..").MapCallbacks & {
+-    initialViewState?: Partial<import("..").ViewState> & {
++export declare const Map: React.ForwardRefExoticComponent<MapInitOptions & Partial<import("../index.js").ViewState> & import("../index.js").MapCallbacks & {
++    initialViewState?: Partial<import("../index.js").ViewState> & {
+         bounds?: import("maplibre-gl").LngLatBoundsLike;
+         fitBoundsOptions?: {
+             offset?: import("maplibre-gl").PointLike;
+@@ -30,11 +30,11 @@ export declare const Map: React.ForwardRefExoticComponent<MapInitOptions & Parti
+         };
+     };
+     gl?: WebGLRenderingContext;
+-    viewState?: import("..").ViewState & {
++    viewState?: import("../index.js").ViewState & {
+         width: number;
+         height: number;
+     };
+-    mapStyle?: string | import("maplibre-gl").StyleSpecification | import("..").ImmutableLike<import("maplibre-gl").StyleSpecification>;
++    mapStyle?: string | import("maplibre-gl").StyleSpecification | import("../index.js").ImmutableLike<import("maplibre-gl").StyleSpecification>;
+     styleDiffing?: boolean;
+     projection?: import("maplibre-gl").ProjectionSpecification | "mercator" | "globe";
+     light?: import("maplibre-gl").LightSpecification;

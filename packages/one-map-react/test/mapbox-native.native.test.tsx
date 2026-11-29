@@ -50,9 +50,13 @@ const mockQueryRenderedFeaturesAtPoint = jest.fn<
 const mockQueryRenderedFeaturesInRect = jest.fn<() => Promise<unknown>>(
   async () => queryCollection
 );
-const mockQuerySourceFeatures = jest.fn(async () =>
-  JSON.parse(JSON.stringify(queryCollection))
-);
+const mockQuerySourceFeatures = jest.fn<
+  (
+    source: string,
+    filter: unknown[],
+    sourceLayers: string[]
+  ) => Promise<unknown>
+>(async () => structuredClone(queryCollection));
 const mockSetFeatureState = jest.fn(
   async (
     _id: string,
@@ -2166,20 +2170,20 @@ describe("mapbox-native queries and feature state", () => {
     );
   });
 
-  test("querySourceFeatures forwards source, filter, and source layers", async () => {
+  test("querySourceFeatures copies the filter and forwards it unchanged", async () => {
     const ref = createRef<MapRef>();
+    const filter = ["==", ["get", "kind"], null] as const;
 
     await render(example(ref));
     await ref.current?.querySourceFeatures("routes", {
       sourceLayer: "way",
-      filter: ["==", "kind", "route"],
+      filter,
     });
 
-    expect(mockQuerySourceFeatures).toHaveBeenCalledWith(
-      "routes",
-      ["==", "kind", "route"],
-      ["way"]
-    );
+    expect(mockQuerySourceFeatures).toHaveBeenCalledWith("routes", filter, [
+      "way",
+    ]);
+    expect(mockQuerySourceFeatures.mock.lastCall?.[1]).not.toBe(filter);
   });
 
   test("cluster methods dispatch through the registered ShapeSource", async () => {

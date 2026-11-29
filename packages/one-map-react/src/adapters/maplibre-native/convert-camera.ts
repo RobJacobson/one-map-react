@@ -1,8 +1,8 @@
 import type {
   CameraAnimationOptions,
   CameraBoundsOptions,
-  CameraCenterOptions,
   CameraOptions,
+  CameraRef,
   InitialViewState,
 } from "@maplibre/maplibre-react-native";
 
@@ -36,8 +36,7 @@ export const toMaplibreViewState = (
   viewState: NativeCameraTarget
 ): Exclude<InitialViewState, CameraBoundsOptions> => {
   const center = nativeCameraCenter(viewState);
-  return {
-    ...(center ? { center } : {}),
+  const camera: CameraOptions = {
     zoom: viewState.zoom,
     bearing: toMaplibreDeclarativeBearing(viewState.bearing),
     pitch: viewState.pitch,
@@ -45,6 +44,7 @@ export const toMaplibreViewState = (
       ? {}
       : { padding: normalizePadding(viewState.padding) }),
   };
+  return center === undefined ? camera : { center, ...camera };
 };
 
 /**
@@ -83,9 +83,7 @@ export const toMaplibreInitialViewState = (
  */
 export const toMaplibreCommand = (
   options: NativeCameraCommand
-): MaplibreMovementOptions &
-  Pick<CameraOptions, "zoom"> &
-  Partial<CameraCenterOptions> => {
+): Omit<Parameters<CameraRef["easeTo"]>[0], "easing"> => {
   rejectNativeEasing(options.easing);
 
   const center =
