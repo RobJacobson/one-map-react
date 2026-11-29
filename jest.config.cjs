@@ -20,9 +20,11 @@ module.exports = {
       displayName: compiled ? "compiled-native" : "native",
       preset: "@react-native/jest-preset",
       setupFilesAfterEnv: [
-        "<rootDir>/packages/one-map-react/test/setup-native.ts",
+        "<rootDir>/packages/one-map-react/tests/setup-native.ts",
       ],
-      testMatch: ["<rootDir>/packages/one-map-react/test/**/*.native.test.tsx"],
+      testMatch: [
+        "<rootDir>/packages/one-map-react/tests/**/*.native.test.tsx",
+      ],
       moduleNameMapper: {
         ...compiledImports,
         "^react-native-teleport$":

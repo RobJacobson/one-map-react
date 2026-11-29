@@ -11,7 +11,7 @@
   "include": [
     "packages/one-map-react/src/**/*.ts",
     "packages/one-map-react/src/**/*.tsx",
-    "packages/one-map-react/test/**/*.ts",
-    "packages/one-map-react/test/**/*.tsx"
+    "packages/one-map-react/tests/**/*.ts",
+    "packages/one-map-react/tests/**/*.tsx"
   ]
 }

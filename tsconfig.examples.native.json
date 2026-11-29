@@ -21,7 +21,7 @@
     "packages/example-map/src/scenarios/lifecycle-smoke.ts",
     "packages/example-map/src/scenarios/camera-smoke.ts",
     "packages/example-map/src/scenarios/native-camera-screen.tsx",
-    "packages/example-map/test/selection/**/setup.native.ts",
+    "packages/example-map/tests/selection/**/setup.native.ts",
     "packages/example-map/src/scenarios/mapbox-native.tsx",
     "packages/example-map/src/scenarios/maplibre-native.tsx",
     "packages/example-map/src/scenarios/native-*.tsx"
