@@ -22,7 +22,10 @@ import {
 import type { ViewState } from "../src/contracts/camera-types.js";
 import type { LayerProps, LayerType } from "../src/contracts/layer-types.js";
 import { testNativeCamera } from "./native-camera-cases.js";
-import { testNativeEntryBinding } from "./native-entry-binding.js";
+import {
+  routeQueryFeature,
+  testNativeEntryBinding,
+} from "./native-entry-binding.js";
 import { testNativeRendering } from "./native-rendering-cases.js";
 
 const mockSetCamera = jest.fn();
@@ -39,10 +42,7 @@ const mockGetPointInView = jest.fn(async () => [12, 34]);
 const mockGetCoordinateFromView = jest.fn(async () => [-122.34, 47.61]);
 const queryCollection = {
   type: "FeatureCollection",
-  features: [
-    { type: "Feature", id: 1, properties: { kind: "route" } },
-    { type: "Feature", id: 1, properties: { kind: "route" } },
-  ],
+  features: [routeQueryFeature, routeQueryFeature],
 };
 const mockQueryRenderedFeaturesAtPoint = jest.fn<
   (point: number[], filter: unknown[], layers: string[]) => Promise<unknown>
@@ -90,15 +90,21 @@ const mockGetClusterExpansionZoom = jest.fn(async (feature: unknown) => {
   return 13;
 });
 const mockGetClusterLeaves = jest.fn(
-  async (feature: unknown, _limit: number, _offset: number) => {
+  async (
+    feature: unknown,
+    _limit: number,
+    _offset: number
+  ): Promise<unknown> => {
     assertClusterFeature(feature);
     return queryCollection;
   }
 );
-const mockGetClusterChildren = jest.fn(async (feature: unknown) => {
-  assertClusterFeature(feature);
-  return queryCollection;
-});
+const mockGetClusterChildren = jest.fn(
+  async (feature: unknown): Promise<unknown> => {
+    assertClusterFeature(feature);
+    return queryCollection;
+  }
+);
 
 jest.mock("@rnmapbox/maps", () => {
   const React = require("react");
@@ -2817,6 +2823,13 @@ describe("mapbox-native entry binding", () => {
       expect(LineLayerMock.mock.lastCall?.[0]).toMatchObject({
         sourceID: "routes",
         style: { lineWidth: 3 },
-      })
+      }),
+    {
+      rendered: mockQueryRenderedFeaturesAtPoint,
+      source: mockQuerySourceFeatures,
+      children: mockGetClusterChildren,
+      leaves: mockGetClusterLeaves,
+      state: mockGetFeatureState,
+    }
   );
 });

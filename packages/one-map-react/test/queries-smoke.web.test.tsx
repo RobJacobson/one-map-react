@@ -15,6 +15,7 @@ import {
 } from "../../example-map/src/scenarios/map-fixture.js";
 import type { NativeSceneMap } from "../../example-map/src/scenarios/scene-components.js";
 import type { FeatureState } from "../src/contracts/query-types.js";
+import type { GeoJsonFeature } from "../src/contracts/source-types.js";
 import { sdkFeatureState } from "./sdk-feature-state.js";
 
 const scene = (removalReads = 2, stringIds = false) => {
@@ -24,11 +25,11 @@ const scene = (removalReads = 2, stringIds = false) => {
   let sourceRevision = 0;
   let renderedRevision = 0;
   let renderedLayerUnavailable = false;
-  const route = (id: number, revision = sourceRevision) => ({
+  const route = (id: number, revision = sourceRevision): GeoJsonFeature => ({
     type: "Feature",
     id: stringIds ? String(id) : id,
     properties: { __oneMapSourceRevision: revision },
-    geometry: null,
+    geometry: { type: "Point", coordinates: [-122.34, 47.61] },
   });
   const leaves = [route(1), route(2)];
   const source = {
@@ -53,7 +54,11 @@ const scene = (removalReads = 2, stringIds = false) => {
       }
       if (options?.layers?.[0] === "queries-cluster-circles")
         return [
-          { type: "Feature", properties: { cluster: true, cluster_id: 7 } },
+          {
+            type: "Feature",
+            properties: { cluster: true, cluster_id: 7 },
+            geometry: { type: "Point", coordinates: [-122.34, 47.61] },
+          } satisfies GeoJsonFeature,
         ];
       if (target?.[0] === 2) return [];
       return options?.filter

@@ -34,7 +34,10 @@ import type {
 import type { LayerProps, LayerType } from "../src/contracts/layer-types.js";
 import type { FeatureState } from "../src/contracts/query-types.js";
 import { testNativeCamera } from "./native-camera-cases.js";
-import { testNativeEntryBinding } from "./native-entry-binding.js";
+import {
+  routeQueryFeature,
+  testNativeEntryBinding,
+} from "./native-entry-binding.js";
 import { testNativeRendering } from "./native-rendering-cases.js";
 
 const mockFlyTo = jest.fn(() => Promise.resolve());
@@ -49,14 +52,16 @@ const mockGetPitch = jest.fn(async () => 1);
 const mockGetBounds = jest.fn(async () => [170, -10, -170, 10]);
 const mockProject = jest.fn(async () => [12, 34]);
 const mockUnproject = jest.fn(async () => [-122.34, 47.61]);
-const queryFeatures = [
-  { type: "Feature", id: 1, properties: { kind: "route" } },
-  { type: "Feature", id: 1, properties: { kind: "route" } },
-];
+const queryFeatures = [routeQueryFeature, routeQueryFeature];
 const mockQueryRenderedFeatures = jest.fn(
-  async (_input?: unknown, _options?: { layers?: string[] }) => queryFeatures
+  async (
+    _input?: unknown,
+    _options?: { layers?: string[] }
+  ): Promise<unknown> => queryFeatures
 );
-const mockQuerySourceFeatures = jest.fn(async () => queryFeatures.slice(0, 1));
+const mockQuerySourceFeatures = jest.fn(async (): Promise<unknown> =>
+  queryFeatures.slice(0, 1)
+);
 interface NativeStateFeature {
   readonly id: string | number;
   readonly sourceLayer?: string;
@@ -69,7 +74,7 @@ const mockGeoJsonSetFeatureState = jest.fn(
   ): Promise<void> => undefined
 );
 const mockGeoJsonGetFeatureState = jest.fn(
-  async (_feature: NativeStateFeature): Promise<FeatureState | null> => ({
+  async (_feature: NativeStateFeature): Promise<unknown> => ({
     selected: true,
   })
 );
@@ -90,9 +95,13 @@ const mockVectorRemoveFeatureState = jest.fn(
 );
 const mockGeoJsonHandleData = jest.fn((_data: unknown) => undefined);
 const mockGetClusterExpansionZoom = jest.fn(async () => 13);
-const mockGetClusterLeaves = jest.fn(async () => queryFeatures);
-const mockGetClusterChildren = jest.fn(async () => queryFeatures.slice(0, 1));
-const mockGetData = jest.fn(async (_filter?: unknown) =>
+const mockGetClusterLeaves = jest.fn(
+  async (): Promise<unknown> => queryFeatures
+);
+const mockGetClusterChildren = jest.fn(async (): Promise<unknown> =>
+  queryFeatures.slice(0, 1)
+);
+const mockGetData = jest.fn(async (_filter?: unknown): Promise<unknown> =>
   queryFeatures.slice(0, 1)
 );
 
@@ -828,7 +837,7 @@ describe("maplibre-native adapter", () => {
     async (outcome) => {
       const onClick = jest.fn();
       const onError = jest.fn();
-      let resolve!: (value: typeof queryFeatures) => void;
+      let resolve!: (value: unknown) => void;
       let reject!: (error: Error) => void;
       mockQueryRenderedFeatures.mockImplementationOnce(
         () =>
@@ -851,7 +860,7 @@ describe("maplibre-native adapter", () => {
           nativeEvent: {
             lngLat: [-122.34, 47.61],
             point: [23, 41],
-            features: [{ id: "unfiltered-wrapper-hit" }],
+            features: [{ ...routeQueryFeature, id: "unfiltered-wrapper-hit" }],
           },
         })
       );
@@ -880,6 +889,7 @@ describe("maplibre-native adapter", () => {
 
   test("onClick converts the press and stops after unmount", async () => {
     const onClick = jest.fn();
+    const features = [{ ...routeQueryFeature, id: "pier" }];
     const rendered = await render(example(undefined, undefined, { onClick }));
     const props = lastMapProps<{
       onPress: (event: object) => void;
@@ -889,14 +899,14 @@ describe("maplibre-native adapter", () => {
       nativeEvent: {
         lngLat: [-122.34, 47.61],
         point: [8, 9],
-        features: [{ id: "pier" }],
+        features,
       },
     });
 
     expect(onClick).toHaveBeenCalledWith({
       lngLat: [-122.34, 47.61],
       point: [8, 9],
-      features: [{ id: "pier" }],
+      features,
     });
 
     await rendered.unmount();
@@ -1581,6 +1591,16 @@ describe("maplibre-native queries and feature state", () => {
 
     expect(mockGetData).toHaveBeenCalledWith(["==", "kind", "route"]);
     expect(features).toHaveLength(1);
+  });
+
+  test("querySourceFeatures rejects malformed GeoJSON data returned by getData", async () => {
+    const ref = createRef<MapRef>();
+    await render(example(ref));
+    mockGetData.mockResolvedValueOnce([routeQueryFeature, { type: "Feature" }]);
+
+    await expect(ref.current?.querySourceFeatures("routes")).rejects.toThrow(
+      "querySourceFeatures returned an invalid feature at index 1."
+    );
   });
 
   test("cluster methods dispatch through the GeoJSON ref", async () => {
@@ -2304,7 +2324,14 @@ describe("maplibre-native entry binding", () => {
       expect(LayerMock.mock.lastCall?.[0]).toMatchObject({
         source: "routes",
         paint: { "line-width": 3 },
-      })
+      }),
+    {
+      rendered: mockQueryRenderedFeatures,
+      source: mockQuerySourceFeatures,
+      children: mockGetClusterChildren,
+      leaves: mockGetClusterLeaves,
+      state: mockGeoJsonGetFeatureState,
+    }
   );
 });
 

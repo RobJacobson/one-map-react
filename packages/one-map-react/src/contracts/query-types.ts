@@ -121,7 +121,8 @@ export interface FeatureQueryMethods {
    * @returns Matched features in backend order, duplicates preserved.
    * @throws When the source is missing, a native source ref required by the
    * adapter is not mounted through a facade `Source`, the adapter cannot
-   * query that source family, or a required source layer is absent.
+   * query that source family, a required source layer is absent, or the
+   * native wrapper returns a malformed feature result.
    */
   querySourceFeatures: (
     sourceId: string,
@@ -161,10 +162,10 @@ export interface FeatureStateMethods {
    * immediately after a removal may still report the removed keys.
    *
    * @param identifier - Source, feature id, and optional vector source layer.
-   * @returns The feature's state; `{}` when the feature has no state. Native
-   * nullish state is normalized.
-   * @throws When the identifier is malformed, the map ref is missing, or the
-   * wrapper call fails.
+   * @returns The feature's state, or `{}` when the feature has no state.
+   * Native wrappers can report absent state as `null` or `undefined`.
+   * @throws When the identifier is malformed, the map ref is missing, the
+   * wrapper call fails, or a native wrapper returns malformed state.
    */
   getFeatureState: (identifier: FeatureIdentifier) => Promise<FeatureState>;
   /**

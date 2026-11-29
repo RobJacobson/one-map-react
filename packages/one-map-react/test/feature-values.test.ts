@@ -14,10 +14,16 @@ import type {
   FeatureIdentifier,
   FeatureState,
 } from "../src/contracts/query-types.js";
+import type { GeoJsonFeature } from "../src/contracts/source-types.js";
 
 describe("featuresFromWrapper", () => {
+  const point = {
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [-122.4, 37.8] },
+  } satisfies GeoJsonFeature;
+
   test("returns a feature array unchanged", () => {
-    const features = [{ type: "Feature" }, { type: "Feature" }];
+    const features = [point];
 
     expect(featuresFromWrapper(features, "queryRenderedFeatures")).toBe(
       features
@@ -25,9 +31,16 @@ describe("featuresFromWrapper", () => {
   });
 
   test("reads the features out of a feature collection", () => {
-    const first = { type: "Feature", id: 2 };
-    const second = { type: "Feature", id: 1 };
-    const features = [first, second, first];
+    const first = { ...point, id: 2, layer: { id: "stops", type: "circle" } };
+    const second = {
+      type: "Feature",
+      id: "1",
+      source: "transit",
+      sourceLayer: "stops",
+      properties: null,
+      geometry: { type: "GeometryCollection", geometries: [point.geometry] },
+    } satisfies GeoJsonFeature;
+    const features = Object.freeze([first, second, first]);
 
     const result = featuresFromWrapper(
       { type: "FeatureCollection", features },
@@ -35,13 +48,100 @@ describe("featuresFromWrapper", () => {
     );
 
     expect(result).toBe(features);
-    expect(result).toEqual([first, second, first]);
+    expect(result[0]).toBe(first);
+    expect(result[1]).toBe(second);
+    expect(result[2]).toBe(first);
+    expect(result[0]).toHaveProperty("layer", { id: "stops", type: "circle" });
+  });
+
+  test("accepts optional fields and geometry data allowed by the public type", () => {
+    const features = [
+      {
+        ...point,
+        id: undefined,
+        source: undefined,
+        sourceLayer: undefined,
+        properties: { condition: null },
+        geometry: { type: "CustomGeometry", coordinates: { x: 1 } },
+      },
+      { ...point, properties: undefined, geometry: { type: "CustomGeometry" } },
+    ] satisfies readonly GeoJsonFeature[];
+
+    expect(featuresFromWrapper(features, "querySourceFeatures")).toBe(features);
+  });
+
+  test.each([
+    { member: "primitive", value: 42 },
+    { member: "null", value: null },
+    { member: "array with feature fields", value: Object.assign([], point) },
+    { member: "feature type", value: { ...point, type: "Point" } },
+    { member: "missing geometry", value: { type: "Feature" } },
+    { member: "null geometry", value: { ...point, geometry: null } },
+    {
+      member: "array geometry",
+      value: { ...point, geometry: Object.assign([], point.geometry) },
+    },
+    { member: "geometry type", value: { ...point, geometry: { type: 42 } } },
+    {
+      member: "geometries container",
+      value: { ...point, geometry: { ...point.geometry, geometries: null } },
+    },
+    {
+      member: "nested geometry type",
+      value: {
+        ...point,
+        geometry: {
+          type: "GeometryCollection",
+          geometries: [{ type: "GeometryCollection", geometries: [{}] }],
+        },
+      },
+    },
+    { member: "id", value: { ...point, id: true } },
+    { member: "source", value: { ...point, source: 42 } },
+    { member: "source layer", value: { ...point, sourceLayer: null } },
+    { member: "primitive properties", value: { ...point, properties: 42 } },
+    { member: "array properties", value: { ...point, properties: [] } },
+  ])("rejects a malformed feature array member ($member)", ({ value }) => {
+    expect(() =>
+      featuresFromWrapper([point, value], "queryRenderedFeatures")
+    ).toThrow("queryRenderedFeatures returned an invalid feature at index 1.");
+  });
+
+  test("rejects an invalid member of a feature collection", () => {
+    expect(() =>
+      featuresFromWrapper(
+        { type: "FeatureCollection", features: [point, { type: "Feature" }] },
+        "getClusterLeaves"
+      )
+    ).toThrow("getClusterLeaves returned an invalid feature at index 1.");
+  });
+
+  test("rejects a sparse feature array", () => {
+    const features = [point, point];
+    delete features[1];
+
+    expect(() => featuresFromWrapper(features, "querySourceFeatures")).toThrow(
+      "querySourceFeatures returned an invalid feature at index 1."
+    );
+  });
+
+  test("rejects a sparse geometry collection", () => {
+    const geometries = [point.geometry, point.geometry];
+    delete geometries[1];
+    const feature = {
+      ...point,
+      geometry: { type: "GeometryCollection", geometries },
+    };
+
+    expect(() => featuresFromWrapper([feature], "querySourceFeatures")).toThrow(
+      "querySourceFeatures returned an invalid feature at index 0."
+    );
   });
 
   test("rejects an encoded collection as an invalid container", () => {
     const payload = JSON.stringify({
       type: "FeatureCollection",
-      features: [{ type: "Feature", id: 2 }],
+      features: [point],
     });
 
     expect(() => featuresFromWrapper(payload, "getClusterLeaves")).toThrow(
@@ -50,12 +150,15 @@ describe("featuresFromWrapper", () => {
   });
 
   test("preserves an empty result as an empty array", () => {
+    const features: readonly GeoJsonFeature[] = [];
+
     expect(
       featuresFromWrapper(
-        { type: "FeatureCollection", features: [] },
+        { type: "FeatureCollection", features },
         "querySourceFeatures"
       )
-    ).toEqual([]);
+    ).toBe(features);
+    expect(featuresFromWrapper(features, "querySourceFeatures")).toBe(features);
   });
 
   test.each([undefined, null])(
@@ -493,9 +596,37 @@ describe("featureStateFromWrapper", () => {
   );
 
   test("returns a present state object unchanged", () => {
-    const state = { selected: true, values: [1, 2] };
+    const state = Object.freeze({
+      selected: true,
+      values: Object.freeze([0, Object.freeze({ label: "", visible: false })]),
+    }) satisfies FeatureState;
 
     expect(featureStateFromWrapper(state)).toBe(state);
+  });
+
+  test.each([
+    { member: "null", value: null },
+    { member: "undefined", value: undefined },
+    { member: "NaN", value: Number.NaN },
+    { member: "infinity", value: Number.POSITIVE_INFINITY },
+    { member: "bigint", value: 1n },
+    { member: "symbol", value: Symbol("state") },
+    { member: "function", value: () => {} },
+    { member: "Date", value: new Date(0) },
+    { member: "Map", value: new Map([["value", 1]]) },
+  ])("rejects a nested $member", ({ value }) => {
+    expect(() => featureStateFromWrapper({ details: [{ value }] })).toThrow(
+      'Feature state key "details"'
+    );
+  });
+
+  test("rejects a hole in a nested state array", () => {
+    const values = [1, 2];
+    delete values[1];
+
+    expect(() => featureStateFromWrapper({ details: { values } })).toThrow(
+      'Feature state key "details"'
+    );
   });
 
   test("resolves absent state to an empty object", () => {

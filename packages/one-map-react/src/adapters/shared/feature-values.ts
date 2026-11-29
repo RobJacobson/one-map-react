@@ -1,8 +1,12 @@
 import type {
   FeatureIdentifier,
   FeatureState,
+  FeatureStateValue,
 } from "../../contracts/query-types.js";
-import type { GeoJsonFeature } from "../../contracts/source-types.js";
+import type {
+  GeoJsonFeature,
+  GeoJsonGeometry,
+} from "../../contracts/source-types.js";
 import { isRecord } from "./wrapper-values.js";
 
 type MutableFeatureStateValue =
@@ -26,36 +30,16 @@ interface MutableFeatureState {
  * @param value - Wrapper query result.
  * @param operation - Common method name for error messages.
  * @returns The features in backend order, duplicates preserved.
- * @throws When the result is absent, is not a feature container, or is a
- * collection without a feature array.
+ * @throws When the result is absent, is not a feature container, is a
+ * collection without a feature array, or contains an invalid feature.
  */
 export const featuresFromWrapper = (
   value: unknown,
   operation: string
 ): readonly GeoJsonFeature[] => {
-  if (value === undefined || value === null) {
-    throw new Error(`${operation} returned no result.`);
-  }
-
-  if (Array.isArray(value)) {
-    return value as readonly GeoJsonFeature[];
-  }
-
-  if (isRecord(value) && value.type === "FeatureCollection") {
-    const features = value.features;
-
-    if (!Array.isArray(features)) {
-      throw new Error(
-        `${operation} returned a feature collection without a feature array.`
-      );
-    }
-
-    return features as readonly GeoJsonFeature[];
-  }
-
-  throw new Error(
-    `${operation} returned a result that is not a feature container.`
-  );
+  const features = featureArrayFromWrapper(value, operation);
+  assertFeatures(features, operation);
+  return features;
 };
 
 /**
@@ -143,19 +127,134 @@ export const copyValidatedFeatureState = (
  * @param value - Wrapper state object, or `null`/`undefined` when the
  * feature has no state.
  * @returns The state object; `{}` when the feature has no state.
- * @throws When the wrapper returned something other than an object or null.
+ * @throws When the wrapper returned a non-object or invalid state values.
  */
 export const featureStateFromWrapper = (value: unknown): FeatureState => {
   if (value === null || value === undefined) {
     return {};
   }
 
-  if (!isNonArrayRecord(value)) {
+  if (!isPlainStateRecord(value)) {
     throw new Error("Feature state must be an object.");
   }
 
-  return value as FeatureState;
+  assertStateRecord(value);
+  return value;
 };
+
+const featureArrayFromWrapper = (
+  value: unknown,
+  operation: string
+): readonly unknown[] => {
+  if (value === undefined || value === null) {
+    throw new Error(`${operation} returned no result.`);
+  }
+
+  if (Array.isArray(value)) return value;
+
+  if (isRecord(value) && value.type === "FeatureCollection") {
+    const features = value.features;
+
+    if (!Array.isArray(features)) {
+      throw new Error(
+        `${operation} returned a feature collection without a feature array.`
+      );
+    }
+
+    return features;
+  }
+
+  throw new Error(
+    `${operation} returned a result that is not a feature container.`
+  );
+};
+
+function assertFeatures(
+  features: readonly unknown[],
+  operation: string
+): asserts features is readonly GeoJsonFeature[] {
+  const index = firstInvalidArrayIndex(features, isFeature);
+
+  if (index !== undefined) {
+    throw new Error(
+      `${operation} returned an invalid feature at index ${index}.`
+    );
+  }
+}
+
+const isFeature = (value: unknown): value is GeoJsonFeature => {
+  if (!isNonArrayRecord(value) || value.type !== "Feature") return false;
+
+  const { id, source, sourceLayer, properties, geometry } = value;
+
+  return (
+    (id === undefined || typeof id === "string" || typeof id === "number") &&
+    (source === undefined || typeof source === "string") &&
+    (sourceLayer === undefined || typeof sourceLayer === "string") &&
+    (properties == null || isNonArrayRecord(properties)) &&
+    isGeometry(geometry)
+  );
+};
+
+const isGeometry = (value: unknown): value is GeoJsonGeometry => {
+  if (!isNonArrayRecord(value) || typeof value.type !== "string") return false;
+
+  const { geometries } = value;
+
+  return (
+    geometries === undefined ||
+    (Array.isArray(geometries) &&
+      firstInvalidArrayIndex(geometries, isGeometry) === undefined)
+  );
+};
+
+const firstInvalidArrayIndex = (
+  values: readonly unknown[],
+  isItem: (value: unknown) => boolean
+): number | undefined => {
+  for (let index = 0; index < values.length; index += 1) {
+    if (!Object.hasOwn(values, index) || !isItem(values[index])) return index;
+  }
+
+  return undefined;
+};
+
+function assertStateRecord(
+  record: Record<string, unknown>
+): asserts record is FeatureState {
+  for (const key of Object.keys(record)) {
+    if (!isStateValue(record[key])) throw invalidStateError(key);
+  }
+}
+
+const isPlainStateRecord = (
+  value: unknown
+): value is Record<string, unknown> => {
+  if (!isNonArrayRecord(value)) return false;
+
+  // Accept plain bridge data even when its Object.prototype is from another realm.
+  const prototype: unknown = Object.getPrototypeOf(value);
+
+  return (
+    prototype === null ||
+    (isRecord(prototype) && Object.getPrototypeOf(prototype) === null)
+  );
+};
+
+const isStateValue = (value: unknown): value is FeatureStateValue => {
+  if (isStateScalar(value)) return true;
+
+  if (Array.isArray(value)) {
+    return firstInvalidArrayIndex(value, isStateValue) === undefined;
+  }
+
+  return isPlainStateRecord(value) && Object.values(value).every(isStateValue);
+};
+
+const isStateScalar = (value: unknown): value is boolean | number | string =>
+  typeof value === "boolean" ||
+  typeof value === "string" ||
+  (typeof value === "number" && Number.isFinite(value));
 
 const invalidStateError = (topKey: string): Error =>
   new Error(
@@ -166,15 +265,7 @@ const copyStateValue = (
   value: unknown,
   topKey: string
 ): MutableFeatureStateValue => {
-  if (typeof value === "boolean" || typeof value === "string") {
-    return value;
-  }
-
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) {
-      throw invalidStateError(topKey);
-    }
-
+  if (isStateScalar(value)) {
     return value;
   }
 
