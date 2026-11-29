@@ -22,10 +22,8 @@ import {
 import type { ViewState } from "../src/contracts/camera-types.js";
 import type { LayerProps, LayerType } from "../src/contracts/layer-types.js";
 import { testNativeCamera } from "./native-camera-cases.js";
-import {
-  routeQueryFeature,
-  testNativeEntryBinding,
-} from "./native-entry-binding.js";
+import { testNativeEntryBinding } from "./native-entry-binding.js";
+import { routeQueryFeature, testNativeQueries } from "./native-query-cases.js";
 import { testNativeRendering } from "./native-rendering-cases.js";
 
 const mockSetCamera = jest.fn();
@@ -2780,56 +2778,27 @@ describe("mapbox-native entry binding", () => {
     raster: RasterSourceMock,
   });
 
-  testNativeEntryBinding(
-    nativeEntry,
-    "mapbox-native",
-    {
-      geometry: { coordinates: [-122.34, 47.61] },
-      properties: { screenPointX: 23, screenPointY: 41 },
-    },
-    (featureId) => {
-      let complete: (error?: Error) => void = () => {
-        throw new Error("Rendered query was never dispatched.");
-      };
-      const result =
-        featureId === undefined
-          ? queryCollection
-          : {
-              ...queryCollection,
-              features: [{ ...queryCollection.features[0], id: featureId }],
-            };
-      mockQueryRenderedFeaturesAtPoint.mockImplementationOnce(
-        () =>
-          new Promise((resolve, reject) => {
-            complete = (error) => {
-              if (error) reject(error);
-              else resolve(result);
-            };
-          })
-      );
-      return (error) => complete(error);
-    },
-    mockGetClusterExpansionZoom,
-    (layers) =>
+  testNativeEntryBinding(nativeEntry, "mapbox-native", () =>
+    expect(LineLayerMock.mock.lastCall?.[0]).toMatchObject({
+      sourceID: "routes",
+      style: { lineWidth: 3 },
+    })
+  );
+  testNativeQueries(nativeEntry, "mapbox-native", {
+    rendered: mockQueryRenderedFeaturesAtPoint,
+    source: mockQuerySourceFeatures,
+    children: mockGetClusterChildren,
+    leaves: mockGetClusterLeaves,
+    state: mockGetFeatureState,
+    clusterZoom: mockGetClusterExpansionZoom,
+    checkRenderedQuery: (layers) =>
       expect(mockQueryRenderedFeaturesAtPoint).toHaveBeenLastCalledWith(
         [10, 20],
         [],
         layers
       ),
-    () =>
+    renderedQueryCount: () =>
       mockQueryRenderedFeaturesAtPoint.mock.calls.length +
       mockQueryRenderedFeaturesInRect.mock.calls.length,
-    () =>
-      expect(LineLayerMock.mock.lastCall?.[0]).toMatchObject({
-        sourceID: "routes",
-        style: { lineWidth: 3 },
-      }),
-    {
-      rendered: mockQueryRenderedFeaturesAtPoint,
-      source: mockQuerySourceFeatures,
-      children: mockGetClusterChildren,
-      leaves: mockGetClusterLeaves,
-      state: mockGetFeatureState,
-    }
-  );
+  });
 });

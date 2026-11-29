@@ -103,8 +103,8 @@ export default defineConfig({
         test: {
           name: "unit",
           include: [
-            "packages/one-map-react/test/**/*.test.ts",
-            "packages/example-map/test/**/*.test.ts",
+            "packages/one-map-react/tests/**/*.test.ts",
+            "packages/example-map/tests/**/*.test.ts",
           ],
           environment: "node",
         },
@@ -136,12 +136,12 @@ export default defineConfig({
           name: "web",
           include: [
             "apps/web/tests/**/*.web.test.tsx",
-            "packages/one-map-react/test/**/*.web.test.tsx",
-            "packages/example-map/test/**/*.web.test.tsx",
-            "packages/example-map/test/**/*.web.test.jsx",
+            "packages/one-map-react/tests/**/*.web.test.tsx",
+            "packages/example-map/tests/**/*.web.test.tsx",
+            "packages/example-map/tests/**/*.web.test.jsx",
           ],
           environment: "jsdom",
-          setupFiles: ["./packages/one-map-react/test/setup-web.ts"],
+          setupFiles: ["./packages/one-map-react/tests/setup-web.ts"],
         },
       },
     ],

@@ -34,10 +34,8 @@ import type {
 import type { LayerProps, LayerType } from "../src/contracts/layer-types.js";
 import type { FeatureState } from "../src/contracts/query-types.js";
 import { testNativeCamera } from "./native-camera-cases.js";
-import {
-  routeQueryFeature,
-  testNativeEntryBinding,
-} from "./native-entry-binding.js";
+import { testNativeEntryBinding } from "./native-entry-binding.js";
+import { routeQueryFeature, testNativeQueries } from "./native-query-cases.js";
 import { testNativeRendering } from "./native-rendering-cases.js";
 
 const mockFlyTo = jest.fn(() => Promise.resolve());
@@ -2289,50 +2287,25 @@ describe("maplibre-native entry binding", () => {
     });
   });
 
-  testNativeEntryBinding(
-    nativeEntry,
-    "maplibre-native",
-    {
-      nativeEvent: { lngLat: [-122.34, 47.61], point: [23, 41] },
-    },
-    (featureId) => {
-      let complete: (error?: Error) => void = () => {
-        throw new Error("Rendered query was never dispatched.");
-      };
-      const result =
-        featureId === undefined
-          ? queryFeatures
-          : [{ ...queryFeatures[0], id: featureId }];
-      mockQueryRenderedFeatures.mockImplementationOnce(
-        () =>
-          new Promise((resolve, reject) => {
-            complete = (error) => {
-              if (error) reject(error);
-              else resolve(result);
-            };
-          })
-      );
-      return (error) => complete(error);
-    },
-    mockGetClusterExpansionZoom,
-    (layers) =>
+  testNativeEntryBinding(nativeEntry, "maplibre-native", () =>
+    expect(LayerMock.mock.lastCall?.[0]).toMatchObject({
+      source: "routes",
+      paint: { "line-width": 3 },
+    })
+  );
+  testNativeQueries(nativeEntry, "maplibre-native", {
+    rendered: mockQueryRenderedFeatures,
+    source: mockQuerySourceFeatures,
+    children: mockGetClusterChildren,
+    leaves: mockGetClusterLeaves,
+    state: mockGeoJsonGetFeatureState,
+    clusterZoom: mockGetClusterExpansionZoom,
+    checkRenderedQuery: (layers) =>
       expect(mockQueryRenderedFeatures).toHaveBeenLastCalledWith([10, 20], {
         layers,
       }),
-    () => mockQueryRenderedFeatures.mock.calls.length,
-    () =>
-      expect(LayerMock.mock.lastCall?.[0]).toMatchObject({
-        source: "routes",
-        paint: { "line-width": 3 },
-      }),
-    {
-      rendered: mockQueryRenderedFeatures,
-      source: mockQuerySourceFeatures,
-      children: mockGetClusterChildren,
-      leaves: mockGetClusterLeaves,
-      state: mockGeoJsonGetFeatureState,
-    }
-  );
+    renderedQueryCount: () => mockQueryRenderedFeatures.mock.calls.length,
+  });
 });
 
 test.each([
