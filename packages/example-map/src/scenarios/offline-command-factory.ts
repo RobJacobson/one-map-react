@@ -1,4 +1,4 @@
-import type { Tf08OfflineCommands } from "./native-tf08-screen.js";
+import type { Tf08OfflineCommands } from "./NativeTf08Screen.js";
 import {
   findOfflinePack,
   type OfflinePackRecord,
