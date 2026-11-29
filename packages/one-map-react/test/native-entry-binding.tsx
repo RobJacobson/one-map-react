@@ -24,7 +24,10 @@ import type {
   NativeMapInputs,
   NativeMapRef,
 } from "../src/contracts/native-types.js";
-import type { SourceProps } from "../src/contracts/source-types.js";
+import type {
+  GeoJsonFeature,
+  SourceProps,
+} from "../src/contracts/source-types.js";
 import type { MarkerRef } from "../src/contracts/ui-types.js";
 import { createNativeMapBinding } from "../src/facade/native-map.js";
 import { UserLocation } from "../src/native-extensions.js";
@@ -53,6 +56,24 @@ type WrapperEvents = {
   onPress(event: object): void;
 };
 
+/** A valid query hit shared by the SDK fixtures. */
+export const routeQueryFeature = {
+  type: "Feature",
+  id: 1,
+  properties: { kind: "route" },
+  geometry: { type: "Point", coordinates: [-122.34, 47.61] },
+} satisfies GeoJsonFeature;
+
+type MockQueryResult = jest.Mock<(...args: never[]) => Promise<unknown>>;
+
+interface QueryResultMocks {
+  readonly rendered: MockQueryResult;
+  readonly source: MockQueryResult;
+  readonly children: MockQueryResult;
+  readonly leaves: MockQueryResult;
+  readonly state: MockQueryResult;
+}
+
 /**
  * Tests the selected entry using its actual wrapper mocks.
  *
@@ -64,6 +85,7 @@ type WrapperEvents = {
  * @param checkRenderedQuery - Verifies the wrapper receives the selected layer ids.
  * @param renderedQueryCount - Counts rendered queries dispatched to the wrapper.
  * @param checkLayer - Verifies style conversion and source injection on the wrapper layer.
+ * @param queryResults - Wrapper mocks for injecting raw query results.
  */
 export const testNativeEntryBinding = <Handle extends SelectedHandle>(
   entry: NativeEntry<Handle>,
@@ -73,9 +95,14 @@ export const testNativeEntryBinding = <Handle extends SelectedHandle>(
   clusterZoom: jest.Mock<(...args: never[]) => Promise<number>>,
   checkRenderedQuery: (layers: readonly string[]) => void,
   renderedQueryCount: () => number,
-  checkLayer: () => void
+  checkLayer: () => void,
+  queryResults: QueryResultMocks
 ): void => {
   const { Map: NativeMap, MapProvider, Source, Layer, Marker, useMap } = entry;
+  const wrapperFeatureResult = (features: readonly unknown[]) =>
+    backend === "mapbox-native"
+      ? { type: "FeatureCollection", features }
+      : features;
 
   test("attaches wrapper onPress only for click delivery or filtered query errors", async () => {
     const onClick = jest.fn();
@@ -314,6 +341,32 @@ export const testNativeEntryBinding = <Handle extends SelectedHandle>(
           features: [expect.objectContaining({ id: 2 })],
         },
       ],
+    ]);
+  });
+
+  test("reports a malformed filtered result in press order", async () => {
+    const deliver = jest.fn();
+    const view = await render(
+      <NativeMap
+        mapStyle={emptyStyle}
+        interactiveLayerIds={["route-line"]}
+        onClick={(event) => deliver("click", event)}
+        onError={(event) => deliver("error", event)}
+      />
+    );
+    const wrapper = view.getByTestId("wrapper-map");
+    const completeFirst = beginPressQuery(1);
+    await fireEvent(wrapper, "press", press);
+    queryResults.rendered.mockResolvedValueOnce(
+      wrapperFeatureResult([routeQueryFeature, null])
+    );
+    await fireEvent(wrapper, "press", press);
+    expect(deliver).not.toHaveBeenCalled();
+
+    await act(async () => completeFirst());
+    expect(deliver.mock.calls).toEqual([
+      ["click", expect.objectContaining({ features: [routeQueryFeature] })],
+      ["error", { error: expect.any(Error) }],
     ]);
   });
 
@@ -566,6 +619,58 @@ export const testNativeEntryBinding = <Handle extends SelectedHandle>(
     expect(layerReads).toBe(1);
   });
 
+  test("rejects malformed rendered, source, and cluster results", async () => {
+    const ref = createRef<Handle>();
+    await render(
+      <NativeMap ref={ref} mapStyle={emptyStyle}>
+        <Source id="tiles" type="vector" url="https://example.com/t.json" />
+        <Source id="routes" type="geojson" data={routes} cluster />
+      </NativeMap>
+    );
+    const map = ref.current;
+    const source = map?.getSource("routes");
+    if (!map || !source) throw new Error("Expected a mounted GeoJSON source.");
+
+    const malformed = wrapperFeatureResult([
+      routeQueryFeature,
+      { type: "Feature" },
+    ]);
+    queryResults.rendered.mockResolvedValueOnce(malformed);
+    queryResults.source.mockResolvedValueOnce(malformed);
+    queryResults.children.mockResolvedValueOnce(malformed);
+    await Promise.all([
+      expect(map.queryRenderedFeatures([10, 20])).rejects.toThrow(
+        "queryRenderedFeatures returned an invalid feature"
+      ),
+      expect(
+        map.querySourceFeatures("tiles", { sourceLayer: "way" })
+      ).rejects.toThrow("querySourceFeatures returned an invalid feature"),
+      expect(source.getClusterChildren(7)).rejects.toThrow(
+        "getClusterChildren returned an invalid feature"
+      ),
+    ]);
+  });
+
+  test("validates nested state returned by the wrapper", async () => {
+    const ref = createRef<Handle>();
+    await render(
+      <NativeMap ref={ref} mapStyle={emptyStyle}>
+        <Source id="routes" type="geojson" data={routes} />
+      </NativeMap>
+    );
+    const map = ref.current;
+    if (!map) throw new Error("Map is detached.");
+    const target = { source: "routes", id: 1 };
+    const valid = { metadata: { counts: [0, 1], flags: [false] } };
+    queryResults.state
+      .mockResolvedValueOnce(valid)
+      .mockResolvedValueOnce({ metadata: { counts: [0, Infinity] } });
+    await expect(map.getFeatureState(target)).resolves.toBe(valid);
+    await expect(map.getFeatureState(target)).rejects.toThrow(
+      'Feature state key "metadata"'
+    );
+  });
+
   test.each(["rendered", "source"] as const)(
     "%s queries read each applicable option once",
     async (kind) => {
@@ -736,9 +841,8 @@ export const testNativeEntryBinding = <Handle extends SelectedHandle>(
       "no longer mounted"
     );
 
-    const route = { type: "Feature", id: 1, properties: { kind: "route" } };
-    const leaves = [route, route];
-    const children = backend === "mapbox-native" ? leaves : [route];
+    const leaves = [routeQueryFeature, routeQueryFeature];
+    const children = backend === "mapbox-native" ? leaves : [routeQueryFeature];
     await expect(replacement.getClusterChildren(7)).resolves.toEqual(children);
     await expect(replacement.getClusterLeaves(7, 5, 2)).resolves.toEqual(
       leaves
@@ -756,6 +860,22 @@ export const testNativeEntryBinding = <Handle extends SelectedHandle>(
     expect(onExpansion.mock.calls).toEqual([[null, 13]]);
     expect(onChildren.mock.calls).toEqual([[null, children]]);
     expect(onLeaves.mock.calls).toEqual([[null, leaves]]);
+
+    const onInvalidLeaves = jest.fn();
+    queryResults.leaves.mockResolvedValueOnce(
+      wrapperFeatureResult([routeQueryFeature, null])
+    );
+    expect(replacement.getClusterLeaves(7, 5, 2, onInvalidLeaves)).toBe(
+      replacement
+    );
+    await act(async () => {});
+    expect(onInvalidLeaves.mock.calls).toEqual([
+      [
+        expect.objectContaining({
+          message: expect.stringContaining("getClusterLeaves"),
+        }),
+      ],
+    ]);
 
     clusterZoom.mockResolvedValueOnce(Infinity);
     const onInvalidExpansion = jest.fn();
