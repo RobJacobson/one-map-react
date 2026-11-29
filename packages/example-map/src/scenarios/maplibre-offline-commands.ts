@@ -1,6 +1,6 @@
 import { WrapperOfflineManager } from "one-map-react/maplibre-native";
 
-import type { Tf08OfflineCommands } from "./native-tf08-screen.js";
+import type { Tf08OfflineCommands } from "./NativeTf08Screen.js";
 import { createOfflineCommandFactory } from "./offline-command-factory.js";
 import { findOfflinePack } from "./offline-pack-index.js";
 

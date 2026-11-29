@@ -2,7 +2,7 @@ import { expect, jest, test } from "@jest/globals";
 import { render } from "@testing-library/react-native";
 import { StrictMode } from "react";
 
-import { NativeTf08Screen } from "../../example-map/src/scenarios/native-tf08-screen.js";
+import { NativeTf08Screen } from "../../example-map/src/scenarios/NativeTf08Screen.js";
 import { createNativeSceneFixture } from "./native-scene-fixture.js";
 
 const components = createNativeSceneFixture();
