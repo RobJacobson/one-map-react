@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
+import { emptyStyle, initialViewState } from "./map-fixture.js";
+import { renderRouteSource } from "./render-route-source.js";
 import {
   coordinateTuple,
   type SceneMap,
   type WebSceneComponents,
 } from "./scene-components.js";
-import { WebRouteMap } from "./WebRouteMap.js";
 
 declare global {
   interface Window {
@@ -224,8 +225,9 @@ export const WebLifecycleApp = ({ components }: WebLifecycleAppProps) => {
       <p id="tf03-status" style={{ margin: 0, padding: 8 }}>
         {status}
       </p>
-      <WebRouteMap
-        components={components}
+      <components.Map
+        initialViewState={initialViewState}
+        mapStyle={emptyStyle}
         key={generation}
         ref={(map) => {
           mapRef.current = map;
@@ -250,7 +252,9 @@ export const WebLifecycleApp = ({ components }: WebLifecycleAppProps) => {
             event.viewState
           );
         }}
-      />
+      >
+        {renderRouteSource(components)}
+      </components.Map>
     </div>
   );
 };

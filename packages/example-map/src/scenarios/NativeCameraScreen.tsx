@@ -1,7 +1,8 @@
 import { Platform, StyleSheet, Text, View } from "react-native";
 
 import { useCameraSmoke } from "./camera-smoke.js";
-import { RouteMap } from "./RouteMap.js";
+import { emptyStyle, initialViewState } from "./map-fixture.js";
+import { renderRouteSource } from "./render-route-source.js";
 import type { NativeSceneComponents } from "./scene-components.js";
 import { useNativeMapRef } from "./use-native-map-ref.js";
 
@@ -31,8 +32,9 @@ export const NativeCameraScreen = ({
   return (
     <View style={styles.screen}>
       <Text testID="tf04-status">{smoke.status}</Text>
-      <RouteMap
-        components={components}
+      <components.Map
+        initialViewState={initialViewState}
+        mapStyle={emptyStyle}
         ref={attachMap}
         style={{ flex: 1 }}
         viewState={smoke.viewState}
@@ -42,7 +44,9 @@ export const NativeCameraScreen = ({
         onMove={smoke.onMove}
         onMoveEnd={smoke.onMoveEnd}
         onClick={smoke.onClick}
-      />
+      >
+        {renderRouteSource(components)}
+      </components.Map>
     </View>
   );
 };

@@ -3,6 +3,7 @@ import { Button, StyleSheet, Text, View } from "react-native";
 
 import type { AcceptanceScenario } from "../acceptance-selection.js";
 import { useLifecycleSmoke } from "./lifecycle-smoke.js";
+import { emptyStyle, initialViewState } from "./map-fixture.js";
 import { NativeCameraScreen } from "./NativeCameraScreen.js";
 import { NativeLifetimesScreen } from "./NativeLifetimesScreen.js";
 import { NativeQueriesScreen } from "./NativeQueriesScreen.js";
@@ -12,7 +13,7 @@ import { NativeTf07RetainedScreen } from "./NativeTf07RetainedScreen.js";
 import { NativeTf07Screen } from "./NativeTf07Screen.js";
 import { NativeTf08Screen } from "./NativeTf08Screen.js";
 import { NativeTf09Screen } from "./NativeTf09Screen.js";
-import { RouteMap } from "./RouteMap.js";
+import { renderRouteSource } from "./render-route-source.js";
 import type { NativeSceneComponents } from "./scene-components.js";
 import { useNativeMapRef } from "./use-native-map-ref.js";
 
@@ -106,17 +107,19 @@ const LifecycleApp = ({
         <Button title="Bad style" onPress={smoke.failStyle} />
       </View>
       <Text testID="tf03-status">{smoke.status}</Text>
-      <RouteMap
+      <components.Map
         key={smoke.generation}
-        components={components}
+        initialViewState={initialViewState}
         ref={attachMap}
-        mapStyle={smoke.mapStyle}
+        mapStyle={smoke.mapStyle ?? emptyStyle}
         style={{ flex: 1 }}
         onLoad={smoke.onLoad}
         onStyleLoad={smoke.onStyleLoad}
         onError={smoke.onError}
         onMove={smoke.onMove}
-      />
+      >
+        {renderRouteSource(components)}
+      </components.Map>
     </View>
   );
 };

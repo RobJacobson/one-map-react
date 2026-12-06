@@ -37,15 +37,13 @@ export const MaplibreNativeLayer = (props: NativeLayerProps): ReactElement => {
     "style" in props ? nativeStyleFields(props.style) : undefined;
   // Both guards see this snapshot. A later getter read must not reach the wrapper.
   useLayerOptions({ ...props, layout }, "maplibre-native");
-  assertMaplibreLayerStyle({ paint, layout, filter, style: legacyStyle });
+  const styleFields = { paint, layout, filter, style: legacyStyle };
+  assertMaplibreLayerStyle(styleFields);
   const source = "source" in props ? (props.source ?? sourceID) : sourceID;
   const layer = {
     ...wrapperProps,
     source,
-    filter,
-    paint,
-    layout,
-    style: legacyStyle,
+    ...styleFields,
     oneMapResetAdoptedStyle: true,
   };
   // Snapshot fields are readonly; the wrapper props expect mutable style arrays.

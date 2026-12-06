@@ -17,7 +17,7 @@
     "lib": ["ES2022", "DOM"]
   },
   "include": [
-    "packages/example-map/src/scenarios/RouteMap.tsx",
+    "packages/example-map/src/scenarios/render-route-source.tsx",
     "packages/example-map/src/scenarios/lifecycle-smoke.ts",
     "packages/example-map/src/scenarios/camera-smoke.ts",
     "packages/example-map/src/scenarios/NativeCameraScreen.tsx",
