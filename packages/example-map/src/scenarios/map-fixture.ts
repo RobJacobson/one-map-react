@@ -60,12 +60,17 @@ export const routes = featureCollection(fixture.routes);
  * TF06 routes with numeric tile ids: north 1, south 2, and off-screen 3.
  * Numeric ids survive the pinned SDKs' GeoJSON-to-vector-tile conversion.
  */
+const withNumericTileId = (
+  feature: FeatureCollection["features"][number],
+  index: number
+): FeatureCollection["features"][number] => ({
+  ...feature,
+  id: index + 1,
+});
+
 export const queryRoutes: FeatureCollection = {
   ...routes,
-  features: routes.features.map((feature, index) => ({
-    ...feature,
-    id: index + 1,
-  })),
+  features: routes.features.map(withNumericTileId),
 };
 
 /** Point FeatureCollection from `map.json` with a `label` property. */

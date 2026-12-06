@@ -2,7 +2,7 @@ import { type ReactElement, useCallback, useRef } from "react";
 import { Platform, View } from "react-native";
 
 import type { NativeSceneComponents } from "./scene-components.js";
-import { Tf09Scene, type Tf09Probe } from "./tf09-scene.js";
+import { Tf09Scene, type Tf09Probe } from "./Tf09Scene.js";
 import { useRunnerCommands } from "./use-runner-commands.js";
 
 /**

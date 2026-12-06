@@ -14,7 +14,7 @@ Each native map owns its source registry. The [shared registry](../packages/one-
 
 Each filtered native tap starts a feature query immediately. The map delivers clicks and query errors in tap order, so a pending query delays later taps on that map. Detaching the map discards its pending callbacks. A replacement map can deliver taps immediately. See [click delivery](../packages/one-map-react/src/facade/use-map-interactions.ts).
 
-Both adapters render through the [shared native host](../packages/one-map-react/src/adapters/shared/native-map-host.tsx). It measures the viewport and mounts the portal host for live marker children. The [marker overlay](../packages/one-map-react/src/adapters/shared/native-marker-overlay.tsx) keeps those children in the React tree through `react-native-teleport`. It projects the marker when the map loads or its camera, viewport, or marker coordinates change. On map replacement it hides the old position and ignores late results from the previous map.
+Both adapters render through the [shared native host](../packages/one-map-react/src/adapters/shared/NativeMapHost.tsx). It measures the viewport and mounts the portal host for live marker children. The [marker overlay](../packages/one-map-react/src/adapters/shared/NativeMarkerOverlay.tsx) keeps those children in the React tree through `react-native-teleport`. It projects the marker when the map loads or its camera, viewport, or marker coordinates change. On map replacement it hides the old position and ignores late results from the previous map.
 
 `Images` and `UserLocation` are exported from `one-map-react/native-extensions`. On web, the application registers style images through the selected SDK and draws a supplied location with a marker or a GeoJSON layer.
 

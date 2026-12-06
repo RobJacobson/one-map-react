@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 import { expect, test, vi } from "vite-plus/test";
 
 import { createNativeSceneComponents } from "../src/scenarios/native-scene-components.js";
-import { NativeTf07FocusedScreen } from "../src/scenarios/native-tf07-focused-screen.js";
+import { NativeTf07FocusedScreen } from "../src/scenarios/NativeTf07FocusedScreen.js";
 
 const fixture = vi.hoisted(() => ({
   move: vi.fn(async () => undefined),

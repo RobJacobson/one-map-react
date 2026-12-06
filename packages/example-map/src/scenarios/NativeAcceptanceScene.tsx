@@ -3,16 +3,16 @@ import { Button, StyleSheet, Text, View } from "react-native";
 
 import type { AcceptanceScenario } from "../acceptance-selection.js";
 import { useLifecycleSmoke } from "./lifecycle-smoke.js";
-import { NativeCameraScreen } from "./native-camera-screen.js";
-import { NativeLifetimesScreen } from "./native-lifetimes-screen.js";
-import { NativeQueriesScreen } from "./native-queries-screen.js";
-import { NativeSourcesScreen } from "./native-sources-screen.js";
-import { NativeTf07FocusedScreen } from "./native-tf07-focused-screen.js";
-import { NativeTf07RetainedScreen } from "./native-tf07-retained-screen.js";
-import { NativeTf07Screen } from "./native-tf07-screen.js";
+import { NativeCameraScreen } from "./NativeCameraScreen.js";
+import { NativeLifetimesScreen } from "./NativeLifetimesScreen.js";
+import { NativeQueriesScreen } from "./NativeQueriesScreen.js";
+import { NativeSourcesScreen } from "./NativeSourcesScreen.js";
+import { NativeTf07FocusedScreen } from "./NativeTf07FocusedScreen.js";
+import { NativeTf07RetainedScreen } from "./NativeTf07RetainedScreen.js";
+import { NativeTf07Screen } from "./NativeTf07Screen.js";
 import { NativeTf08Screen } from "./NativeTf08Screen.js";
 import { NativeTf09Screen } from "./NativeTf09Screen.js";
-import { RouteMap } from "./route-map.js";
+import { RouteMap } from "./RouteMap.js";
 import type { NativeSceneComponents } from "./scene-components.js";
 import { useNativeMapRef } from "./use-native-map-ref.js";
 

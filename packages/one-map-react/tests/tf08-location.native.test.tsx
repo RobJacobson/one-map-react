@@ -25,6 +25,20 @@ const fixture = () => {
   };
   return { manager, listeners };
 };
+
+type AndroidPermissions = typeof PermissionsAndroid.PERMISSIONS;
+
+const toApproximatePermissionEntry =
+  (permissions: AndroidPermissions) =>
+  (permission: string): [string, string] => [
+    permission,
+    permission === permissions.ACCESS_COARSE_LOCATION ? "granted" : "denied",
+  ];
+
+const toBlockedPermissionEntry = (permission: string): [string, string] => [
+  permission,
+  "never_ask_again",
+];
 test("native one-shot requests isolate abort, retained callbacks and overlapping listeners", async () => {
   const selected = fixture();
   const controller = new AbortController();
@@ -92,12 +106,9 @@ test("Android permission preserves approximate and blocked outcomes", async () =
     .spyOn(PermissionsAndroid, "requestMultiple")
     .mockResolvedValue(
       Object.fromEntries(
-        Object.values(permissions).map((permission) => [
-          permission,
-          permission === permissions.ACCESS_COARSE_LOCATION
-            ? "granted"
-            : "denied",
-        ])
+        Object.values(permissions).map(
+          toApproximatePermissionEntry(permissions)
+        )
       ) as Awaited<ReturnType<typeof PermissionsAndroid.requestMultiple>>
     );
   await expect(requestNativeLocationPermission()).resolves.toMatchObject({
@@ -109,10 +120,7 @@ test("Android permission preserves approximate and blocked outcomes", async () =
     .mocked(PermissionsAndroid.requestMultiple)
     .mockResolvedValue(
       Object.fromEntries(
-        Object.values(permissions).map((permission) => [
-          permission,
-          "never_ask_again",
-        ])
+        Object.values(permissions).map(toBlockedPermissionEntry)
       ) as Awaited<ReturnType<typeof PermissionsAndroid.requestMultiple>>
     );
   await expect(requestNativeLocationPermission()).resolves.toMatchObject({

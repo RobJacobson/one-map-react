@@ -1,7 +1,7 @@
 import { expect, jest, test } from "@jest/globals";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 
-import { NativeTf07Screen } from "../../../packages/example-map/src/scenarios/native-tf07-screen.js";
+import { NativeTf07Screen } from "../../../packages/example-map/src/scenarios/NativeTf07Screen.js";
 import { createNativeSceneFixture } from "./native-scene-fixture.js";
 
 jest.mock(
@@ -10,7 +10,7 @@ jest.mock(
     measureNativeViewport: async () => [0, 0, 320, 480],
   })
 );
-jest.mock("../../../packages/example-map/src/scenarios/tf07-scene.js", () => ({
+jest.mock("../../../packages/example-map/src/scenarios/Tf07Scene.js", () => ({
   Tf07Scene: ({ attach }: { readonly attach: (probe: unknown) => void }) => {
     attach({
       read: async () => ({ events: { load: 1 } }),

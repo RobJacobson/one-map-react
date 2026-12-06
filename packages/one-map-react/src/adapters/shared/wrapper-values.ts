@@ -4,8 +4,8 @@ import type {
   CameraEasing,
   LngLat,
   Padding,
-} from "../../contracts/camera-types.js";
-import type { ImageSourceCorners } from "../../contracts/source-types.js";
+} from "../../contracts/index.js";
+import type { ImageSourceCorners } from "../../contracts/index.js";
 
 /** Logical dimensions measured by a React Native layout event. */
 export interface NativeLayoutSize {

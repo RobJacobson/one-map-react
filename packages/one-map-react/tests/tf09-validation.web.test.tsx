@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { expect, test, vi } from "vite-plus/test";
 
-import type { NativeMapInputs } from "../src/contracts/native-types.js";
+import type { NativeMapInputs } from "../src/contracts/index.js";
 import { createNativeMapBinding } from "../src/facade/native-map.js";
 
 const renderer = vi.fn(() => null);

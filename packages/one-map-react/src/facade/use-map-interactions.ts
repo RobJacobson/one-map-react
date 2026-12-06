@@ -1,9 +1,9 @@
 import { useCallback, useLayoutEffect, useRef } from "react";
 
 import { requireAttachedMap } from "../adapters/index.js";
-import type { MapRef } from "../contracts/camera-types.js";
-import type { ClickEvent, MoveEvent } from "../contracts/event-types.js";
-import type { MapProps } from "../contracts/map-types.js";
+import type { MapRef } from "../contracts/index.js";
+import type { ClickEvent, MoveEvent } from "../contracts/index.js";
+import type { MapProps } from "../contracts/index.js";
 
 type QueryMap = Pick<MapRef, "queryRenderedFeatures">;
 

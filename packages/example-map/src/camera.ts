@@ -35,7 +35,7 @@ export const initialCamera: ViewState = {
  * @param map - Current map attachment.
  * @param useObservedOrientation - Whether the native bridge lacks orientation getters.
  * @param observed - Latest normalized movement event.
- * @returns Camera snapshot suitable for another engine.
+ * @returns Camera snapshot suitable for another backend.
  */
 export const readCamera = async (
   map: CameraMap,

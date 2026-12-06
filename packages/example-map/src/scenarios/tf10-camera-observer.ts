@@ -113,22 +113,22 @@ export const observeCameraDispatch = (
 /**
  * Installs observations only for the selected advanced native scenario.
  * @param scenario - Scenario about to mount.
- * @param engine - Its selected engine.
+ * @param backend - Its selected backend.
  * @param cameras - The actual installed wrapper camera components.
  * @returns Cleanup to call before replacing the scenario.
  */
 export const observeAcceptanceCamera = (
   scenario: string,
-  engine: "mapbox" | "maplibre",
+  backend: "mapbox" | "maplibre",
   cameras: Readonly<Partial<Record<"mapbox" | "maplibre", object>>>
 ): (() => void) => {
   if (scenario !== "tf09") return () => {};
-  const camera = cameras[engine];
+  const camera = cameras[backend];
   if (!camera) throw new Error("Selected acceptance camera is not attached.");
   cameraDispatchObservation.events = [];
   cameraDispatchObservation.pending.clear();
   return observeCameraDispatch(
     camera,
-    engine === "mapbox" ? "setCamera" : "jumpTo"
+    backend === "mapbox" ? "setCamera" : "jumpTo"
   );
 };

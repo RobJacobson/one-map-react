@@ -1,4 +1,4 @@
-import type { NativeGeoJsonSource } from "../../contracts/native-types.js";
+import type { NativeGeoJsonSource } from "../../contracts/index.js";
 import { featuresFromWrapper } from "./feature-values.js";
 import { finiteNumber } from "./wrapper-values.js";
 

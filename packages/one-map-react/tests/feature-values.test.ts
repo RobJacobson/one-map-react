@@ -5,7 +5,7 @@ import {
   copyValidatedFeatureState,
   featureStateFromWrapper,
   featuresFromWrapper,
-} from "../src/adapters/shared/feature-values.js";
+} from "../src/adapters/shared/index.js";
 import {
   isScreenBounds,
   nativeRenderedQuery,
@@ -13,8 +13,8 @@ import {
 import type {
   FeatureIdentifier,
   FeatureState,
-} from "../src/contracts/query-types.js";
-import type { GeoJsonFeature } from "../src/contracts/source-types.js";
+} from "../src/contracts/index.js";
+import type { GeoJsonFeature } from "../src/contracts/index.js";
 
 describe("featuresFromWrapper", () => {
   const point = {

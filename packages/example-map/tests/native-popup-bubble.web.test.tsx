@@ -2,7 +2,7 @@ import { fireEvent, render } from "@testing-library/react";
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { expect, test, vi } from "vite-plus/test";
 
-import { NativePopupBubble } from "../src/scenarios/native-popup-bubble.js";
+import { NativePopupBubble } from "../src/scenarios/NativePopupBubble.js";
 
 vi.mock("react-native", async () => {
   const react = await import("react");

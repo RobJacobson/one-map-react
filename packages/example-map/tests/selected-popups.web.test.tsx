@@ -10,8 +10,8 @@ import {
 } from "react";
 import { expect, test, vi } from "vite-plus/test";
 
-import { App as MapboxApp } from "../src/scenarios/mapbox-web.js";
-import { App as MaplibreApp } from "../src/scenarios/maplibre-web.js";
+import { App as MapboxApp } from "../src/scenarios/MapboxWeb.js";
+import { App as MaplibreApp } from "../src/scenarios/MaplibreWeb.js";
 
 const popup = vi.hoisted(() => ({
   props: {} as Record<string, unknown>,

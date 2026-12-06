@@ -8,24 +8,24 @@ import {
   useState,
 } from "react";
 
-import type { MapErrorEvent, MoveEvent } from "../../contracts/event-types.js";
-import type { NativeAdapterLoad } from "../../facade/map-context.js";
+import type { MapErrorEvent, MoveEvent } from "../../contracts/index.js";
+import type { NativeAdapterLoad } from "../../facade/index.js";
 import type { NativeMapProps } from "../../mapbox-native.js";
 import { useNativeMapHandle } from "../index.js";
+import { NativeMapHost } from "../shared-native/index.js";
 import {
   type NativeViewportBounds,
   omitUndefinedFields,
   reportSettledMove,
 } from "../shared/index.js";
-import { NativeMapHost } from "../shared/native-map-host.js";
 import {
   type NativeCameraPresentationProps,
   useNativeMapPresentation,
   withNativeMapPresentation,
-} from "../shared/native-map-presentation.js";
-import { nativeBoundsInput } from "../shared/native-values.js";
-import { useActiveCallbacks } from "../shared/use-active-callback.js";
-import { isRecord } from "../shared/wrapper-values.js";
+} from "../shared/index.js";
+import { nativeBoundsInput } from "../shared/index.js";
+import { useActiveCallbacks } from "../shared/index.js";
+import { isRecord } from "../shared/index.js";
 import {
   toRnmapboxControlledCamera,
   toRnmapboxCornerBounds,

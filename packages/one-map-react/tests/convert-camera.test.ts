@@ -14,13 +14,13 @@ import {
   toMaplibreInitialViewState,
   toMaplibreViewState,
 } from "../src/adapters/maplibre-native/convert-camera.js";
-import { snapshotNativeInitialCamera } from "../src/adapters/shared/native-camera-inputs.js";
-import { nativeBoundsInput } from "../src/adapters/shared/native-values.js";
-import type { FlyToOptions, ViewState } from "../src/contracts/camera-types.js";
+import { snapshotNativeInitialCamera } from "../src/adapters/shared/index.js";
+import { nativeBoundsInput } from "../src/adapters/shared/index.js";
+import type { FlyToOptions, ViewState } from "../src/contracts/index.js";
 import type {
   NativeBoundsLike,
   NativeInitialViewState,
-} from "../src/contracts/native-types.js";
+} from "../src/contracts/index.js";
 
 const fitBounds = nativeBoundsInput([
   [1, 2],

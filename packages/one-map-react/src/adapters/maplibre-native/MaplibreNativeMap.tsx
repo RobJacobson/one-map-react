@@ -12,21 +12,18 @@ import {
 } from "react";
 import { type NativeSyntheticEvent, Platform } from "react-native";
 
-import {
-  type NativeAdapterLoad,
-  useMapSession,
-} from "../../facade/map-context.js";
+import { type NativeAdapterLoad, useMapSession } from "../../facade/index.js";
 import type { NativeMapProps } from "../../maplibre-native.js";
 import { useNativeMapHandle } from "../index.js";
+import { NativeMapHost } from "../shared-native/index.js";
 import { moveEventFromNative, reportSettledMove } from "../shared/index.js";
-import { NativeMapHost } from "../shared/native-map-host.js";
 import {
   type NativeCameraPresentationProps,
   withNativeMapPresentation,
-} from "../shared/native-map-presentation.js";
-import { nativeBoundsInput, nativeClick } from "../shared/native-values.js";
-import { useActiveCallbacks } from "../shared/use-active-callback.js";
-import { toFlatBounds } from "../shared/wrapper-values.js";
+} from "../shared/index.js";
+import { nativeBoundsInput, nativeClick } from "../shared/index.js";
+import { useActiveCallbacks } from "../shared/index.js";
+import { toFlatBounds } from "../shared/index.js";
 import {
   toMaplibreInitialViewState,
   toMaplibreViewState,
@@ -211,7 +208,7 @@ const MaplibreNativeMapImplementation = forwardRef<
   );
 });
 
-/** Rejects portable requests the selected MapLibre native map cannot honor. */
+/** Rejects portable requests the selected MapLibre React Native map cannot honor. */
 const validateMaplibreMapOptions = (
   props: Pick<NativeMapProps, "terrain" | "projection">
 ): void => {

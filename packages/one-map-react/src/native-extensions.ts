@@ -4,5 +4,5 @@ export type {
   UrlImage,
 } from "./contracts/images-types.js";
 export type { UserLocationProps } from "./contracts/location-types.js";
-export { Images } from "./facade/images.js";
-export { UserLocation } from "./facade/user-location.js";
+export { Images } from "./facade/Images.js";
+export { UserLocation } from "./facade/UserLocation.js";

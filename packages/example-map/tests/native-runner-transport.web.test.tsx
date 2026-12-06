@@ -13,16 +13,16 @@ import { createNativeSceneComponents } from "../src/scenarios/native-scene-compo
 import { NativeTf08Screen } from "../src/scenarios/NativeTf08Screen.js";
 import { NativeTf09Screen } from "../src/scenarios/NativeTf09Screen.js";
 import type { NativeSceneComponents } from "../src/scenarios/scene-components.js";
-import type { Tf09Probe } from "../src/scenarios/tf09-scene.js";
+import type { Tf09Probe } from "../src/scenarios/Tf09Scene.js";
 
-vi.mock("../src/scenarios/tf08-acceptance-scene.js", async () => {
+vi.mock("../src/scenarios/Tf08AcceptanceScene.js", async () => {
   const react = await import("react");
   return {
     Tf08AcceptanceScene: () =>
       react.createElement("div", { "data-testid": "tf08-scene" }),
   };
 });
-vi.mock("../src/scenarios/tf09-scene.js", () => ({
+vi.mock("../src/scenarios/Tf09Scene.js", () => ({
   Tf09Scene: () => null,
 }));
 vi.mock("react-native", async () => {

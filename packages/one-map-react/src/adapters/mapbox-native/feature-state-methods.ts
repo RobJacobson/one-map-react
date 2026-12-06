@@ -1,12 +1,12 @@
 import type { MapView } from "@rnmapbox/maps";
 import type { ComponentRef } from "react";
 
-import type { FeatureStateMethods } from "../../contracts/query-types.js";
+import type { FeatureStateMethods } from "../../contracts/index.js";
 import {
   assertFeatureIdentifier,
   copyValidatedFeatureState,
   featureStateFromWrapper,
-} from "../shared/feature-values.js";
+} from "../shared/index.js";
 
 /**
  * Validates and copies bridge arguments before dispatch to the attached map.

@@ -35,22 +35,39 @@ type LayerStyle<
   Kind extends "paint" | "layout",
 > = ReadonlyValue<NonNullable<Specification<Type>[Kind]>>;
 
+/** Paint properties for a background layer. */
 export type BackgroundPaint = LayerStyle<"background", "paint">;
+/** Layout properties for a background layer. */
 export type BackgroundLayout = LayerStyle<"background", "layout">;
+/** Paint properties for a fill layer. */
 export type FillPaint = LayerStyle<"fill", "paint">;
+/** Layout properties for a fill layer. */
 export type FillLayout = LayerStyle<"fill", "layout">;
+/** Paint properties for a line layer. */
 export type LinePaint = LayerStyle<"line", "paint">;
+/** Layout properties for a line layer. */
 export type LineLayout = LayerStyle<"line", "layout">;
+/** Paint properties for a circle layer. */
 export type CirclePaint = LayerStyle<"circle", "paint">;
+/** Layout properties for a circle layer. */
 export type CircleLayout = LayerStyle<"circle", "layout">;
+/** Paint properties for a symbol layer. */
 export type SymbolPaint = LayerStyle<"symbol", "paint">;
+/** Layout properties for a symbol layer. */
 export type SymbolLayout = LayerStyle<"symbol", "layout">;
+/** Paint properties for a raster layer. */
 export type RasterPaint = LayerStyle<"raster", "paint">;
+/** Layout properties for a raster layer. */
 export type RasterLayout = LayerStyle<"raster", "layout">;
+/** Paint properties for a heatmap layer. */
 export type HeatmapPaint = LayerStyle<"heatmap", "paint">;
+/** Layout properties for a heatmap layer. */
 export type HeatmapLayout = LayerStyle<"heatmap", "layout">;
+/** Paint properties for a fill-extrusion layer. */
 export type FillExtrusionPaint = LayerStyle<"fill-extrusion", "paint">;
+/** Layout properties for a fill-extrusion layer. */
 export type FillExtrusionLayout = LayerStyle<"fill-extrusion", "layout">;
+/** Paint properties for a hillshade layer. */
 export type HillshadePaint = LayerStyle<"hillshade", "paint">;
 
 interface LayerBaseProps {
@@ -78,14 +95,23 @@ type LayerFor<Type extends LayerType> = LayerBaseProps & {
         readonly filter?: FilterExpression;
       });
 
+/** Props for a background layer. */
 export type BackgroundLayerProps = LayerFor<"background">;
+/** Props for a fill layer. */
 export type FillLayerProps = LayerFor<"fill">;
+/** Props for a line layer. */
 export type LineLayerProps = LayerFor<"line">;
+/** Props for a circle layer. */
 export type CircleLayerProps = LayerFor<"circle">;
+/** Props for a symbol layer. */
 export type SymbolLayerProps = LayerFor<"symbol">;
+/** Props for a raster layer. */
 export type RasterLayerProps = LayerFor<"raster">;
+/** Props for a heatmap layer. */
 export type HeatmapLayerProps = LayerFor<"heatmap">;
+/** Props for a fill-extrusion layer. */
 export type FillExtrusionLayerProps = LayerFor<"fill-extrusion">;
+/** Props for a hillshade layer. */
 export type HillshadeLayerProps = LayerFor<"hillshade">;
 
 /** Family-specific style properties from the pinned style specification. */

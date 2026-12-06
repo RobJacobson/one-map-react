@@ -1,8 +1,8 @@
 import { expect, jest, test } from "@jest/globals";
 import { render } from "@testing-library/react-native";
 
-import MapboxApp from "../../../packages/example-map/src/scenarios/mapbox-native.js";
-import MaplibreApp from "../../../packages/example-map/src/scenarios/maplibre-native.js";
+import { App as MapboxApp } from "../../../packages/example-map/src/scenarios/MapboxNative.js";
+import { App as MaplibreApp } from "../../../packages/example-map/src/scenarios/MaplibreNative.js";
 
 const mockTf07Screen = jest.fn(
   (_props: { readonly ornaments: object }) => null
@@ -10,7 +10,7 @@ const mockTf07Screen = jest.fn(
 jest.mock("one-map-react/mapbox-native", () => ({}));
 jest.mock("one-map-react/maplibre-native", () => ({}));
 jest.mock(
-  "../../../packages/example-map/src/scenarios/native-tf07-screen.js",
+  "../../../packages/example-map/src/scenarios/NativeTf07Screen.js",
   () => ({
     NativeTf07Screen: (props: { readonly ornaments: object }) =>
       mockTf07Screen(props),

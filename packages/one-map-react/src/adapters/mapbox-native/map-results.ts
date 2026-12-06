@@ -1,4 +1,4 @@
-import type { Bounds } from "../../contracts/camera-types.js";
+import type { Bounds } from "../../contracts/index.js";
 import { readFinitePair } from "../shared/index.js";
 
 /**

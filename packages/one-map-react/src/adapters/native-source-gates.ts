@@ -1,8 +1,8 @@
-import type { NativeBackend } from "../contracts/backend.js";
+import type { NativeBackend } from "../contracts/index.js";
 import type {
   GeoJsonSourceProps,
   RasterDemSourceProps,
-} from "../contracts/source-types.js";
+} from "../contracts/index.js";
 
 /**
  * Throws when a native wrapper cannot honor a portable source option.

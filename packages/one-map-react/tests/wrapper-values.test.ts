@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import { boundsFromRnmapboxVisible } from "../src/adapters/mapbox-native/map-results.js";
-import { nativeBoundsInput } from "../src/adapters/shared/native-values.js";
+import { nativeBoundsInput } from "../src/adapters/shared/index.js";
 import {
   boundsFromFlat,
   boundsFromGeographic,
@@ -10,8 +10,8 @@ import {
   normalizePadding,
   pointFromWrapper,
   toFlatBounds,
-} from "../src/adapters/shared/wrapper-values.js";
-import type { Bounds } from "../src/contracts/camera-types.js";
+} from "../src/adapters/shared/index.js";
+import type { Bounds } from "../src/contracts/index.js";
 
 describe("camera conversion", () => {
   test("coordinates accept wrapper fields when a finite tuple is unavailable", () => {

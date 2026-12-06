@@ -10,8 +10,8 @@ import {
   MapboxNativeMap,
 } from "./adapters/mapbox-native/index.js";
 import type { NativeAdvancedMapRef } from "./adapters/mapbox-native/index.js";
-import type { LayerProps } from "./contracts/layer-types.js";
-import type { NativeMapInputs } from "./contracts/native-types.js";
+import type { LayerProps } from "./contracts/index.js";
+import type { NativeMapInputs } from "./contracts/index.js";
 export type {
   NativeBounds,
   NativeBoundsLike,
@@ -21,8 +21,8 @@ export type {
   NativeLngLatLike,
   NativePoint,
   NativePointLike,
-} from "./contracts/native-types.js";
-import type { StyleDocument } from "./contracts/style-types.js";
+} from "./contracts/index.js";
+import type { StyleDocument } from "./contracts/index.js";
 import { createNativeMapBinding } from "./facade/native-map.js";
 export type {
   NativeMarkerProps,
@@ -31,7 +31,7 @@ export type {
 export type {
   SourceProps,
   SourceProps as NativeSourceProps,
-} from "./contracts/source-types.js";
+} from "./contracts/index.js";
 
 export type { GestureSettings } from "./adapters/mapbox-native/index.js";
 export type {
@@ -116,7 +116,7 @@ export {
   Callout,
   MarkerView,
   PointAnnotation,
-} from "./adapters/mapbox-native/ui.js";
+} from "./adapters/mapbox-native/index.js";
 
 export {
   CustomLocationProvider,

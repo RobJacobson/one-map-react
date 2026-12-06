@@ -1,7 +1,7 @@
-import type { MoveEvent } from "../../contracts/event-types.js";
-import type { NativeClickEvent } from "../../contracts/native-types.js";
+import type { MoveEvent } from "../../contracts/index.js";
+import type { NativeClickEvent } from "../../contracts/index.js";
 import { moveEventFromNative } from "../shared/index.js";
-import { nativeClick } from "../shared/native-values.js";
+import { nativeClick } from "../shared/index.js";
 
 /**
  * Builds a move event from RNMapbox `onCameraChanged` fields.

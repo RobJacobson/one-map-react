@@ -1,4 +1,4 @@
-import type { NativeBackend } from "../contracts/backend.js";
+import type { NativeBackend } from "../contracts/index.js";
 
 /**
  * Rejects `resize()` because native size follows the host style.

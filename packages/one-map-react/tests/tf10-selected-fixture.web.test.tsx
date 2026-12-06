@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vite-plus/test";
 
-import { namedRendering as mapbox } from "../../example-map/src/scenarios/mapbox-web.js";
-import { namedRendering as maplibre } from "../../example-map/src/scenarios/maplibre-web.js";
+import { namedRendering as mapbox } from "../../example-map/src/scenarios/MapboxWeb.js";
+import { namedRendering as maplibre } from "../../example-map/src/scenarios/MaplibreWeb.js";
 
 test.each([mapbox, maplibre])(
   "selected release callback restores gestures and removes only its own listener",

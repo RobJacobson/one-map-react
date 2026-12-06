@@ -4,14 +4,14 @@ import type {
 } from "@maplibre/maplibre-react-native";
 import type { ComponentRef } from "react";
 
-import type { NativeMapRefWithWrapper } from "../../contracts/native-types.js";
+import type { NativeMapRefWithWrapper } from "../../contracts/index.js";
 import { missingCameraError, requireAttachedMap } from "../index.js";
 import {
   rejectNativeResize,
   rejectNativeStop,
   unavailableMapMethod,
 } from "../native-map-options.js";
-import { featuresFromWrapper } from "../shared/feature-values.js";
+import { featuresFromWrapper } from "../shared/index.js";
 import {
   createNativeRenderedQuery,
   isScreenBounds,
@@ -20,7 +20,7 @@ import {
   nativeLngLat,
   nativePoint,
 } from "../shared/index.js";
-import { createNativeClusterLookup } from "../shared/native-clusters.js";
+import { createNativeClusterLookup } from "../shared/index.js";
 import {
   boundsFromFlat,
   finiteNumber,
@@ -29,7 +29,7 @@ import {
   rejectJumpTiming,
   rejectNativeEasing,
   toFlatBounds,
-} from "../shared/wrapper-values.js";
+} from "../shared/index.js";
 import {
   toMaplibreCommand,
   toMaplibreFitBoundsOptions,

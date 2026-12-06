@@ -16,12 +16,12 @@ import {
   View,
 } from "react-native";
 
-import { NativeLocationButton } from "./native-location-button.js";
+import { NativeLocationButton } from "./NativeLocationButton.js";
 import type { NativeSceneComponents } from "./scene-components.js";
 import {
   type Tf08AcceptanceProbe,
   Tf08AcceptanceScene,
-} from "./tf08-acceptance-scene.js";
+} from "./Tf08AcceptanceScene.js";
 import {
   type RunnerCommand,
   useRunnerCommands,

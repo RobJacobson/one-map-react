@@ -1,4 +1,4 @@
-import type { NativeMapInputs } from "../contracts/native-types.js";
+import type { NativeMapInputs } from "../contracts/index.js";
 
 /** Gesture flags read by the native adapters. */
 export type NativeGestureSelection = NativeGestureFlags &

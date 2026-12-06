@@ -5,7 +5,7 @@ import type {
 import type { ComponentRef } from "react";
 import { createContext } from "react";
 
-import { NativeSourceRegistry } from "../shared/native-source-registry.js";
+import { NativeSourceRegistry } from "../shared/index.js";
 
 /**
  * A registered MapLibre React Native source ref.

@@ -9,20 +9,20 @@ import type { MapRef as MapboxMapRef } from "react-map-gl/mapbox";
 import type { MapRef as MaplibreMapRef } from "react-map-gl/maplibre";
 
 import type { AcceptanceScenario } from "../acceptance-selection.js";
-import type { NativeLocationButtonProps } from "./native-location-button.js";
+import type { NativeLocationButtonProps } from "./NativeLocationButton.js";
 import type { WebBackend, WebSceneComponents } from "./scene-components.js";
-import { WebCameraApp } from "./web-camera-app.js";
+import { WebCameraApp } from "./WebCameraApp.js";
 import {
   useWebCorrectionProbe,
   WebCorrectionsApp,
-} from "./web-corrections-app.js";
-import { WebLifecycleApp } from "./web-lifecycle-app.js";
-import { WebQueriesApp } from "./web-queries-app.js";
-import { WebSourcesApp } from "./web-sources-app.js";
-import { WebTf07App } from "./web-tf07-app.js";
-import { WebTf07Focused } from "./web-tf07-focused.js";
-import { WebTf08App } from "./web-tf08-app.js";
-import { WebTf09App } from "./web-tf09-app.js";
+} from "./WebCorrectionsApp.js";
+import { WebLifecycleApp } from "./WebLifecycleApp.js";
+import { WebQueriesApp } from "./WebQueriesApp.js";
+import { WebSourcesApp } from "./WebSourcesApp.js";
+import { WebTf07App } from "./WebTf07App.js";
+import { WebTf07Focused } from "./WebTf07Focused.js";
+import { WebTf08App } from "./WebTf08App.js";
+import { WebTf09App } from "./WebTf09App.js";
 
 type BrowserMapRef = MapboxMapRef | MaplibreMapRef;
 
