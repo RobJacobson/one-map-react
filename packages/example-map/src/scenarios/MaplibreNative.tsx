@@ -20,6 +20,7 @@ import {
 } from "./native-location.js";
 import { createNativeSceneComponents } from "./native-scene-components.js";
 import { NativeAcceptanceScene } from "./NativeAcceptanceScene.js";
+import { sharedOfflineOperations } from "./offline-command-factory.js";
 
 const toPackSummary = (pack: {
   id: string;
@@ -31,20 +32,9 @@ const toPackSummary = (pack: {
 
 // Destructive operations are only invoked by the isolated pending acceptance scope.
 const offlineOperations = {
-  "ambient-invalidate": () => WrapperOfflineManager.invalidateAmbientCache(),
-  "ambient-clear": () => WrapperOfflineManager.clearAmbientCache(),
-  "ambient-size": () =>
-    WrapperOfflineManager.setMaximumAmbientCacheSize(16 * 1024 * 1024),
-  "merge-missing": () =>
-    WrapperOfflineManager.mergeOfflineRegions("/tf08-missing.db"),
-  "merge-valid": (value: Record<string, unknown>) =>
-    WrapperOfflineManager.mergeOfflineRegions(String(value.path)),
+  ...sharedOfflineOperations(WrapperOfflineManager),
   "storage-packs": async () =>
     (await WrapperOfflineManager.getPacks()).map(toPackSummary),
-  "tile-limit": () => WrapperOfflineManager.setTileCountLimit(1000),
-  throttle: () => WrapperOfflineManager.setProgressEventThrottle(300),
-  reset: () => WrapperOfflineManager.resetDatabase(),
-  packs: async () => (await WrapperOfflineManager.getPacks()).length,
 };
 
 const getCurrentPosition = (signal?: AbortSignal, timeoutMs?: number) =>

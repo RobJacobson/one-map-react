@@ -26,6 +26,7 @@ import { NativeCameraButtons } from "./NativeCameraButtons.js";
 import { NativeLocationButton } from "./NativeLocationButton.js";
 import type { NativeSceneComponents } from "./scene-components.js";
 import { tf06Base } from "./tf06-base.js";
+import { annotationPixel, publishTf07Readback } from "./tf07-readback.js";
 import { useNativeMapRef } from "./use-native-map-ref.js";
 
 type FocusControl = readonly [string, () => void];
@@ -76,8 +77,7 @@ interface FocusProps {
 interface Counts {
   [name: string]: number;
 }
-const image =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYPj/HwADAgH/5ncLrgAAAABJRU5ErkJggg==";
+
 const Child = ({
   name,
   record,
@@ -211,12 +211,7 @@ export const NativeTf07FocusedScreen = ({ components }: FocusProps) => {
       overlapPoint,
       vectorPoint,
     };
-    setReadback(JSON.stringify(observation));
-    await fetch("http://127.0.0.1:8797/tf07", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(observation),
-    });
+    await publishTf07Readback(observation, setReadback);
   };
   return (
     <Theme.Provider value={theme}>
@@ -334,7 +329,7 @@ export const NativeTf07FocusedScreen = ({ components }: FocusProps) => {
                   <Text>{showImage ? "Image ready" : "Waiting image"}</Text>
                   {showImage && (
                     <Image
-                      source={{ uri: image }}
+                      source={{ uri: annotationPixel }}
                       style={{
                         width: 40,
                         height: 40,

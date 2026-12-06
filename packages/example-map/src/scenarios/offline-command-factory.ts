@@ -255,3 +255,28 @@ type OfflineAction = (typeof offlineActions)[number];
 
 const isOfflineAction = (action: string): action is OfflineAction =>
   offlineActions.some((knownAction) => action === knownAction);
+
+type OfflineManager =
+  | typeof import("one-map-react/mapbox-native").WrapperOfflineManager
+  | typeof import("one-map-react/maplibre-native").WrapperOfflineManager;
+
+/**
+ * Binds the fixture controls supported by both native offline managers.
+ *
+ * @param manager - Selected backend's offline manager.
+ * @returns Named runner operations.
+ */
+export const sharedOfflineOperations = (
+  manager: OfflineManager
+): Readonly<Record<string, (input: Record<string, unknown>) => unknown>> => ({
+  "ambient-invalidate": () => manager.invalidateAmbientCache(),
+  "ambient-clear": () => manager.clearAmbientCache(),
+  "ambient-size": () => manager.setMaximumAmbientCacheSize(16 * 1024 * 1024),
+  "merge-missing": () => manager.mergeOfflineRegions("/tf08-missing.db"),
+  "merge-valid": (value) =>
+    manager.mergeOfflineRegions(String(value.path)),
+  "tile-limit": () => manager.setTileCountLimit(1000),
+  throttle: () => manager.setProgressEventThrottle(300),
+  reset: () => manager.resetDatabase(),
+  packs: async () => (await manager.getPacks()).length,
+});

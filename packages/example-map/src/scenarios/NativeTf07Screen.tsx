@@ -24,6 +24,7 @@ import { NativeCameraButtons } from "./NativeCameraButtons.js";
 import { NativeLocationButton } from "./NativeLocationButton.js";
 import { NativePopupBubble } from "./NativePopupBubble.js";
 import type { NativeSceneComponents } from "./scene-components.js";
+import { publishTf07Readback } from "./tf07-readback.js";
 import { type Tf07Action, type Tf07Probe, Tf07Scene } from "./Tf07Scene.js";
 
 /**
@@ -85,12 +86,7 @@ export const NativeTf07Screen = ({
           hostTouches: { ...hostTouches.current },
         };
         if (!attached.current) return;
-        setReadback(JSON.stringify(observation));
-        void fetch("http://127.0.0.1:8797/tf07", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(observation),
-        }).catch(() => {
+        void publishTf07Readback(observation, setReadback).catch(() => {
           if (attached.current) setStatus("TF07 readback transport failed");
         });
       },

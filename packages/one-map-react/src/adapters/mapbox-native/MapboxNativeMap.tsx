@@ -1,6 +1,5 @@
 import { Camera, Light, Terrain, type MapState, MapView } from "@rnmapbox/maps";
 import {
-  type ComponentProps,
   type ComponentRef,
   forwardRef,
   useCallback,
@@ -47,10 +46,6 @@ import {
 import { useRnmapboxGestures } from "./MapboxGestureSettings.js";
 import { toRnmapboxStyleProps } from "./style-props.js";
 import { useMapboxScalePosition } from "./use-mapbox-scale-position.js";
-
-type RnPressFeature = Parameters<
-  NonNullable<ComponentProps<typeof MapView>["onPress"]>
->[0];
 
 /** Mapbox-native map that renders RNMapbox `MapView` with a `Camera` child. */
 const MapboxNativeMapImplementation = forwardRef<
@@ -152,24 +147,19 @@ const MapboxNativeMapImplementation = forwardRef<
             report.onStyleLoad();
             report.onStyleData();
           }}
-          onMapLoadingError={(payload: unknown) => {
-            const event = mapLoadingErrorEvent(payload);
-            report.onError(event);
-          }}
+          onMapLoadingError={(payload) =>
+            report.onError(mapLoadingErrorEvent(payload))
+          }
           onCameraChanged={reportChanging}
           onMapIdle={reportSettled}
           onPress={
             onClick
-              ? (feature: RnPressFeature) => {
-                  report.onClick(clickEventFromRnmapbox(feature));
-                }
+              ? (feature) => report.onClick(clickEventFromRnmapbox(feature))
               : undefined
           }
           onLongPress={
             onLongPress
-              ? (feature: RnPressFeature) => {
-                  report.onLongPress(clickEventFromRnmapbox(feature));
-                }
+              ? (feature) => report.onLongPress(clickEventFromRnmapbox(feature))
               : undefined
           }
         >

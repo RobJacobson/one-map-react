@@ -87,48 +87,34 @@ const MapboxNativeGeoJsonSource = (props: GeoJsonSourceProps) => {
     toShapeRegistration
   );
 
+  rejectNativeGeoJsonGenerateId(props.generateId, "mapbox-native");
+  const data =
+    typeof props.data === "string"
+      ? { url: props.data }
+      : // RNMapbox expects mutable GeoJSON types but only reads the supplied value.
+        { shape: props.data as ComponentProps<typeof ShapeSource>["shape"] };
   return (
-    <ShapeSource ref={sourceRef} {...toRnmapboxShapeSource(props)}>
+    <ShapeSource
+      ref={sourceRef}
+      id={props.id}
+      {...data}
+      cluster={props.cluster}
+      clusterRadius={props.clusterRadius}
+      clusterMinPoints={props.clusterMinPoints}
+      clusterMaxZoomLevel={props.clusterMaxZoom}
+      clusterProperties={props.clusterProperties}
+      promoteId={props.promoteId}
+      maxZoomLevel={props.maxzoom}
+      buffer={props.buffer}
+      tolerance={props.tolerance}
+      lineMetrics={props.lineMetrics}
+    >
       {props.children}
     </ShapeSource>
   );
 };
 
 const toShapeRegistration = (ref: ComponentRef<typeof ShapeSource>) => ref;
-
-/**
- * Converts common GeoJSON source props into RNMapbox `ShapeSource` props.
- *
- * @param props - Common GeoJSON source props.
- * @returns ShapeSource field names for the wrapper component.
- * @throws When an option is unavailable on the pinned RNMapbox wrapper.
- */
-const toRnmapboxShapeSource = (
-  props: GeoJsonSourceProps
-): ComponentProps<typeof ShapeSource> => {
-  rejectNativeGeoJsonGenerateId(props.generateId, "mapbox-native");
-
-  return {
-    id: props.id,
-    ...(typeof props.data === "string"
-      ? { url: props.data }
-      : {
-          // The facade's readonly GeoJSON contracts cross into the wrapper's
-          // mutable @types/geojson shapes here; values are not modified.
-          shape: props.data as ComponentProps<typeof ShapeSource>["shape"],
-        }),
-    cluster: props.cluster,
-    clusterRadius: props.clusterRadius,
-    clusterMinPoints: props.clusterMinPoints,
-    clusterMaxZoomLevel: props.clusterMaxZoom,
-    clusterProperties: props.clusterProperties,
-    promoteId: props.promoteId,
-    maxZoomLevel: props.maxzoom,
-    buffer: props.buffer,
-    tolerance: props.tolerance,
-    lineMetrics: props.lineMetrics,
-  };
-};
 
 /**
  * Converts the fields shared by RNMapbox vector and raster sources.

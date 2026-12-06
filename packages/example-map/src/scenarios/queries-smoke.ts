@@ -298,18 +298,8 @@ const callbackResult = <T>(
 
 const clusterQueries = (map: MapRef, id: number) => {
   const name = "queries-clusters";
-  if (!("getMap" in map)) {
-    const source = map.getSource(name);
-    if (!source) throw new Error("Cluster source detached.");
-    return {
-      zoom: () => source.getClusterExpansionZoom(id),
-      leaves: (limit: number, offset: number) =>
-        source.getClusterLeaves(id, limit, offset),
-      children: () => source.getClusterChildren(id),
-    };
-  }
-  const sdk = map.getMap();
-  if ("setRain" in sdk) {
+  const sdk = "getMap" in map ? map.getMap() : undefined;
+  if (sdk && "setRain" in sdk) {
     const source = sdk.getSource<import("mapbox-gl").GeoJSONSource>(name);
     if (!source) throw new Error("Cluster source detached.");
     return {
@@ -327,7 +317,10 @@ const clusterQueries = (map: MapRef, id: number) => {
         ),
     };
   }
-  const source = sdk.getSource<import("maplibre-gl").GeoJSONSource>(name);
+  const source =
+    "getMap" in map
+      ? sdk?.getSource<import("maplibre-gl").GeoJSONSource>(name)
+      : map.getSource(name);
   if (!source) throw new Error("Cluster source detached.");
   return {
     zoom: () => source.getClusterExpansionZoom(id),
