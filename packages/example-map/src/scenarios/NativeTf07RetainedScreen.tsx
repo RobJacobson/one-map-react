@@ -21,12 +21,12 @@ import {
 
 import { emptyStyle } from "./map-fixture.js";
 import type { NativeSceneComponents } from "./scene-components.js";
+import { annotationPixel, publishTf07Readback } from "./tf07-readback.js";
 import { useNativeMapRef } from "./use-native-map-ref.js";
 
 const Theme = createContext("initial");
 const targets = { a: [-122.34, 47.61], b: [-122.33, 47.615] } as const;
-const image =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYPj/HwADAgH/5ncLrgAAAABJRU5ErkJggg==";
+
 type MapName = "a" | "b";
 type Bounds = readonly [number, number, number, number];
 interface ChildRead {
@@ -146,12 +146,7 @@ export const NativeTf07RetainedScreen = ({
       focusedComplete,
       observations: history.current,
     };
-    setReadback(JSON.stringify(payload));
-    await fetch("http://127.0.0.1:8797/tf07", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    }).catch((error: unknown) => {
+    await publishTf07Readback(payload, setReadback).catch((error: unknown) => {
       if (isCurrent()) throw error;
     });
   };
@@ -176,23 +171,17 @@ export const NativeTf07RetainedScreen = ({
       return;
     }
     record("image-load");
+    const recordCurrent = (event: string) => {
+      if (
+        active.current &&
+        imageSequence.current === sequence &&
+        annotation.current === marker
+      )
+        record(event);
+    };
     void marker.refresh().then(
-      () => {
-        if (
-          active.current &&
-          imageSequence.current === sequence &&
-          annotation.current === marker
-        )
-          record("image-refresh");
-      },
-      () => {
-        if (
-          active.current &&
-          imageSequence.current === sequence &&
-          annotation.current === marker
-        )
-          record("image-error");
-      }
+      () => recordCurrent("image-refresh"),
+      () => recordCurrent("image-error")
     );
   };
 
@@ -300,7 +289,7 @@ export const NativeTf07RetainedScreen = ({
               <Text>{showImage ? "Image ready" : "Waiting image"}</Text>
               {showImage && (
                 <Image
-                  source={{ uri: image }}
+                  source={{ uri: annotationPixel }}
                   style={{
                     width: 40,
                     height: 40,
