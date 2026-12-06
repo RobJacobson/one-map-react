@@ -26,12 +26,3 @@ A missing React wrapper component does not prove the renderer lacks the capabili
 Package public entry files keep kebab-case names that match their export paths: `mapbox-native.tsx`, `maplibre-native.tsx`, `mapbox-web.tsx`, and `maplibre-web.tsx`. The example-map acceptance platform modules keep `acceptance.native.tsx` and `acceptance.web.tsx` for Metro and package export resolution. App entry exceptions live in [apps/web/AGENTS.md](apps/web/AGENTS.md) and [apps/expo/AGENTS.md](apps/expo/AGENTS.md).
 
 React Native host UI lives under `adapters/shared-native` so `adapters/shared` stays free of `react-native` imports. `facade/index` omits `native-map` so type-only package entry declarations do not pull `react-native`. Web tests that need a pure helper from `mapbox-native` or `maplibre-native` import that owning file directly when the folder index would load a native SDK. `packages/example-map/src/scenarios/` has no folder index: each module is an independently lazy-loaded acceptance scene.
-
-## Audit and fix completion
-
-An audit authorizes investigation and a report. Change code only when a fix is requested. Preserve the full intended behavior with the smallest change that does so.
-
-- Map workflows, state transitions, and resource ownership across callers and adapters. Check overlap, stale results, replacement, cancellation, failure, and teardown against the contract.
-- Report concrete correctness and contract failures. Do not fill a finding quota.
-- Fix the root cause on every affected path and search for the same pattern elsewhere. Add a regression that fails before the fix and passes after, review new failure modes, and run applicable routine checks.
-- Before claiming completion, account for every finding and path: fixed and verified (name the checks), implemented but unverified, still open, and outside scope. State any gap between the request and the inspected or tested behavior. Passing checks cover only the behavior they exercise. A check you did not run stays unverified.
