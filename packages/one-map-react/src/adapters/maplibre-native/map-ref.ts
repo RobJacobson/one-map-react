@@ -83,24 +83,16 @@ export const createMaplibreMapRef = (
     },
     jumpTo: async (options) => {
       rejectJumpTiming(options);
-      const camera = getCamera();
-
-      await camera.jumpTo(toMaplibreCommand(options));
+      await getCamera().jumpTo(toMaplibreCommand(options));
     },
     easeTo: async (options) => {
-      const camera = getCamera();
-
-      await camera.easeTo(toMaplibreCommand(options));
+      await getCamera().easeTo(toMaplibreCommand(options));
     },
     flyTo: async (options) => {
-      const camera = getCamera();
-
-      await camera.flyTo(toMaplibreCommand(options));
+      await getCamera().flyTo(toMaplibreCommand(options));
     },
     fitBounds: async (bounds, options) => {
-      const camera = getCamera();
-
-      await camera.fitBounds(
+      await getCamera().fitBounds(
         toFlatBounds(nativeBoundsInput(bounds)),
         toMaplibreFitBoundsOptions(options)
       );

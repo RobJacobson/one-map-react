@@ -3,13 +3,7 @@ import {
   Map as MaplibreMap,
   type ViewStateChangeEvent,
 } from "@maplibre/maplibre-react-native";
-import {
-  type ComponentProps,
-  type ComponentRef,
-  forwardRef,
-  useRef,
-  useState,
-} from "react";
+import { type ComponentRef, forwardRef, useRef, useState } from "react";
 import { type NativeSyntheticEvent, Platform } from "react-native";
 
 import { type NativeAdapterLoad, useMapSession } from "../../facade/index.js";
@@ -36,14 +30,6 @@ import {
 } from "./source-registry.js";
 import { maplibreLightForNative } from "./style-roots.js";
 import { useMaplibreMapStyle } from "./use-maplibre-map-style.js";
-
-type MaplibrePressEvent = Parameters<
-  NonNullable<ComponentProps<typeof MaplibreMap>["onPress"]>
->[0];
-
-type MaplibreRegionEvent = Parameters<
-  NonNullable<ComponentProps<typeof MaplibreMap>["onRegionIsChanging"]>
->[0];
 
 /** Maplibre-native map that renders MapLibre React Native `Map` with a `Camera` child. */
 const MaplibreNativeMapImplementation = forwardRef<
@@ -160,34 +146,20 @@ const MaplibreNativeMapImplementation = forwardRef<
             report.onStyleLoad();
             report.onStyleData();
           }}
-          onDidFailLoadingMap={() => {
-            report.onError({});
-          }}
+          onDidFailLoadingMap={() => report.onError({})}
           onRegionWillChange={
-            onMoveStart
-              ? (event: MaplibreRegionEvent) => {
-                  reportRegion(event, "start");
-                }
-              : undefined
+            onMoveStart ? (event) => reportRegion(event, "start") : undefined
           }
-          onRegionIsChanging={(event: MaplibreRegionEvent) => {
-            reportRegion(event, "change");
-          }}
-          onRegionDidChange={(event: MaplibreRegionEvent) => {
-            reportRegion(event, "end");
-          }}
+          onRegionIsChanging={(event) => reportRegion(event, "change")}
+          onRegionDidChange={(event) => reportRegion(event, "end")}
           onPress={
             onClick
-              ? (event: MaplibrePressEvent) => {
-                  report.onClick(pressEvent(event.nativeEvent));
-                }
+              ? (event) => report.onClick(pressEvent(event.nativeEvent))
               : undefined
           }
           onLongPress={
             onLongPress
-              ? (event: MaplibrePressEvent) => {
-                  report.onLongPress(pressEvent(event.nativeEvent));
-                }
+              ? (event) => report.onLongPress(pressEvent(event.nativeEvent))
               : undefined
           }
         >

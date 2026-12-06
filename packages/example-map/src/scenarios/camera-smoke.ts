@@ -7,6 +7,7 @@ import {
   type SceneClick,
   type SceneMap,
 } from "./scene-components.js";
+import { publishStatus } from "./smoke-status.js";
 
 /**
  * North end of the Seattle fixture, away from the opening camera.
@@ -101,16 +102,7 @@ export const useCameraSmoke = ({
   const publish = () => {
     const next = statusLine(fields.current, phaseRef.current);
 
-    console.log(next);
-    setStatus(next);
-
-    if (statusUrl) {
-      void fetch(statusUrl, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain" },
-        body: next,
-      }).catch(() => undefined);
-    }
+    publishStatus(next, setStatus, statusUrl);
   };
 
   const enter = (next: SmokePhase) => {
@@ -189,61 +181,22 @@ export const useCameraSmoke = ({
   };
 
   useEffect(() => {
-    if (phase !== "await-load") {
+    if (
+      phase !== "await-load" &&
+      phase !== "await-fit" &&
+      phase !== "await-click"
+    )
       return;
-    }
 
     const timer = setTimeout(() => {
-      if (phaseRef.current !== "await-load") {
-        return;
-      }
+      if (phaseRef.current !== phase) return;
 
-      fields.current.fit = "timeout";
-      fields.current.note = "load-timeout";
+      if (phase === "await-load") fields.current.note = "load-timeout";
+      fields.current[phase === "await-click" ? "click" : "fit"] = "timeout";
       enterRef.current("done");
-    }, 30000);
+    }, phaseTimeoutMs[phase]);
 
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase !== "await-fit") {
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      if (phaseRef.current !== "await-fit") {
-        return;
-      }
-
-      fields.current.fit = "timeout";
-      enterRef.current("done");
-    }, 15000);
-
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase !== "await-click") {
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      if (phaseRef.current !== "await-click") {
-        return;
-      }
-
-      fields.current.click = "timeout";
-      enterRef.current("done");
-    }, 20000);
-
-    return () => {
-      clearTimeout(timer);
-    };
+    return () => clearTimeout(timer);
   }, [phase]);
 
   useEffect(() => {
@@ -319,62 +272,32 @@ export const useCameraSmoke = ({
           if (platform === "native") fields.current.command = "rejected";
         });
     }, 800);
+    const finishHold = (center: LngLat | undefined, fromMap: boolean) => {
+      if (!center || phaseRef.current !== "await-hold" || !fitted.current)
+        return;
+
+      if (fromMap) fields.current.center = formatLngLat(center);
+      fields.current.held = samePlace(center, fitted.current) ? "1" : "0";
+      if (platform === "native" && fields.current.command !== "rejected") {
+        fields.current.command =
+          flightOutcome(center) === "arrived" ? "applied" : "missed";
+      }
+      if (platform === "web") fields.current.command = "skip";
+
+      if (doubleTap) {
+        zoomBaseline.current = fitted.current.zoom;
+        enterRef.current("await-double-tap");
+      } else {
+        fields.current.doubletap = "skip";
+        enterRef.current("done");
+      }
+    };
     const read = setTimeout(() => {
       void readCenter(mapRef.current)
-        .then((center) => {
-          if (phaseRef.current !== "await-hold" || !fitted.current) {
-            return;
-          }
-
-          fields.current.center = formatLngLat(center);
-          fields.current.held = samePlace(center, fitted.current) ? "1" : "0";
-          if (fields.current.command !== "rejected")
-            fields.current.command =
-              platform === "native"
-                ? flightOutcome(center) === "arrived"
-                  ? "applied"
-                  : "missed"
-                : "skip";
-
-          if (!doubleTap) {
-            fields.current.doubletap = "skip";
-            enterRef.current("done");
-            return;
-          }
-
-          zoomBaseline.current = fitted.current.zoom;
-          enterRef.current("await-double-tap");
-        })
+        .then((center) => finishHold(center, true))
         .catch((error: unknown) => {
-          const fallback = parseCenter(fields.current.center);
-
           fields.current.note = errorText(error);
-
-          if (
-            !fallback ||
-            phaseRef.current !== "await-hold" ||
-            !fitted.current
-          ) {
-            return;
-          }
-
-          fields.current.held = samePlace(fallback, fitted.current) ? "1" : "0";
-          if (fields.current.command !== "rejected")
-            fields.current.command =
-              platform === "native"
-                ? flightOutcome(fallback) === "arrived"
-                  ? "applied"
-                  : "missed"
-                : "skip";
-
-          if (!doubleTap) {
-            fields.current.doubletap = "skip";
-            enterRef.current("done");
-            return;
-          }
-
-          zoomBaseline.current = fitted.current.zoom;
-          enterRef.current("await-double-tap");
+          finishHold(parseCenter(fields.current.center), false);
         });
     }, 2500);
 
@@ -541,6 +464,12 @@ const initialFields = (doubleTap: boolean): SmokeFields => ({
   center: "pending",
   note: "none",
 });
+
+const phaseTimeoutMs = {
+  "await-load": 30_000,
+  "await-fit": 15_000,
+  "await-click": 20_000,
+};
 
 const cameraIsFitted = (view: ViewState): boolean =>
   view.longitude >= -122.335 &&

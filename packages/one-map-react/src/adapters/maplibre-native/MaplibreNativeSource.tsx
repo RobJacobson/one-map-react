@@ -6,7 +6,6 @@ import {
   VectorSource,
 } from "@maplibre/maplibre-react-native";
 import type { ComponentProps, ComponentRef, ReactElement } from "react";
-import { useContext, useRef } from "react";
 
 import type {
   GeoJsonSourceProps,
@@ -88,15 +87,11 @@ export const MaplibreNativeSource = (props: SourceProps): ReactElement => {
  * @throws When an option is unavailable on the pinned MapLibre wrapper.
  */
 const MaplibreNativeGeoJsonSource = (props: GeoJsonSourceProps) => {
-  const registry = useContext(MaplibreSourceContext);
-  const sourceRef = useRef<ComponentRef<typeof GeoJSONSource>>(null);
-
-  useNativeSourceRegistration({
-    registry,
-    id: props.id,
-    sourceRef,
-    toRegistration: toGeoJsonRegistration,
-  });
+  const sourceRef = useNativeSourceRegistration(
+    MaplibreSourceContext,
+    props.id,
+    toGeoJsonRegistration
+  );
 
   rejectNativeGeoJsonGenerateId(props.generateId, "maplibre-native");
   rejectProvided(
@@ -135,15 +130,11 @@ const MaplibreNativeGeoJsonSource = (props: GeoJsonSourceProps) => {
  * @returns The MapLibre `VectorSource` with nested layers.
  */
 const MaplibreNativeVectorSource = (props: VectorSourceProps) => {
-  const registry = useContext(MaplibreSourceContext);
-  const sourceRef = useRef<ComponentRef<typeof VectorSource>>(null);
-
-  useNativeSourceRegistration({
-    registry,
-    id: props.id,
-    sourceRef,
-    toRegistration: toVectorRegistration,
-  });
+  const sourceRef = useNativeSourceRegistration(
+    MaplibreSourceContext,
+    props.id,
+    toVectorRegistration
+  );
 
   return (
     <VectorSource

@@ -6,7 +6,6 @@ import {
   VectorSource,
 } from "@rnmapbox/maps";
 import type { ComponentProps, ComponentRef, ReactElement } from "react";
-import { useContext, useRef } from "react";
 
 import type {
   GeoJsonSourceProps,
@@ -82,15 +81,11 @@ export const MapboxNativeSource = (props: SourceProps): ReactElement => {
  * @throws When an option is unavailable on the pinned RNMapbox wrapper.
  */
 const MapboxNativeGeoJsonSource = (props: GeoJsonSourceProps) => {
-  const registry = useContext(GeoJsonSourceContext);
-  const sourceRef = useRef<ComponentRef<typeof ShapeSource>>(null);
-
-  useNativeSourceRegistration({
-    registry,
-    id: props.id,
-    sourceRef,
-    toRegistration: toShapeRegistration,
-  });
+  const sourceRef = useNativeSourceRegistration(
+    GeoJsonSourceContext,
+    props.id,
+    toShapeRegistration
+  );
 
   return (
     <ShapeSource ref={sourceRef} {...toRnmapboxShapeSource(props)}>
