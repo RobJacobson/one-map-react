@@ -83,7 +83,6 @@ export const createNativeUI = (
       const annotationRef = useRef<MarkerRef>(null);
       const markerId = props.id ?? generatedId;
       const isAnnotation = props.renderMode === "annotation";
-      const reportError = useActiveCallback(props.onError);
       const responders = useNativeMarkerActivation(props);
 
       if (
@@ -141,7 +140,7 @@ export const createNativeUI = (
         <NativeMarkerOverlay
           {...hostProps}
           key="view"
-          onProjectionError={reportError}
+          onProjectionError={props.onError}
         />
       );
     }

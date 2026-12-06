@@ -3,10 +3,7 @@ export {
   anchorFraction,
   NativeMarkerOverlay,
 } from "../shared/NativeMarkerOverlay.js";
-export type {
-  NativeAnnotationHostProps,
-  NativeMarkerOverlayProps,
-} from "../shared/native-ui.js";
+export type { NativeAnnotationHostProps } from "../shared/native-ui.js";
 export {
   createNativeUI,
   useNativeAnnotationRefresh,

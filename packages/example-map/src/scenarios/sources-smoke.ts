@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { emptyStyle, replacementStyle, routes } from "./map-fixture.js";
 import type { SceneStyle } from "./scene-components.js";
+import { publishStatus } from "./smoke-status.js";
 
 type SourcesPhase =
   | "await-load"
@@ -82,16 +83,7 @@ export const useSourcesSmoke = ({
   const publish = () => {
     const next = statusLine(fields.current, phaseRef.current);
 
-    console.log(next);
-    setStatus(next);
-
-    if (statusUrl) {
-      void fetch(statusUrl, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain" },
-        body: next,
-      }).catch(() => undefined);
-    }
+    publishStatus(next, setStatus, statusUrl);
   };
 
   const enter = (next: SourcesPhase) => {

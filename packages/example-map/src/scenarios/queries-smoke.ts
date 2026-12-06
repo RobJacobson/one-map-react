@@ -7,6 +7,7 @@ import {
   replacementStyle,
 } from "./map-fixture.js";
 import type { NativeSceneMap } from "./scene-components.js";
+import { assertActive, observe, publishStatus } from "./smoke-status.js";
 
 type BrowserMap =
   | import("react-map-gl/mapbox").MapRef
@@ -120,15 +121,7 @@ export const useQueriesSmoke = ({
   const publish = () => {
     if (!mounted.current) return;
     const next = statusLine(fields.current, phaseRef.current);
-    console.log(next);
-    setStatus(next);
-    if (statusUrl) {
-      void fetch(statusUrl, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain" },
-        body: next,
-      }).catch(() => undefined);
-    }
+    publishStatus(next, setStatus, statusUrl);
   };
   const enter = (
     next: QueriesPhase,
@@ -270,36 +263,6 @@ export const useQueriesSmoke = ({
       enterRef.current("done");
     },
   };
-};
-
-// Each read finishes before the next one starts. Operational errors propagate
-// immediately; only a successful observation of pending work is retried.
-const observe = async (
-  read: () => Promise<boolean>,
-  label: string,
-  signal: AbortSignal,
-  timeout = 5000
-): Promise<void> => {
-  const deadline = Date.now() + timeout;
-  while (true) {
-    assertActive(signal);
-    const done = await read();
-    assertActive(signal);
-    if (done) return;
-    if (Date.now() >= deadline)
-      throw new Error(`${label} timed out after ${timeout} ms.`);
-    await new Promise<void>((resolve, reject) => {
-      const abort = () => {
-        clearTimeout(timer);
-        reject(new Error("Smoke phase cancelled."));
-      };
-      const timer = setTimeout(() => {
-        signal.removeEventListener("abort", abort);
-        resolve();
-      }, 100);
-      signal.addEventListener("abort", abort, { once: true });
-    });
-  }
 };
 
 const requireState = (state: Record<string, unknown> | null | undefined) => {
@@ -739,7 +702,3 @@ const errorText = (error: unknown): string => {
 
 const statusLine = (fields: SmokeFields, phase: QueriesPhase): string =>
   `TF06 loaded=${fields.loaded} point=${fields.point} bounds=${fields.bounds} viewport=${fields.viewport} empty=${fields.empty} source=${fields.source} cluster-zoom=${fields.clusterZoom} leaves=${fields.leaves} children=${fields.children} set-state=${fields.setState} get-state=${fields.getState} remove-state=${fields.removeState} filters=${fields.filters} pagination=${fields.pagination} whole-state=${fields.wholeState} recreated-state=${fields.recreatedState} cleared-state=${fields.clearedState} error=${fields.error} note=${fields.note} phase=${phase} done=${phase === "done" ? 1 : 0}`;
-
-const assertActive = (signal: AbortSignal): void => {
-  if (signal.aborted) throw new Error("Smoke phase cancelled.");
-};

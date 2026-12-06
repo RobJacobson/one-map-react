@@ -50,9 +50,7 @@ export const useLifecycleSmoke = ({
   const [generation, setGeneration] = useState(0);
   const [useFailureStyle, setUseFailureStyle] = useState(false);
   const [phase, setPhase] = useState<SmokePhase>("await-load");
-  const [status, setStatus] = useState(
-    "TF03 loads=0 styles=0 errors=0 error=none remount=pending phase=await-load"
-  );
+  const [status, setStatus] = useState(() => statusLine());
   const beginFailureRef = useRef<(camera: string) => void>(() => {});
   const publishRef = useRef<() => void>(() => {});
 
@@ -144,45 +142,18 @@ export const useLifecycleSmoke = ({
   };
 
   useEffect(() => {
-    if (phase !== "await-load") {
-      return;
-    }
-
+    if (phase === "await-remount" || phase === "done") return;
+    const [delay, note] = phaseTimeouts[phase];
     const timer = setTimeout(() => {
-      if (phaseRef.current !== "await-load") {
-        return;
+      if (phaseRef.current !== phase) return;
+      if (phase !== "await-failure" || errorNote.current === "none") {
+        errorNote.current = note;
       }
-
-      errorNote.current = "load-timeout";
       phaseRef.current = "done";
       setPhase("done");
       publishRef.current();
-    }, 30000);
-
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase !== "await-north") {
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      if (phaseRef.current !== "await-north") {
-        return;
-      }
-
-      errorNote.current = "fly-timeout";
-      phaseRef.current = "done";
-      setPhase("done");
-      publishRef.current();
-    }, 20000);
-
-    return () => {
-      clearTimeout(timer);
-    };
+    }, delay);
+    return () => clearTimeout(timer);
   }, [phase]);
 
   useEffect(() => {
@@ -238,30 +209,6 @@ export const useLifecycleSmoke = ({
     };
   }, [phase, mapRef]);
 
-  useEffect(() => {
-    if (phase !== "await-failure") {
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      if (phaseRef.current !== "await-failure") {
-        return;
-      }
-
-      if (errorNote.current === "none") {
-        errorNote.current = "timeout";
-      }
-
-      phaseRef.current = "done";
-      setPhase("done");
-      publishRef.current();
-    }, 15000);
-
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [phase]);
-
   return {
     generation,
     mapStyle: useFailureStyle ? failureStyleUrl : undefined,
@@ -280,6 +227,12 @@ export const useLifecycleSmoke = ({
     },
   };
 };
+
+const phaseTimeouts = {
+  "await-load": [30_000, "load-timeout"],
+  "await-north": [20_000, "fly-timeout"],
+  "await-failure": [15_000, "timeout"],
+} as const;
 
 const closeTo = (value: number, target: number): boolean =>
   Math.abs(value - target) < 0.015;

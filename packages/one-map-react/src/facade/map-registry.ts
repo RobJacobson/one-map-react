@@ -49,10 +49,3 @@ export const createMapRegistry = <
     },
   };
 };
-
-/**
- * Supplies the external-store unsubscribe protocol outside a provider.
- *
- * @returns Inert unsubscribe callback.
- */
-export const noMapSubscription = (): (() => void) => () => undefined;

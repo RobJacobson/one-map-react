@@ -18,6 +18,7 @@ import {
   queriesStyle,
   replacementStyle,
 } from "./map-fixture.js";
+import { assertActive, observe, publishStatus } from "./smoke-status.js";
 
 type LifetimesPhase =
   | "await-load"
@@ -95,15 +96,7 @@ export const useLifetimesSmoke = ({
     // Commit family, key, style, and phase together before the next flight.
     setScene((previous) => ({ ...previous, ...update, phase }));
     const next = statusLine(fields.current, phase);
-    console.log(next);
-    setStatus(next);
-    if (statusUrl) {
-      void fetch(statusUrl, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain" },
-        body: next,
-      }).catch(() => undefined);
-    }
+    publishStatus(next, setStatus, statusUrl);
   };
   const enterRef = useRef(enter);
   useLayoutEffect(() => {
@@ -411,39 +404,6 @@ const assertEmptyState = async (
       signal
     );
   }
-};
-
-/** Retries successful pending observations; operational errors reject at once. */
-const observe = async (
-  read: () => Promise<boolean>,
-  label: string,
-  signal: AbortSignal,
-  timeout = 5000
-): Promise<void> => {
-  const deadline = Date.now() + timeout;
-  while (true) {
-    assertActive(signal);
-    const done = await read();
-    assertActive(signal);
-    if (done) return;
-    if (Date.now() >= deadline)
-      throw new Error(`${label} timed out after ${timeout} ms.`);
-    await new Promise<void>((resolve, reject) => {
-      const abort = () => {
-        clearTimeout(timer);
-        reject(new Error("Smoke phase cancelled."));
-      };
-      const timer = setTimeout(() => {
-        signal.removeEventListener("abort", abort);
-        resolve();
-      }, 100);
-      signal.addEventListener("abort", abort, { once: true });
-    });
-  }
-};
-
-const assertActive = (signal: AbortSignal): void => {
-  if (signal.aborted) throw new Error("Smoke phase cancelled.");
 };
 
 const initialFields = (): LifetimeFields => ({
