@@ -1,5 +1,5 @@
 import { lngLatFromWrapper } from "../adapters/shared/index.js";
-import type { GeolocationPosition } from "../contracts/ui-types.js";
+import type { GeolocationPosition } from "../contracts/index.js";
 
 /**
  * Snapshots a supplied location, preserving its available measurements.

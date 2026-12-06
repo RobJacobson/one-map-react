@@ -12,15 +12,15 @@ import { WebAcceptance } from "./acceptance.web.js";
 /**
  * Shared DOM scenario controls for Vite and Metro-powered Expo web.
  *
- * @param props - The explicit engine and scenario selection.
+ * @param props - The explicit backend and scenario selection.
  * @returns The selected development scenario and its controls.
  */
 export const WebAcceptanceWorkspace = ({
-  engine,
+  backend,
   scenario,
 }: AcceptanceSelection): ReactElement => (
   <>
-    <WebAcceptance engine={engine} scenario={scenario} />
+    <WebAcceptance backend={backend} scenario={scenario} />
     <details
       style={{
         position: "fixed",
@@ -35,17 +35,17 @@ export const WebAcceptanceWorkspace = ({
         type="button"
         onClick={() =>
           window.location.assign(
-            webAcceptanceUrl(window.location.href, engine, undefined)
+            webAcceptanceUrl(window.location.href, backend, undefined)
           )
         }
       >
         Basemap
       </button>
       <label>
-        Engine{" "}
+        Backend{" "}
         <select
-          aria-label="Acceptance engine"
-          value={engine}
+          aria-label="Acceptance backend"
+          value={backend}
           onChange={(event) =>
             window.location.assign(
               webAcceptanceUrl(
@@ -69,13 +69,13 @@ export const WebAcceptanceWorkspace = ({
             window.location.assign(
               webAcceptanceUrl(
                 window.location.href,
-                engine,
+                backend,
                 acceptanceScenario(event.target.value)
               )
             )
           }
         >
-          {webAcceptanceScenarios(engine).map(renderScenarioOption)}
+          {webAcceptanceScenarios(backend).map(renderScenarioOption)}
         </select>
       </label>
     </details>

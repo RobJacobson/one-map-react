@@ -1,4 +1,4 @@
-import type { MoveEvent } from "../../contracts/event-types.js";
+import type { MoveEvent } from "../../contracts/index.js";
 
 /** Native viewport corners in west, south, east, north order. */
 export type NativeViewportBounds = readonly [number, number, number, number];

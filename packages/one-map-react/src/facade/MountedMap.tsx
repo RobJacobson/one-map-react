@@ -13,20 +13,17 @@ import {
 } from "react";
 
 import { missingMapError } from "../adapters/index.js";
-import { useActiveCallback } from "../adapters/shared/use-active-callback.js";
-import type { MapRef } from "../contracts/camera-types.js";
-import type {
-  NativeMapInputs,
-  NativeMapRef,
-} from "../contracts/native-types.js";
+import { useActiveCallback } from "../adapters/shared/index.js";
+import type { MapRef } from "../contracts/index.js";
+import type { NativeMapInputs, NativeMapRef } from "../contracts/index.js";
+import type { MapRegistry } from "./map-registry.js";
 import {
   type MapAttachment,
   type MapSession,
   MapSessionContext,
   type NativeAdapterLoad,
   type NativeComponents,
-} from "./map-context.js";
-import type { MapRegistry } from "./map-registry.js";
+} from "./MapSessionContext.js";
 import { useMapInteractions } from "./use-map-interactions.js";
 import { useStableOptions } from "./use-stable-options.js";
 
@@ -205,6 +202,7 @@ const nativeMapMethods = {
   resize: true,
 } satisfies Record<keyof NativeMapRef | "getWrapperMap", true>;
 
+/** MapRef method names forwarded from the facade handle to the adapter. */
 export type ForwardedMapMethodKey = keyof typeof nativeMapMethods;
 
 /** Owns the forwarded ref and the forwarding handle retained by map access hooks. */
@@ -232,6 +230,7 @@ const useMapAttachment = <
   });
   const [handle] = useState(() => {
     const forwarding: Record<string, (...args: unknown[]) => unknown> = {};
+    // Object.keys erases the fixed method-name union proven by nativeMapMethods.
     for (const key of Object.keys(
       nativeMapMethods
     ) as ForwardedMapMethodKey[]) {
@@ -251,6 +250,7 @@ const useMapAttachment = <
         return Reflect.apply(method, map, args);
       };
     }
+    // Dynamic forwarding cannot prove each Handle method's argument tuple.
     return Object.freeze(forwarding) as unknown as Handle;
   });
   const updateAttachment = useCallback(

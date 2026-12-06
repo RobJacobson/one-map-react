@@ -20,7 +20,7 @@ import { describe, expect, vi, test } from "vite-plus/test";
 import {
   useActiveCallback,
   useActiveCallbacks,
-} from "../src/adapters/shared/use-active-callback.js";
+} from "../src/adapters/shared/index.js";
 
 const committed = vi.fn();
 const pending = vi.fn();

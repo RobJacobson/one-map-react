@@ -88,6 +88,7 @@ const run = (command, args, cwd) => {
     cwd,
     encoding: "utf8",
     env: { ...process.env, NODE_PATH: "" },
+    maxBuffer: 64 * 1024 * 1024,
   });
   if (result.error) throw result.error;
   assert.equal(

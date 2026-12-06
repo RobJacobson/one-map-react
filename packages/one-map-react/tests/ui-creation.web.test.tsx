@@ -2,10 +2,10 @@ import { render } from "@testing-library/react";
 import { forwardRef, type ReactNode, StrictMode } from "react";
 import { describe, expect, test } from "vite-plus/test";
 
-import type { NativeBackend } from "../src/contracts/backend.js";
-import type { MapRef } from "../src/contracts/camera-types.js";
-import type { NativeMapInputs } from "../src/contracts/native-types.js";
-import type { Anchor } from "../src/contracts/ui-types.js";
+import type { NativeBackend } from "../src/contracts/index.js";
+import type { MapRef } from "../src/contracts/index.js";
+import type { NativeMapInputs } from "../src/contracts/index.js";
+import type { Anchor } from "../src/contracts/index.js";
 import { createNativeMapBinding } from "../src/facade/native-map.js";
 
 const camera = { longitude: 0, latitude: 0, zoom: 1, bearing: 0, pitch: 0 };

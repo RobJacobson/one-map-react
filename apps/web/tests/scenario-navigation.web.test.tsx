@@ -7,7 +7,7 @@ vi.mock("@one-map/example-map", () => ({
   ExampleMap: () => null,
   publicMapboxToken: () => undefined,
   useExampleMap: () => ({
-    attachment: { engine: "maplibre" },
+    attachment: { backend: "maplibre" },
     status: "ready",
   }),
 }));

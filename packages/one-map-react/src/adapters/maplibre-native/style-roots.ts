@@ -1,6 +1,6 @@
 import type { LightSpecification } from "@maplibre/maplibre-react-native";
 
-import type { LegacyLight } from "../../contracts/map-types.js";
+import type { LegacyLight } from "../../contracts/index.js";
 import {
   isRecord,
   snapshotNativeStyleValue,

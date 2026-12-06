@@ -1,25 +1,25 @@
 import type { CameraBounds, CameraStop } from "@rnmapbox/maps";
 
-import type { ZoomToOptions } from "../../contracts/camera-types.js";
+import type { ZoomToOptions } from "../../contracts/index.js";
 import type {
   NativeCameraCommand,
   NativeCameraTarget,
   NativeFitBoundsOptions,
   NativeInitialViewState,
-} from "../../contracts/native-types.js";
+} from "../../contracts/index.js";
 import {
   nativeCameraCenter,
   nativeInitialCamera,
   nativeInitialFit,
   rejectNativeFitBoundsMaxZoom,
-} from "../shared/native-camera-inputs.js";
-import { nativeBoundsInput } from "../shared/native-values.js";
+} from "../shared/index.js";
+import { nativeBoundsInput } from "../shared/index.js";
 import {
   lngLatFromWrapper,
   normalizePadding,
   rejectNativeEasing,
   type NativeBoundsSnapshot,
-} from "../shared/wrapper-values.js";
+} from "../shared/index.js";
 
 /**
  * Converts shared camera fields into RNMapbox `Camera.defaultSettings`.

@@ -10,3 +10,4 @@ coverage/
 apps/expo/ios/
 apps/expo/android/
 apps/expo/.expo/
+.tmp/

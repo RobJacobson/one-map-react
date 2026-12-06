@@ -1,12 +1,12 @@
 import { Layer as MaplibreLayer } from "@maplibre/maplibre-react-native";
 import type { ComponentProps, ReactElement } from "react";
 
-import type { LayerProps } from "../../contracts/layer-types.js";
-import { useLayerOptions } from "../../facade/layer.js";
+import type { LayerProps } from "../../contracts/index.js";
+import { useLayerOptions } from "../../facade/index.js";
 import { omitUndefinedFields } from "../shared/index.js";
 import { assertMaplibreLayerStyle } from "./style-roots.js";
 
-/** Style-spec and SDK-specific options for a MapLibre native Layer. */
+/** Style-spec and SDK-specific options for a MapLibre React Native Layer. */
 export type NativeLayerProps =
   | LayerProps
   | ComponentProps<typeof MaplibreLayer>;
@@ -48,6 +48,7 @@ export const MaplibreNativeLayer = (props: NativeLayerProps): ReactElement => {
     style: legacyStyle,
     oneMapResetAdoptedStyle: true,
   };
+  // Snapshot fields are readonly; the wrapper props expect mutable style arrays.
   return <MaplibreLayer {...(layer as ComponentProps<typeof MaplibreLayer>)} />;
 };
 

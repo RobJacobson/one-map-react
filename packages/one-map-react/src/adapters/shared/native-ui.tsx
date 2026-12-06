@@ -17,15 +17,15 @@ import {
   type ViewProps,
 } from "react-native";
 
-import type { LngLat, Point } from "../../contracts/camera-types.js";
+import type { LngLat, Point } from "../../contracts/index.js";
 import type {
   Anchor,
   MarkerEvent,
   MarkerProps,
   MarkerRef,
-} from "../../contracts/ui-types.js";
-import type { NativeComponents } from "../../facade/map-context.js";
-import { NativeMarkerOverlay } from "./native-marker-overlay.js";
+} from "../../contracts/index.js";
+import type { NativeComponents } from "../../facade/index.js";
+import { NativeMarkerOverlay } from "./NativeMarkerOverlay.js";
 import { useActiveCallback } from "./use-active-callback.js";
 import { lngLatFromWrapper, pointFromWrapper } from "./wrapper-values.js";
 

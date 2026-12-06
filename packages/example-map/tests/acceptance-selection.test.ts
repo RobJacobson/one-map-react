@@ -15,18 +15,18 @@ describe("workspace acceptance selection", () => {
   it.each([
     ["?scenario=basemap&test=1&engine=mapbox", "mapbox"],
     ["?scenario=basemap&tf04=camera&engine=maplibre", "maplibre"],
-  ])("opens the basemap from the old URL %s", (search, engine) => {
+  ])("opens the basemap from the old URL %s", (search, backend) => {
     expect(webAcceptanceSelection(search)).toEqual({
-      engine,
+      backend,
       scenario: undefined,
     });
   });
   it.each(acceptanceScenarios)(
-    "preserves explicit %s selection and engine",
+    "preserves explicit %s selection and backend",
     (scenario) => {
       expect(
         webAcceptanceSelection(`?scenario=${scenario}&engine=mapbox`)
-      ).toEqual({ engine: "mapbox", scenario });
+      ).toEqual({ backend: "mapbox", scenario });
     }
   );
   it.each([
@@ -43,7 +43,7 @@ describe("workspace acceptance selection", () => {
     ["tf10=global-state", "global-state"],
   ])("keeps existing runner query %s", (query, scenario) => {
     expect(webAcceptanceSelection(`?${query}&engine=maplibre`)).toEqual({
-      engine: "maplibre",
+      backend: "maplibre",
       scenario,
     });
   });
@@ -56,7 +56,7 @@ describe("workspace acceptance selection", () => {
 });
 
 describe("workspace web scenario choices", () => {
-  it("offers only the scenarios available on each web engine", () => {
+  it("offers only the scenarios available on each web backend", () => {
     const portable = [
       "tf03",
       "tf04",
@@ -99,7 +99,7 @@ describe("workspace scenario navigation", () => {
       )
     );
     expect(webAcceptanceSelection(next.search)).toEqual({
-      engine: "mapbox",
+      backend: "mapbox",
       scenario: "tf09",
     });
   });

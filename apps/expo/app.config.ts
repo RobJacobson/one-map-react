@@ -16,7 +16,7 @@ const token = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim();
 if (token && !token.startsWith("pk."))
   throw new Error("Configure a public Mapbox token beginning with pk.");
 
-/** Regenerates the same dual-engine native configuration from a clean checkout. */
+/** Regenerates the same dual-backend native configuration from a clean checkout. */
 const config: ExpoConfig = {
   name: "One Map",
   slug: "one-map-example",

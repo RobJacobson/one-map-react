@@ -1,4 +1,4 @@
-import type { Engine } from "./use-example-map.js";
+import type { ExampleBackend } from "./use-example-map.js";
 
 /** Development scenarios retained from the renderer acceptance suites. */
 export const acceptanceScenarios = [
@@ -21,10 +21,10 @@ export const acceptanceScenarios = [
 /** One development acceptance scenario. */
 export type AcceptanceScenario = (typeof acceptanceScenarios)[number];
 
-/** Explicit engine and scenario chosen by a development shell. */
+/** Explicit backend and scenario chosen by a development shell. */
 export interface AcceptanceSelection {
-  /** Installed engine whose original acceptance probes should run. */
-  readonly engine: Engine;
+  /** Installed backend whose original acceptance probes should run. */
+  readonly backend: ExampleBackend;
   /** One isolated scenario tree; replacement retires the previous tree. */
   readonly scenario: AcceptanceScenario;
 }
@@ -47,64 +47,66 @@ export const acceptanceScenario = (value: string): AcceptanceScenario => {
 /**
  * Lists the scenarios offered by the web development controls.
  *
- * @param engine - Engine used to run the scenario.
- * @returns Scenarios that run on the selected web engine, in menu order.
+ * @param backend - Backend used to run the scenario.
+ * @returns Scenarios that run on the selected web backend, in menu order.
  */
 export const webAcceptanceScenarios = (
-  engine: Engine
+  backend: ExampleBackend
 ): readonly AcceptanceScenario[] => {
   const isAvailableOnWeb = (scenario: AcceptanceScenario) =>
     scenario !== "tf06-lifetimes" &&
     scenario !== "tf07-retained" &&
     scenario !== "tf08-storage" &&
     scenario !== "tf09-model" &&
-    (scenario !== "global-state" || engine === "maplibre");
+    (scenario !== "global-state" || backend === "maplibre");
 
   return acceptanceScenarios.filter(isAvailableOnWeb);
 };
 
 /**
  * Reads the explicit workspace query while preserving existing runner queries.
+ * The transport query key remains `engine` for stable URLs.
  *
  * @param search - Browser location search string.
- * @returns The selected engine and scenario, or an undefined scenario for the basemap.
- * @throws Error when the engine or scenario is unknown.
+ * @returns The selected backend and scenario, or an undefined scenario for the basemap.
+ * @throws Error when the backend or scenario is unknown.
  */
 export const webAcceptanceSelection = (
   search: string
 ): {
-  readonly engine: Engine;
+  readonly backend: ExampleBackend;
   readonly scenario: AcceptanceScenario | undefined;
 } => {
   const query = new URLSearchParams(search);
-  const engine = query.get("engine") ?? "maplibre";
-  if (engine !== "mapbox" && engine !== "maplibre") {
+  const backend = query.get("engine") ?? "maplibre";
+  if (backend !== "mapbox" && backend !== "maplibre") {
     throw new Error("Choose mapbox or maplibre.");
   }
 
   const requested = query.get("scenario");
   if (requested === "basemap") {
-    return { engine, scenario: undefined };
+    return { backend, scenario: undefined };
   }
 
   const scenario = requested || legacyScenario(query);
   return {
-    engine,
+    backend,
     scenario: scenario ? acceptanceScenario(scenario) : undefined,
   };
 };
 
 /**
  * Replaces legacy query selectors with one supported workspace selection.
+ * Writes the transport query key `engine` for stable URLs.
  *
  * @param href - Current browser URL.
- * @param engine - Destination engine.
+ * @param backend - Destination backend.
  * @param scenario - Destination scenario, or undefined for the basemap.
  * @returns The next browser URL with the hash and unrelated parameters preserved.
  */
 export const webAcceptanceUrl = (
   href: string,
-  engine: Engine,
+  backend: ExampleBackend,
   scenario: AcceptanceScenario | undefined
 ): string => {
   const url = new URL(href);
@@ -112,11 +114,11 @@ export const webAcceptanceUrl = (
   for (const key of legacyScenarioKeys) {
     url.searchParams.delete(key);
   }
-  url.searchParams.set("engine", engine);
+  url.searchParams.set("engine", backend);
   if (scenario) {
     url.searchParams.set(
       "scenario",
-      scenario === "global-state" && engine === "mapbox" ? "tf09" : scenario
+      scenario === "global-state" && backend === "mapbox" ? "tf09" : scenario
     );
   }
   return url.href;

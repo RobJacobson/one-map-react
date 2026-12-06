@@ -23,34 +23,30 @@ import {
   View,
 } from "react-native";
 
-import { mapboxNativeUI } from "../src/adapters/mapbox-native/ui.js";
-import { maplibreNativeUI } from "../src/adapters/maplibre-native/ui.js";
+import { mapboxNativeUI } from "../src/adapters/mapbox-native/index.js";
+import { maplibreNativeUI } from "../src/adapters/maplibre-native/index.js";
+import { NativeMarkerOverlay } from "../src/adapters/shared-native/index.js";
+import {
+  createNativeUI,
+  type NativeAnnotationHostProps,
+} from "../src/adapters/shared-native/index.js";
 import {
   NativeCameraContext,
   NativeMapPresentationContext,
   type NativeMapPresentation,
   withNativeMapPresentation,
-} from "../src/adapters/shared/native-map-presentation.js";
-import { NativeMarkerOverlay } from "../src/adapters/shared/native-marker-overlay.js";
-import {
-  createNativeUI,
-  type NativeAnnotationHostProps,
-} from "../src/adapters/shared/native-ui.js";
-import type { NativeBackend } from "../src/contracts/backend.js";
-import type {
-  MapRef,
-  Point,
-  ViewState,
-} from "../src/contracts/camera-types.js";
-import type { MoveEvent } from "../src/contracts/event-types.js";
-import type { MapProps } from "../src/contracts/map-types.js";
-import type { NativeMapInputs } from "../src/contracts/native-types.js";
-import type { MarkerRef } from "../src/contracts/ui-types.js";
+} from "../src/adapters/shared/index.js";
+import type { NativeBackend } from "../src/contracts/index.js";
+import type { MapRef, Point, ViewState } from "../src/contracts/index.js";
+import type { MoveEvent } from "../src/contracts/index.js";
+import type { MapProps } from "../src/contracts/index.js";
+import type { NativeMapInputs } from "../src/contracts/index.js";
+import type { MarkerRef } from "../src/contracts/index.js";
 import {
   type MapSession,
   MapSessionContext,
   type NativeAdapterLoad,
-} from "../src/facade/map-context.js";
+} from "../src/facade/index.js";
 import { createNativeMapBinding } from "../src/facade/native-map.js";
 
 type FixtureSession = MapSession &

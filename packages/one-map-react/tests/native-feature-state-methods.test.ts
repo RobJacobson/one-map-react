@@ -6,7 +6,7 @@ import {
   createMaplibreSourceRegistry,
   type MaplibreNativeSourceRef,
 } from "../src/adapters/maplibre-native/source-registry.js";
-import type { FeatureState } from "../src/contracts/query-types.js";
+import type { FeatureState } from "../src/contracts/index.js";
 
 const wrapper = () => ({
   setFeatureState: vi.fn(async (..._args: unknown[]): Promise<void> => {}),

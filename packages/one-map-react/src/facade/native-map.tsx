@@ -14,27 +14,24 @@ import {
 } from "react";
 import type { ViewProps } from "react-native";
 
-import { nativeLngLat, nativePoint } from "../adapters/shared/native-values.js";
-import type { MapRef } from "../contracts/camera-types.js";
-import type {
-  NativeMapInputs,
-  NativeMarkerEvent,
-} from "../contracts/native-types.js";
-import type { SourceProps } from "../contracts/source-types.js";
-import type { MarkerProps, MarkerRef } from "../contracts/ui-types.js";
-import {
-  MapSessionContext,
-  type NativeAdapterLoad,
-  type NativeComponents,
-} from "./map-context.js";
+import { nativeLngLat, nativePoint } from "../adapters/shared/index.js";
+import type { MapRef } from "../contracts/index.js";
+import type { NativeMapInputs, NativeMarkerEvent } from "../contracts/index.js";
+import type { SourceProps } from "../contracts/index.js";
+import type { MarkerProps, MarkerRef } from "../contracts/index.js";
 import {
   createMapRegistry,
   type MapRegistry,
   noMapSubscription,
 } from "./map-registry.js";
+import {
+  MapSessionContext,
+  type NativeAdapterLoad,
+  type NativeComponents,
+} from "./MapSessionContext.js";
 import { type ForwardedMapMethodKey, MountedMap } from "./MountedMap.js";
-import { useSourceOptions } from "./source.js";
-import { useMarkerOptions } from "./ui.js";
+import { useSourceOptions } from "./Source.js";
+import { useMarkerOptions } from "./UI.js";
 
 /** Marker props supported by both native entries. */
 export interface NativeMarkerProps extends Omit<
@@ -136,6 +133,7 @@ export const createNativeMapBinding = <
     }
     return (
       <MountedMap
+        // forwardRef props erase the concrete Props generic on this binding.
         props={props as Props}
         implementation={implementation}
         components={components}

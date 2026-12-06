@@ -15,16 +15,13 @@ import {
   initialViewState,
   routes,
 } from "../../example-map/src/scenarios/map-fixture.js";
-import { useNativeMapPresentation } from "../src/adapters/shared/native-map-presentation.js";
-import type { NativeBackend } from "../src/contracts/backend.js";
-import type { MapRef } from "../src/contracts/camera-types.js";
-import type { LayerProps, SymbolLayout } from "../src/contracts/layer-types.js";
-import type {
-  NativeMapInputs,
-  NativeMapRef,
-} from "../src/contracts/native-types.js";
-import type { SourceProps } from "../src/contracts/source-types.js";
-import type { MarkerRef } from "../src/contracts/ui-types.js";
+import { useNativeMapPresentation } from "../src/adapters/shared/index.js";
+import type { NativeBackend } from "../src/contracts/index.js";
+import type { MapRef } from "../src/contracts/index.js";
+import type { LayerProps, SymbolLayout } from "../src/contracts/index.js";
+import type { NativeMapInputs, NativeMapRef } from "../src/contracts/index.js";
+import type { SourceProps } from "../src/contracts/index.js";
+import type { MarkerRef } from "../src/contracts/index.js";
 import { createNativeMapBinding } from "../src/facade/native-map.js";
 import { UserLocation } from "../src/native-extensions.js";
 

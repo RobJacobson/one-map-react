@@ -10,8 +10,8 @@ import {
 import { expect, test, vi } from "vite-plus/test";
 
 import { createNativeSceneComponents } from "../src/scenarios/native-scene-components.js";
-import { NativeTf07Screen } from "../src/scenarios/native-tf07-screen.js";
-import { Tf07Scene, type Tf07Probe } from "../src/scenarios/tf07-scene.js";
+import { NativeTf07Screen } from "../src/scenarios/NativeTf07Screen.js";
+import { Tf07Scene, type Tf07Probe } from "../src/scenarios/Tf07Scene.js";
 
 vi.mock("one-map-react/native-extensions", () => ({
   Images: () => null,

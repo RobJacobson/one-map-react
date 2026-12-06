@@ -12,14 +12,14 @@ import {
   emptyStyle,
   initialViewState,
 } from "../../example-map/src/scenarios/map-fixture.js";
-import { NativeCameraContext } from "../src/adapters/shared/native-map-presentation.js";
-import { NativeMarkerOverlay } from "../src/adapters/shared/native-marker-overlay.js";
-import type { ViewState } from "../src/contracts/camera-types.js";
+import { NativeMarkerOverlay } from "../src/adapters/shared-native/index.js";
+import { NativeCameraContext } from "../src/adapters/shared/index.js";
+import type { ViewState } from "../src/contracts/index.js";
 import type {
   NativeCameraTarget,
   NativeMapInputs,
   NativeMapRef,
-} from "../src/contracts/native-types.js";
+} from "../src/contracts/index.js";
 
 type CameraBounds = readonly [number, number, number, number];
 

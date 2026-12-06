@@ -2,18 +2,55 @@ import { act, renderHook } from "@testing-library/react";
 import { isValidElement, useLayoutEffect } from "react";
 import { afterEach, beforeEach, expect, vi, test } from "vite-plus/test";
 
-import { LifetimesMap } from "../../example-map/src/scenarios/lifetimes-map.js";
 import { useLifetimesSmoke } from "../../example-map/src/scenarios/lifetimes-smoke.js";
-import type { MapRef } from "../src/contracts/camera-types.js";
+import { LifetimesMap } from "../../example-map/src/scenarios/LifetimesMap.js";
+import type { MapRef } from "../src/contracts/index.js";
 import type {
   FeatureIdentifier,
   FeatureState,
-} from "../src/contracts/query-types.js";
+} from "../src/contracts/index.js";
 import { createNativeSceneFixture } from "./native-scene-fixture.js";
 
 const components = createNativeSceneFixture();
 
 type Family = "geojson" | "vector";
+
+type RendererCall = {
+  method: string;
+  revision: number;
+  family: Family;
+  phase: string;
+  target?: FeatureIdentifier;
+};
+
+const toRevisionFeature =
+  (stringIds: boolean, revision: number) => (id: number) => ({
+    type: "Feature" as const,
+    id: stringIds ? String(id) : id,
+    properties: { __oneMapSourceRevision: revision },
+    geometry: null,
+  });
+
+const isRemoveFeatureState = (call: RendererCall): boolean =>
+  call.method === "removeFeatureState";
+
+const callRevision = (call: RendererCall): number => call.revision;
+
+const isLateSetFeatureState = (call: RendererCall): boolean =>
+  call.method === "setFeatureState" && call.revision >= 2;
+
+const isGeojsonTransitionAtRevision2 = (call: RendererCall): boolean =>
+  call.revision === 2 && call.target?.sourceLayer === undefined;
+
+const isAlternateFeature2AtRevision3 = (call: RendererCall): boolean =>
+  call.revision === 3 &&
+  call.target?.sourceLayer === "alternates" &&
+  call.target.id === 2;
+
+const isRemoveDuringPhase =
+  (retainPhase: string) =>
+  (call: RendererCall): boolean =>
+    call.method === "removeFeatureState" && call.phase === retainPhase;
 
 /** Model renderer generations separately from React commits and retain state on demand. */
 const fixture = (stringIds = false, deferredRemoval = false) => {
@@ -23,13 +60,7 @@ const fixture = (stringIds = false, deferredRemoval = false) => {
   let attached = true;
   let phase = "vector";
   const states = new Map<string, FeatureState>();
-  const calls: {
-    method: string;
-    revision: number;
-    family: Family;
-    phase: string;
-    target?: FeatureIdentifier;
-  }[] = [];
+  const calls: RendererCall[] = [];
   const key = (target: FeatureIdentifier) =>
     `${target.sourceLayer ?? "geojson"}/${target.id}`;
   const record = (method: string, target?: FeatureIdentifier) => {
@@ -39,12 +70,7 @@ const fixture = (stringIds = false, deferredRemoval = false) => {
     calls.push({ method, revision: sourceRevision, family, phase, target });
   };
   const features = (revision: number) =>
-    [1, 2].map((id) => ({
-      type: "Feature",
-      id: stringIds ? String(id) : id,
-      properties: { __oneMapSourceRevision: revision },
-      geometry: null,
-    }));
+    [1, 2].map(toRevisionFeature(stringIds, revision));
   const queryRenderedFeatures = vi.fn(async () => features(renderedRevision));
   const querySourceFeatures = vi.fn(
     async (_source: string, options?: { sourceLayer?: string }) => {
@@ -193,30 +219,15 @@ test.each([
       retainState ? [4, 4, 4, 6, 6] : [4, 4, 4, 2, 4]
     );
     expect(
-      renderer.calls
-        .filter((call) => call.method === "removeFeatureState")
-        .map((call) => call.revision)
+      renderer.calls.filter(isRemoveFeatureState).map(callRevision)
     ).toEqual(
       retainState
         ? [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4]
         : [0, 0, 2, 2]
     );
-    const transitions = renderer.calls.filter(
-      (call) => call.method === "setFeatureState" && call.revision >= 2
-    );
-    expect(
-      transitions.some(
-        (call) => call.revision === 2 && call.target?.sourceLayer === undefined
-      )
-    ).toBe(true);
-    expect(
-      transitions.some(
-        (call) =>
-          call.revision === 3 &&
-          call.target?.sourceLayer === "alternates" &&
-          call.target.id === 2
-      )
-    ).toBe(true);
+    const transitions = renderer.calls.filter(isLateSetFeatureState);
+    expect(transitions.some(isGeojsonTransitionAtRevision2)).toBe(true);
+    expect(transitions.some(isAlternateFeature2AtRevision3)).toBe(true);
   }
 );
 
@@ -324,10 +335,7 @@ test.each(["remount", "style", "to-geojson", "to-vector", "final-remount"])(
     expect(hook.result.current.status).toContain("error=none");
     expect(hook.result.current.phase).toBe("done");
     expect(
-      renderer.calls.filter(
-        (call) =>
-          call.method === "removeFeatureState" && call.phase === retainPhase
-      )
+      renderer.calls.filter(isRemoveDuringPhase(retainPhase))
     ).not.toHaveLength(0);
   }
 );

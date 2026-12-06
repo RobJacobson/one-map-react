@@ -16,8 +16,8 @@ import {
   useState,
 } from "react";
 
-import type { LayerProps } from "../../contracts/layer-types.js";
-import { useLayerOptions } from "../../facade/layer.js";
+import type { LayerProps } from "../../contracts/index.js";
+import { useLayerOptions } from "../../facade/index.js";
 import { omitUndefinedFields, toNativeLayerStyleKey } from "../shared/index.js";
 
 /**

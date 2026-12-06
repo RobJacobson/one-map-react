@@ -62,15 +62,15 @@ for (const development of [false, true]) {
           return { StyleSheet: { create: (styles) => styles } };
         if (name === "react-native-safe-area-context")
           return { SafeAreaProvider: "SafeAreaProvider" };
-        if (name === "./engines") return { configureMapbox: () => {} };
-        if (name === "./acceptance")
+        if (name === "./backends") return { configureMapbox: () => {} };
+        if (name === "./Acceptance")
           return { Acceptance, acceptanceRequested: true };
         throw new Error(`Unexpected app dependency: ${name}`);
       },
     });
     const rendered = exports.App().props.children;
     expect(initialStates).toEqual([development]);
-    expect(imports.includes("./acceptance")).toBe(development);
+    expect(imports.includes("./Acceptance")).toBe(development);
     if (development) {
       expect(rendered.type).toBe(Acceptance);
       rendered.props.close();
@@ -78,7 +78,7 @@ for (const development of [false, true]) {
     } else {
       expect(rendered.type).not.toBe(Acceptance);
       expect(typeof rendered.props.openAcceptance).toBe("function");
-      expect(folded).not.toMatch(/require\(["']\.\/acceptance["']\)/);
+      expect(folded).not.toMatch(/require\(["']\.\/Acceptance["']\)/);
     }
   });
 }

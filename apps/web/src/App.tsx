@@ -30,14 +30,14 @@ export const App = (): ReactElement => {
     ? webAcceptanceSelection(window.location.search)
     : undefined;
   if (selection?.scenario) {
-    if (selection.engine === "mapbox" && !token) {
+    if (selection.backend === "mapbox" && !token) {
       throw new Error(
         "Configure a public Mapbox token before Mapbox acceptance."
       );
     }
     return (
       <WebAcceptanceWorkspace
-        engine={selection.engine}
+        backend={selection.backend}
         scenario={selection.scenario}
       />
     );
@@ -59,23 +59,23 @@ const BasemapApp = () => {
         style={{ width: "100%", height: "100%" }}
       />
       <section className="map-controls" aria-label="Map controls">
-        <fieldset className="engine-toggle" aria-label="Map engine">
+        <fieldset className="backend-toggle" aria-label="Map backend">
           <button
             type="button"
-            aria-pressed={model.attachment.engine === "maplibre"}
+            aria-pressed={model.attachment.backend === "maplibre"}
             disabled={disabled}
             onClick={() => {
-              void model.selectEngine("maplibre");
+              void model.selectBackend("maplibre");
             }}
           >
             MapLibre
           </button>
           <button
             type="button"
-            aria-pressed={model.attachment.engine === "mapbox"}
+            aria-pressed={model.attachment.backend === "mapbox"}
             disabled={disabled || !token}
             onClick={() => {
-              void model.selectEngine("mapbox");
+              void model.selectBackend("mapbox");
             }}
           >
             Mapbox
@@ -93,7 +93,7 @@ const BasemapApp = () => {
             <button
               type="button"
               onClick={() => {
-                void model.selectEngine(model.attachment.engine);
+                void model.selectBackend(model.attachment.backend);
               }}
             >
               Retry
@@ -112,7 +112,7 @@ const BasemapApp = () => {
                   window.location.assign(
                     webAcceptanceUrl(
                       window.location.href,
-                      model.attachment.engine,
+                      model.attachment.backend,
                       value === "basemap"
                         ? undefined
                         : acceptanceScenario(value)
@@ -120,8 +120,8 @@ const BasemapApp = () => {
                   );
                 }}
               >
-                <option value="basemap">Basemap and engine switching</option>
-                {webAcceptanceScenarios(model.attachment.engine).map(
+                <option value="basemap">Basemap and backend switching</option>
+                {webAcceptanceScenarios(model.attachment.backend).map(
                   renderScenarioOption
                 )}
               </select>

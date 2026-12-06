@@ -1,4 +1,4 @@
-import type { MapRef } from "../contracts/camera-types.js";
+import type { MapRef } from "../contracts/index.js";
 
 /** Registers mounted handles and publishes a new snapshot on attachment changes. */
 export interface MapRegistry<Handle extends MapRef> {

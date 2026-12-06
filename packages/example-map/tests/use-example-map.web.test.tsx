@@ -28,7 +28,7 @@ const deferred = () => {
 
 afterEach(() => vi.useRealTimers());
 
-describe("engine handoff", () => {
+describe("backend handoff", () => {
   it.each(["initial", "switched"] as const)(
     "permits a slow cold %s renderer to load before restoring its camera",
     async (phase) => {
@@ -37,7 +37,7 @@ describe("engine handoff", () => {
       if (phase === "switched") {
         result.current.attachMap(cameraMap());
         await act(async () => result.current.onLoad());
-        await act(async () => result.current.selectEngine("mapbox"));
+        await act(async () => result.current.selectBackend("mapbox"));
       }
       await act(async () => vi.advanceTimersByTimeAsync(15000));
       expect(result.current.status).toBe(
@@ -76,7 +76,7 @@ describe("engine handoff", () => {
       if (phase === "switched") {
         result.current.attachMap(cameraMap());
         await act(async () => result.current.onLoad());
-        await act(async () => result.current.selectEngine("mapbox"));
+        await act(async () => result.current.selectBackend("mapbox"));
       }
       const map = cameraMap();
       result.current.attachMap(map);
@@ -96,7 +96,7 @@ describe("engine handoff", () => {
       expect(result.current.status).toBe("error");
 
       await act(async () =>
-        result.current.selectEngine(result.current.attachment.engine)
+        result.current.selectBackend(result.current.attachment.backend)
       );
       result.current.attachMap(cameraMap());
       await act(async () => result.current.onLoad());
@@ -123,7 +123,7 @@ describe("engine handoff", () => {
     const moved = { ...initialCamera, bearing: 45, pitch: 30 };
     result.current.attachMap(cameraMap(moved));
     await act(async () => {
-      await result.current.selectEngine("mapbox");
+      await result.current.selectBackend("mapbox");
     });
     result.current.attachMap(cameraMap(moved));
     let loading: Promise<void> | undefined;
@@ -146,20 +146,20 @@ describe("engine handoff", () => {
       useExampleMap(true, true, prepareMapbox)
     );
     expect(prepareMapbox).not.toHaveBeenCalled();
-    await act(async () => result.current.selectEngine("mapbox"));
+    await act(async () => result.current.selectBackend("mapbox"));
     expect(result.current.status).toBe("error");
-    expect(result.current.attachment.engine).toBe("maplibre");
-    await act(async () => result.current.selectEngine("mapbox"));
+    expect(result.current.attachment.backend).toBe("maplibre");
+    await act(async () => result.current.selectBackend("mapbox"));
     expect(prepareMapbox).toHaveBeenCalledTimes(2);
-    expect(result.current.attachment.engine).toBe("mapbox");
+    expect(result.current.attachment.backend).toBe("mapbox");
   });
 
   it("starts in Seattle with MapLibre and prevents a missing-token Mapbox switch", async () => {
     const { result } = renderHook(() => useExampleMap(false));
     await act(async () => {
-      await result.current.selectEngine("mapbox");
+      await result.current.selectBackend("mapbox");
     });
-    expect(result.current.attachment.engine).toBe("maplibre");
+    expect(result.current.attachment.backend).toBe("maplibre");
     expect(result.current.attachment.camera).toEqual(initialCamera);
     expect(result.current.attachment.generation).toBe(0);
   });
@@ -176,7 +176,7 @@ describe("engine handoff", () => {
     result.current.attachMap(cameraMap(moved));
     const old = result.current;
     await act(async () => {
-      await result.current.selectEngine("mapbox");
+      await result.current.selectBackend("mapbox");
     });
     expect(result.current.attachment.camera).toEqual(moved);
     act(() => {
@@ -189,16 +189,16 @@ describe("engine handoff", () => {
     });
     expect(result.current.status).toBe("ready");
     await act(async () => {
-      await result.current.selectEngine("maplibre");
+      await result.current.selectBackend("maplibre");
     });
     expect(result.current.attachment).toEqual({
-      engine: "maplibre",
+      backend: "maplibre",
       generation: 2,
       camera: moved,
     });
   });
 
-  it("ignores repeated load events during camera restoration and engine preparation", async () => {
+  it("ignores repeated load events during camera restoration and backend preparation", async () => {
     const preparation = deferred();
     const started = deferred();
     const prepareMapbox = (): Promise<void> => {
@@ -222,7 +222,7 @@ describe("engine handoff", () => {
 
     let switching: Promise<void> | undefined;
     await act(async () => {
-      switching = result.current.selectEngine("mapbox");
+      switching = result.current.selectBackend("mapbox");
       await started.promise;
     });
     await act(async () => result.current.onLoad());
@@ -231,7 +231,7 @@ describe("engine handoff", () => {
       await switching;
     });
     expect(outgoing.jumpTo).toHaveBeenCalledTimes(1);
-    expect(result.current.attachment.engine).toBe("mapbox");
+    expect(result.current.attachment.backend).toBe("mapbox");
     expect(result.current.status).toBe("switching");
 
     const incoming = cameraMap();
@@ -241,7 +241,7 @@ describe("engine handoff", () => {
     expect(result.current.status).toBe("ready");
   });
 
-  it("keeps the current engine and shows safe guidance when camera capture fails", async () => {
+  it("keeps the current backend and shows safe guidance when camera capture fails", async () => {
     const { result } = renderHook(() => useExampleMap(true));
     const map = cameraMap();
     vi.mocked(map.getCenter).mockRejectedValue(
@@ -249,13 +249,13 @@ describe("engine handoff", () => {
     );
     result.current.attachMap(map);
     await act(async () => {
-      await result.current.selectEngine("mapbox");
+      await result.current.selectBackend("mapbox");
     });
-    expect(result.current.attachment.engine).toBe("maplibre");
+    expect(result.current.attachment.backend).toBe("maplibre");
     expect(result.current.status).toBe("error");
     expect(result.current.error).not.toContain("private");
     await act(async () => {
-      await result.current.selectEngine("maplibre");
+      await result.current.selectBackend("maplibre");
     });
     expect(result.current.attachment.generation).toBe(1);
   });
@@ -324,7 +324,7 @@ describe("engine handoff", () => {
       expect(result.current.status).toBe("error");
       expect(vi.getTimerCount()).toBe(0);
       await act(async () => {
-        await result.current.selectEngine("maplibre");
+        await result.current.selectBackend("maplibre");
       });
       result.current.attachMap(cameraMap());
       await act(async () => {
@@ -368,7 +368,7 @@ describe("engine handoff", () => {
     );
     let switching: Promise<void> | undefined;
     await act(async () => {
-      switching = result.current.selectEngine("mapbox");
+      switching = result.current.selectBackend("mapbox");
       await vi.advanceTimersByTimeAsync(10000);
       await switching;
     });
@@ -376,12 +376,12 @@ describe("engine handoff", () => {
     expect(result.current.attachment.generation).toBe(0);
     expect(vi.getTimerCount()).toBe(0);
     await act(async () => {
-      await result.current.selectEngine("mapbox");
+      await result.current.selectBackend("mapbox");
       finish(20);
       await switching;
     });
     expect(result.current.attachment).toEqual({
-      engine: "mapbox",
+      backend: "mapbox",
       generation: 1,
       camera: initialCamera,
     });
@@ -401,7 +401,7 @@ describe("engine handoff", () => {
     result.current.attachMap(map);
     let switching: Promise<void> | undefined;
     act(() => {
-      switching = result.current.selectEngine("mapbox");
+      switching = result.current.selectBackend("mapbox");
     });
     unmount();
     await act(async () => {

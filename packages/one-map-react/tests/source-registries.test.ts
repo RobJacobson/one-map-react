@@ -8,7 +8,7 @@ import {
   createMaplibreSourceRegistry,
   requireMaplibreSource,
 } from "../src/adapters/maplibre-native/source-registry.js";
-import type { NativeSourceRegistry } from "../src/adapters/shared/native-source-registry.js";
+import type { NativeSourceRegistry } from "../src/adapters/shared/index.js";
 
 type ShapeRef = ComponentRef<typeof ShapeSource>;
 

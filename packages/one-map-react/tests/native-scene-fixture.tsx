@@ -2,10 +2,10 @@ import { type ComponentType, forwardRef, type RefAttributes } from "react";
 
 import { createNativeSceneComponents } from "../../example-map/src/scenarios/native-scene-components.js";
 import type { NativeSceneComponents } from "../../example-map/src/scenarios/scene-components.js";
-import type { MapRef } from "../src/contracts/camera-types.js";
-import type { NativeMapInputs } from "../src/contracts/native-types.js";
-import type { SourceProps } from "../src/contracts/source-types.js";
-import type { NativeAdapterLoad } from "../src/facade/map-context.js";
+import type { MapRef } from "../src/contracts/index.js";
+import type { NativeMapInputs } from "../src/contracts/index.js";
+import type { SourceProps } from "../src/contracts/index.js";
+import type { NativeAdapterLoad } from "../src/facade/index.js";
 import { createNativeMapBinding } from "../src/facade/native-map.js";
 
 const MapWithChildren = forwardRef<MapRef, NativeMapInputs>(
