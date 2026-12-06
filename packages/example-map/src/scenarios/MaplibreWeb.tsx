@@ -1,19 +1,7 @@
 import type { CanvasSource } from "maplibre-gl";
 import { useEffect, useEffectEvent } from "react";
-import {
-  Map as BrowserMap,
-  Source as AdvancedSource,
-  Layer as AdvancedLayer,
-  Marker,
-  type MapRef,
-  useMap,
-  Popup,
-  GeolocateControl,
-  ScaleControl,
-  AttributionControl,
-  NavigationControl,
-  FullscreenControl,
-} from "react-map-gl/maplibre";
+import * as renderer from "react-map-gl/maplibre";
+import type { MapRef } from "react-map-gl/maplibre";
 
 import { GlobalStateApp } from "./GlobalStateApp.js";
 import {
@@ -45,7 +33,7 @@ const shiftVideoCoordinate = ([
 const renderMedia = ({ canvas, urls, coordinates, custom }: Tf09Media) => (
   <>
     <CanvasFixture canvas={canvas} coordinates={coordinates} />
-    <AdvancedSource
+    <renderer.Source
       id="video"
       type="video"
       urls={urls}
@@ -53,9 +41,9 @@ const renderMedia = ({ canvas, urls, coordinates, custom }: Tf09Media) => (
         coordinates.map(shiftVideoCoordinate) as Tf09Media["coordinates"]
       }
     >
-      <AdvancedLayer id="video-layer" type="raster" />
-    </AdvancedSource>
-    <AdvancedLayer id="custom" type="custom" renderingMode="2d" {...custom} />
+      <renderer.Layer id="video-layer" type="raster" />
+    </renderer.Source>
+    <renderer.Layer id="custom" type="custom" renderingMode="2d" {...custom} />
   </>
 );
 
@@ -63,7 +51,7 @@ const CanvasFixture = ({
   canvas,
   coordinates,
 }: Pick<Tf09Media, "canvas" | "coordinates">) => {
-  const map = useMap().current?.getMap();
+  const map = renderer.useMap().current?.getMap();
   const currentCoordinates = useEffectEvent(() => coordinates);
   useEffect(() => {
     if (!map) return;
@@ -101,19 +89,8 @@ const CanvasFixture = ({
 /** Browser acceptance entry for the selected Mapbox or MapLibre renderer. */
 export const App = createWebAcceptance({
   backend: "maplibre-web",
-  renderer: {
-    Map: BrowserMap,
-    Source: AdvancedSource,
-    Layer: AdvancedLayer,
-    Marker,
-    Popup,
-    GeolocateControl,
-    ScaleControl,
-    AttributionControl,
-    NavigationControl,
-    FullscreenControl,
-  },
-  useMap,
+  renderer,
+  useMap: renderer.useMap,
   namedRendering,
   renderMedia,
   globalStateScene: GlobalStateApp,

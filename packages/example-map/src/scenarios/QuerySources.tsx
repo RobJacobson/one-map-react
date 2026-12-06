@@ -1,7 +1,7 @@
 import { type ReactNode, useMemo } from "react";
 import type { LayerProps } from "react-map-gl/maplibre";
 
-import { clusteredPoints, queryRoutes } from "./map-fixture.js";
+import { clusteredPoints, queryRoutes, reviseFeature } from "./map-fixture.js";
 interface QuerySourceProps {
   id: string;
   type: "geojson";
@@ -31,16 +31,6 @@ const clusterLayer = {
   paint: { "circle-color": "#16a34a", "circle-radius": 12 },
   filter: ["==", ["get", "cluster"], true],
 } satisfies LayerProps;
-
-const reviseFeature =
-  (sourceRevision: number) =>
-  (feature: GeoJSON.Feature): GeoJSON.Feature => ({
-    ...feature,
-    properties: {
-      ...feature.properties,
-      __oneMapSourceRevision: sourceRevision,
-    },
-  });
 
 /** Draws the same revision-tagged routes and clustered points on each renderer. */
 export const QuerySources = ({

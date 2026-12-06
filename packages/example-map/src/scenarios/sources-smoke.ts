@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { emptyStyle, replacementStyle, routes } from "./map-fixture.js";
 import type { SceneStyle } from "./scene-components.js";
-import { publishStatus } from "./smoke-status.js";
+import { errorText, publishStatus } from "./smoke-status.js";
 
 type SourcesPhase =
   | "await-load"
@@ -153,81 +153,34 @@ export const useSourcesSmoke = ({
   }, [phase]);
 
   useEffect(() => {
-    if (phase !== "await-reset") {
-      return;
-    }
+    if (phase === "await-load" || phase === "done") return;
 
-    const timer = setTimeout(() => {
-      if (phaseRef.current !== "await-reset") {
-        return;
-      }
-
-      fields.current.reset = "ok";
-      setRouteData(updatedRoutes);
-      enterRef.current("await-data");
-    }, 2000);
-
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase !== "await-data") {
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      if (phaseRef.current !== "await-data") {
-        return;
-      }
-
-      fields.current.data = "updated";
-      setSceneStyle(replacementStyle);
-      enterRef.current("await-style");
-    }, 2000);
-
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase !== "await-style") {
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      if (phaseRef.current !== "await-style") {
-        return;
-      }
-
-      fields.current.style = "timeout";
-      enterRef.current("done");
-    }, 15000);
-
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase !== "await-remove") {
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      if (phaseRef.current !== "await-remove") {
-        return;
-      }
-
-      fields.current.removed = "clean";
-      enterRef.current("done");
-    }, 2000);
-
-    return () => {
-      clearTimeout(timer);
-    };
+    const timer = setTimeout(
+      () => {
+        if (phaseRef.current !== phase) return;
+        switch (phase) {
+          case "await-reset":
+            fields.current.reset = "ok";
+            setRouteData(updatedRoutes);
+            enterRef.current("await-data");
+            break;
+          case "await-data":
+            fields.current.data = "updated";
+            setSceneStyle(replacementStyle);
+            enterRef.current("await-style");
+            break;
+          case "await-style":
+            fields.current.style = "timeout";
+            enterRef.current("done");
+            break;
+          case "await-remove":
+            fields.current.removed = "clean";
+            enterRef.current("done");
+        }
+      },
+      phase === "await-style" ? 15_000 : 2_000
+    );
+    return () => clearTimeout(timer);
   }, [phase]);
 
   useEffect(() => {
@@ -271,17 +224,6 @@ const initialFields = (): SmokeFields => ({
   error: "none",
   note: "none",
 });
-
-const errorText = (error: unknown): string => {
-  const text =
-    error instanceof Error
-      ? error.message
-      : typeof error === "string"
-        ? error
-        : "map-error";
-
-  return text.replaceAll(/\s+/g, "-").slice(0, 80);
-};
 
 const statusLine = (fields: SmokeFields, phase: SourcesPhase): string =>
   `TF05 mounted=${fields.mounted} reset=${fields.reset} data=${fields.data} style=${fields.style} removed=${fields.removed} error=${fields.error} note=${fields.note} phase=${phase} done=${phase === "done" ? 1 : 0}`;

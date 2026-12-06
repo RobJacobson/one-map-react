@@ -6,7 +6,7 @@ import type {
 } from "one-map-react";
 import { type RefCallback, useMemo } from "react";
 
-import { initialViewState, queryRoutes } from "./map-fixture.js";
+import { initialViewState, queryRoutes, reviseFeature } from "./map-fixture.js";
 import type { NativeSceneComponents } from "./scene-components.js";
 import { tf06Base } from "./tf06-base.js";
 
@@ -90,19 +90,6 @@ export const LifetimesMap = ({
     </NativeMap>
   );
 };
-
-const reviseFeature =
-  (sourceRevision: number) =>
-  (
-    feature: (typeof queryRoutes.features)[number]
-  ): (typeof queryRoutes.features)[number] => ({
-    ...feature,
-    properties: {
-      ...feature.properties,
-      __oneMapSourceRevision: sourceRevision,
-    },
-  });
-
 const linePaint = {
   "line-color": [
     "case",

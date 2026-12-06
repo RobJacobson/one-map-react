@@ -1,17 +1,5 @@
-import {
-  Map as BrowserMap,
-  Source as AdvancedSource,
-  Layer as AdvancedLayer,
-  Marker,
-  type MapRef,
-  useMap,
-  Popup,
-  GeolocateControl,
-  ScaleControl,
-  AttributionControl,
-  NavigationControl,
-  FullscreenControl,
-} from "react-map-gl/mapbox";
+import * as renderer from "react-map-gl/mapbox";
+import type { MapRef } from "react-map-gl/mapbox";
 
 import {
   createWebAcceptance,
@@ -43,20 +31,20 @@ const shiftVideoCoordinate = ([
 
 const renderMedia = ({ canvas, urls, coordinates, custom }: Tf09Media) => (
   <>
-    <AdvancedSource
+    <renderer.Source
       id="canvas"
       type="canvas"
       canvas={canvas}
       animate={false}
       coordinates={coordinates}
     >
-      <AdvancedLayer
+      <renderer.Layer
         id="canvas-layer"
         type="raster"
         paint={{ "raster-opacity": 1 }}
       />
-    </AdvancedSource>
-    <AdvancedSource
+    </renderer.Source>
+    <renderer.Source
       id="video"
       type="video"
       urls={urls}
@@ -64,28 +52,17 @@ const renderMedia = ({ canvas, urls, coordinates, custom }: Tf09Media) => (
         coordinates.map(shiftVideoCoordinate) as Tf09Media["coordinates"]
       }
     >
-      <AdvancedLayer id="video-layer" type="raster" />
-    </AdvancedSource>
-    <AdvancedLayer id="custom" type="custom" renderingMode="2d" {...custom} />
+      <renderer.Layer id="video-layer" type="raster" />
+    </renderer.Source>
+    <renderer.Layer id="custom" type="custom" renderingMode="2d" {...custom} />
   </>
 );
 
 /** Browser acceptance entry for the selected Mapbox or MapLibre renderer. */
 export const App = createWebAcceptance({
   backend: "mapbox-web",
-  renderer: {
-    Map: BrowserMap,
-    Source: AdvancedSource,
-    Layer: AdvancedLayer,
-    Marker,
-    Popup,
-    GeolocateControl,
-    ScaleControl,
-    AttributionControl,
-    NavigationControl,
-    FullscreenControl,
-  },
-  useMap,
+  renderer,
+  useMap: renderer.useMap,
   namedRendering,
   renderMedia,
 });

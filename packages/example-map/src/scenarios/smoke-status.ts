@@ -68,3 +68,20 @@ export const publishStatus = (
     }).catch(() => undefined);
   }
 };
+
+/**
+ * Formats a map error for the single-line query and source status receipts.
+ *
+ * @param error - Failure delivered by the renderer.
+ * @returns A whitespace-free message of at most 80 characters.
+ */
+export const errorText = (error: unknown): string => {
+  const text =
+    error instanceof Error
+      ? error.message
+      : typeof error === "string"
+        ? error
+        : "map-error";
+
+  return text.replaceAll(/\s+/g, "-").slice(0, 80);
+};
