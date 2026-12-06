@@ -19,11 +19,7 @@ import type { MapRef } from "../contracts/index.js";
 import type { NativeMapInputs, NativeMarkerEvent } from "../contracts/index.js";
 import type { SourceProps } from "../contracts/index.js";
 import type { MarkerProps, MarkerRef } from "../contracts/index.js";
-import {
-  createMapRegistry,
-  type MapRegistry,
-  noMapSubscription,
-} from "./map-registry.js";
+import { createMapRegistry, type MapRegistry } from "./map-registry.js";
 import {
   MapSessionContext,
   type NativeAdapterLoad,
@@ -173,3 +169,5 @@ export const createNativeMapBinding = <
 };
 
 const noMaps = (): undefined => undefined;
+
+const noMapSubscription = () => noMaps;

@@ -7,13 +7,11 @@ export {
 } from "./feature-values.js";
 export {
   moveEventFromNative,
-  type NativeMoveCallbacks,
   type NativeViewportBounds,
   reportSettledMove,
 } from "./move-event.js";
 export {
   nativeCameraCenter,
-  nativeCameraTarget,
   nativeInitialCamera,
   nativeInitialFit,
   rejectNativeFitBoundsMaxZoom,
@@ -55,15 +53,11 @@ export {
 } from "./use-active-callback.js";
 export { useFrozenValue } from "./use-frozen-value.js";
 export { useNativeSourceRegistration } from "./use-native-source-registration.js";
-export type {
-  NativeBoundsSnapshot,
-  NativeLayoutSize,
-} from "./wrapper-values.js";
+export type { NativeBoundsSnapshot } from "./wrapper-values.js";
 export {
   boundsFromFlat,
   boundsFromGeographic,
   copyNativeImageCorners,
-  copyNativeStringArray,
   copyOptionalNativeTiles,
   finiteNumber,
   isRecord,
