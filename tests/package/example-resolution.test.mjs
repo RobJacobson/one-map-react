@@ -212,7 +212,7 @@ export default defineConfig({
         generateBundle() {
           const ids = [...this.getModuleIds()];
           assert(
-            ids.some((id) => id.endsWith("/scenarios/web-queries-app.js")),
+            ids.some((id) => id.endsWith("/scenarios/WebQueriesApp.js")),
             "Missing web development scenarios"
           );
           for (const id of ids) {
