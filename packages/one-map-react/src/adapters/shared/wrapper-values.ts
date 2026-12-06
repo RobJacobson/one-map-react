@@ -292,11 +292,31 @@ export const readFinitePair = (
 const parseFlatBounds = (flat: unknown): NativeBoundsSnapshot | undefined => {
   if (!Array.isArray(flat) || flat.length !== 4) return undefined;
 
-  const west: unknown = flat[0];
-  const south: unknown = flat[1];
-  const east: unknown = flat[2];
-  const north: unknown = flat[3];
+  return snapshotBounds(flat[0], flat[1], flat[2], flat[3]);
+};
 
+const boundsFromCornerMethods = (
+  value: unknown
+): NativeBoundsSnapshot | undefined => {
+  if (!isRecord(value)) return undefined;
+  const read = (name: string): unknown => {
+    const method = value[name];
+    return typeof method === "function" ? method.call(value) : undefined;
+  };
+  return snapshotBounds(
+    read("getWest"),
+    read("getSouth"),
+    read("getEast"),
+    read("getNorth")
+  );
+};
+
+const snapshotBounds = (
+  west: unknown,
+  south: unknown,
+  east: unknown,
+  north: unknown
+): NativeBoundsSnapshot | undefined => {
   if (
     !isFiniteNumber(west) ||
     !isFiniteNumber(south) ||
@@ -310,48 +330,6 @@ const parseFlatBounds = (flat: unknown): NativeBoundsSnapshot | undefined => {
     [west, south],
     [east, north],
   ];
-};
-
-const boundsFromCornerMethods = (
-  value: unknown
-): NativeBoundsSnapshot | undefined => {
-  if (!isRecord(value)) {
-    return undefined;
-  }
-
-  const west = callNumber(value, "getWest");
-  const south = callNumber(value, "getSouth");
-  const east = callNumber(value, "getEast");
-  const north = callNumber(value, "getNorth");
-
-  if (
-    west === undefined ||
-    south === undefined ||
-    east === undefined ||
-    north === undefined
-  ) {
-    return undefined;
-  }
-
-  return [
-    [west, south],
-    [east, north],
-  ];
-};
-
-const callNumber = (
-  value: Record<string, unknown>,
-  name: string
-): number | undefined => {
-  const method = value[name];
-
-  if (typeof method !== "function") {
-    return undefined;
-  }
-
-  const result: unknown = method.call(value);
-
-  return isFiniteNumber(result) ? result : undefined;
 };
 
 const finiteField = (

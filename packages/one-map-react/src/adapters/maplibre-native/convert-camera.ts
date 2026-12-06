@@ -86,12 +86,10 @@ export const toMaplibreCommand = (
 ): Omit<Parameters<CameraRef["easeTo"]>[0], "easing"> => {
   rejectNativeEasing(options.easing);
 
-  const center =
-    options.center === undefined
-      ? undefined
-      : lngLatFromWrapper(options.center);
   return {
-    ...(center === undefined ? {} : { center }),
+    ...(options.center === undefined
+      ? {}
+      : { center: lngLatFromWrapper(options.center) }),
     ...(options.zoom === undefined ? {} : { zoom: options.zoom }),
     ...toMaplibreMovementOptions(options),
   };

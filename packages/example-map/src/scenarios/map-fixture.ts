@@ -78,3 +78,19 @@ export const markers = featureCollection(fixture.markers);
 
 /** Numeric-id points from `map.json` dense enough to cluster at zoom 11. */
 export const clusteredPoints = featureCollection(fixture.clusteredPoints);
+
+/**
+ * Tags features so a scene can observe which source revision reached the renderer.
+ *
+ * @param sourceRevision - Revision of the current source data.
+ * @returns A feature mapper that preserves existing properties.
+ */
+export const reviseFeature =
+  (sourceRevision: number): ((feature: GeoJSON.Feature) => GeoJSON.Feature) =>
+  (feature: GeoJSON.Feature): GeoJSON.Feature => ({
+    ...feature,
+    properties: {
+      ...feature.properties,
+      __oneMapSourceRevision: sourceRevision,
+    },
+  });

@@ -7,7 +7,12 @@ import {
   replacementStyle,
 } from "./map-fixture.js";
 import type { NativeSceneMap } from "./scene-components.js";
-import { assertActive, observe, publishStatus } from "./smoke-status.js";
+import {
+  assertActive,
+  observe,
+  errorText,
+  publishStatus,
+} from "./smoke-status.js";
 
 type BrowserMap =
   | import("react-map-gl/mapbox").MapRef
@@ -688,17 +693,6 @@ const initialFields = (): SmokeFields => ({
   error: "none",
   note: "none",
 });
-
-const errorText = (error: unknown): string => {
-  const text =
-    error instanceof Error
-      ? error.message
-      : typeof error === "string"
-        ? error
-        : "map-error";
-
-  return text.replaceAll(/\s+/g, "-").slice(0, 80);
-};
 
 const statusLine = (fields: SmokeFields, phase: QueriesPhase): string =>
   `TF06 loaded=${fields.loaded} point=${fields.point} bounds=${fields.bounds} viewport=${fields.viewport} empty=${fields.empty} source=${fields.source} cluster-zoom=${fields.clusterZoom} leaves=${fields.leaves} children=${fields.children} set-state=${fields.setState} get-state=${fields.getState} remove-state=${fields.removeState} filters=${fields.filters} pagination=${fields.pagination} whole-state=${fields.wholeState} recreated-state=${fields.recreatedState} cleared-state=${fields.clearedState} error=${fields.error} note=${fields.note} phase=${phase} done=${phase === "done" ? 1 : 0}`;
