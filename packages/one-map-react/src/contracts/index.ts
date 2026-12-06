@@ -1,9 +1,8 @@
-export type { Backend, NativeBackend } from "./backend.js";
+export type { NativeBackend } from "./backend.js";
 export type {
   Bounds,
   CameraCommandOptions,
   CameraEasing,
-  FitBoundsOptions,
   FlyToOptions,
   LngLat,
   MapRef,
@@ -12,53 +11,16 @@ export type {
   ViewState,
   ZoomToOptions,
 } from "./camera-types.js";
-export type {
-  ClickEvent,
-  MapErrorEvent,
-  MoveEvent,
-  MoveOrigin,
-} from "./event-types.js";
+export type { ClickEvent, MapErrorEvent, MoveEvent } from "./event-types.js";
 export type { ImageEntry, ImagesProps, UrlImage } from "./images-types.js";
 export type {
-  BackgroundLayerProps,
-  BackgroundLayout,
-  BackgroundPaint,
-  CircleLayerProps,
-  CircleLayout,
-  CirclePaint,
-  FillExtrusionLayerProps,
-  FillExtrusionLayout,
-  FillExtrusionPaint,
-  FillLayerProps,
-  FillLayout,
-  FillPaint,
   FilterExpression,
-  HeatmapLayerProps,
-  HeatmapLayout,
-  HeatmapPaint,
-  HillshadeLayerProps,
-  HillshadePaint,
   LayerProps,
   LayerType,
-  LineLayerProps,
-  LineLayout,
-  LinePaint,
-  RasterLayerProps,
-  RasterLayout,
-  RasterPaint,
-  SymbolLayerProps,
   SymbolLayout,
-  SymbolPaint,
 } from "./layer-types.js";
 export type { UserLocationProps } from "./location-types.js";
-export type {
-  ExternalDrawingContext,
-  LegacyLight,
-  MapLayoutStyle,
-  MapProps,
-  StyleTransition,
-  Terrain,
-} from "./map-types.js";
+export type { LegacyLight, MapProps } from "./map-types.js";
 export type {
   NativeBounds,
   NativeBoundsLike,
@@ -79,7 +41,6 @@ export type {
 } from "./native-types.js";
 export type {
   FeatureIdentifier,
-  FeatureQueryMethods,
   FeatureState,
   FeatureStateMethods,
   FeatureStateValue,
@@ -88,7 +49,6 @@ export type {
   ScreenBounds,
 } from "./query-types.js";
 export type {
-  GeoJsonData,
   GeoJsonFeature,
   GeoJsonFeatureCollection,
   GeoJsonGeometry,
