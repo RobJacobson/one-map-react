@@ -88,7 +88,7 @@ export const toRnmapboxCornerBounds = ([
  * @param padding - Partial padding or one number for every side.
  * @returns `paddingTop`, `paddingRight`, `paddingBottom`, and `paddingLeft`.
  */
-export const toRnmapboxPadding = (padding?: PaddingOrNumber) => {
+const toRnmapboxPadding = (padding?: PaddingOrNumber) => {
   const sides = normalizePadding(padding);
 
   return {
