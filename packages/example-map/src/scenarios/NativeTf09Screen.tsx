@@ -1,75 +1,41 @@
-import { useCallback, useEffect, useRef } from "react";
+import { type ReactElement, useCallback, useRef } from "react";
 import { Platform, View } from "react-native";
 
 import type { NativeSceneComponents } from "./scene-components.js";
 import { Tf09Scene, type Tf09Probe } from "./Tf09Scene.js";
+import { useRunnerCommands } from "./use-runner-commands.js";
 
-/** Native runner transport; does not start until this acceptance screen mounts. */
+/**
+ * Runs native TF09 commands against the mounted acceptance scene.
+ *
+ * @param props - Map components and the optional scene override.
+ * @returns The TF09 acceptance viewport.
+ */
 export const NativeTf09Screen = ({
   components,
   scene: Scene = Tf09Scene,
 }: {
   readonly components: NativeSceneComponents;
   readonly scene?: typeof Tf09Scene;
-}) => {
+}): ReactElement => {
   const { backend } = components;
   const probe = useRef<Tf09Probe | null>(null);
   const attach = useCallback((value: Tf09Probe | null) => {
     probe.current = value;
   }, []);
-  useEffect(() => {
-    let active = true;
-    let busy = false;
-    let previous = "";
-    const poll = async (): Promise<void> => {
-      if (!active || busy) return;
-      busy = true;
-      try {
-        const command = (await fetch("http://127.0.0.1:8798/command").then(
-          (response) => response.json()
-        )) as {
-          id?: string;
-          environment: string;
-          action: string;
-          value?: Record<string, unknown>;
-        };
-        if (
-          !active ||
-          !command.id ||
-          command.id === previous ||
-          !probe.current ||
-          command.environment !==
-            `${backend.replace("-native", "")}-${Platform.OS}`
-        )
-          return;
-        previous = command.id;
-        let result: unknown;
-        let error: string | undefined;
-        try {
-          result = await probe.current.command(command.action, command.value);
-        } catch (failure) {
-          error = String(failure);
-        }
-        if (active)
-          await fetch("http://127.0.0.1:8798/result", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: command.id, result, error }),
-          });
-      } catch {
-        /* Runner may start after the application. */
-      } finally {
-        busy = false;
-      }
-    };
-    const timer = setInterval(() => {
-      void poll();
-    }, 400);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [backend]);
+  const environment = `${backend.replace("-native", "")}-${Platform.OS}`;
+  useRunnerCommands(environment, 400, async ({ id, action, value }) => {
+    const scene = probe.current;
+    if (!scene) return undefined;
+
+    try {
+      const result = await scene.command(action, value);
+      return JSON.stringify({ id, result });
+    } catch (failure) {
+      return JSON.stringify({ id, error: commandErrorMessage(failure) });
+    }
+  });
+
   return (
     <View style={{ flex: 1 }}>
       <Scene
@@ -80,4 +46,12 @@ export const NativeTf09Screen = ({
       />
     </View>
   );
+};
+
+const commandErrorMessage = (failure: unknown): string => {
+  try {
+    return String(failure);
+  } catch {
+    return "Operation failed.";
+  }
 };

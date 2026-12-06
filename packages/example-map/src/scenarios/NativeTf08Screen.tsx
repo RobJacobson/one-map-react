@@ -1,4 +1,5 @@
 import {
+  type ReactElement,
   type ReactNode,
   useCallback,
   useEffect,
@@ -21,6 +22,10 @@ import {
   type Tf08AcceptanceProbe,
   Tf08AcceptanceScene,
 } from "./Tf08AcceptanceScene.js";
+import {
+  type RunnerCommand,
+  useRunnerCommands,
+} from "./use-runner-commands.js";
 
 /** Explicit application test commands; no portable offline service is exposed. */
 export interface Tf08OfflineCommands {
@@ -33,7 +38,12 @@ export interface Tf08OfflineCommands {
   readonly dispose: () => void;
 }
 
-/** Native TF08 shell; the runner sends application actions over local HTTP. */
+/**
+ * Runs native TF08 application commands for the acceptance runner.
+ *
+ * @param props - Map components, application services, and initial scene setup.
+ * @returns The TF08 map viewport and runner status.
+ */
 export const NativeTf08Screen = ({
   components,
   getLocationDiagnostic,
@@ -65,7 +75,7 @@ export const NativeTf08Screen = ({
   ) => Promise<{ uri: string }>;
   readonly startDetached?: boolean;
   readonly nativePuck?: ReactNode;
-}) => {
+}): ReactElement => {
   const { backend } = components;
   const offlineCommands = useRef<Tf08OfflineCommands | undefined>(undefined);
   useEffect(() => {
@@ -84,7 +94,7 @@ export const NativeTf08Screen = ({
   const attach = useCallback((value: Tf08AcceptanceProbe | null) => {
     probe.current = value;
   }, []);
-  const readDevice = useCallback(async () => {
+  const readDevice = async () => {
     const host = mapHost.current;
     if (!host) throw new Error("Acceptance viewport is not mounted.");
     const mapFrame = await new Promise<{
@@ -102,131 +112,77 @@ export const NativeTf08Screen = ({
       window: Dimensions.get("window"),
       mapFrame,
     };
-  }, []);
-  useEffect(() => {
-    let active = true;
-    let busy = false;
-    let last = "";
-    const poll = async (): Promise<void> => {
-      if (busy || !active) return;
-      busy = true;
-      try {
-        const request = (await fetch("http://127.0.0.1:8798/command").then(
-          (response) => response.json()
-        )) as {
-          id?: string;
-          environment?: string;
-          action: string;
-          value?: Record<string, unknown>;
-        };
-        const environment = `${backend.replace("-native", "")}-${Platform.OS}`;
-        if (
-          !active ||
-          !request.id ||
-          request.id === last ||
-          request.environment !== environment
-        )
-          return;
-        last = request.id;
-        setStatus(`TF08 ${request.action}`);
-        let result: unknown;
-        try {
-          if (!probe.current && request.action === "configure")
-            setSceneMounted(true);
-          if (
-            !probe.current &&
-            !request.action.startsWith("offline-") &&
-            !["configure", "device-info", "named-offline", "network"].includes(
-              request.action
-            )
-          )
-            throw new Error("Acceptance map has not mounted.");
-          result = {
-            id: request.id,
-            environment,
-            ok: true,
-            value:
-              request.action === "snapshot" && createSnapshot
-                ? await createSnapshot(request.value ?? {})
-                : request.action.startsWith("offline-") &&
-                    offlineCommands.current
-                  ? await offlineCommands.current.command(
-                      request.action,
-                      request.value
-                    )
-                  : request.action === "device-info"
-                    ? await readDevice()
-                    : request.action === "named-offline"
-                      ? await runOfflineOperation(
-                          offlineOperations,
-                          String(request.value?.operation),
-                          request.value ?? {}
-                        )
-                      : request.action === "network" && setNetworkConnected
-                        ? await setNetworkConnected(
-                            request.value?.connected === true
-                          )
-                        : !probe.current && request.action === "configure"
-                          ? null
-                          : await probe.current?.command(
-                              request.action,
-                              request.value
-                            ),
-          };
-        } catch (error) {
-          result = {
-            id: request.id,
-            environment,
-            ok: false,
-            error: error instanceof Error ? error.name : "OperationError",
-            diagnostic:
-              request.action === "position"
-                ? {
-                    appState: AppState.currentState,
-                    nativeCachedPosition: await getLocationDiagnostic?.().catch(
-                      () => undefined
-                    ),
-                  }
-                : undefined,
-            message:
-              error instanceof Error
-                ? error.message
-                    .replace(/\b(?:pk|sk)\.[A-Za-z0-9._-]+/g, "[redacted]")
-                    .replace(
-                      /([?&](?:access_token|sku|key)=)[^&\s]+/gi,
-                      "$1[redacted]"
-                    )
-                    .slice(0, 500)
-                : "Operation failed.",
-          };
+  };
+
+  const runAction = ({ action, value }: RunnerCommand): unknown => {
+    const scene = probe.current;
+    switch (action) {
+      case "device-info":
+        return readDevice();
+      case "named-offline":
+        return runOfflineOperation(
+          offlineOperations,
+          String(value?.operation),
+          value ?? {}
+        );
+      case "network":
+        return setNetworkConnected
+          ? setNetworkConnected(value?.connected === true)
+          : scene?.command(action, value);
+      case "configure":
+        if (!scene) {
+          setSceneMounted(true);
+          return null;
         }
-        if (active)
-          await fetch("http://127.0.0.1:8798/result", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(result),
-          });
+        return scene.command(action, value);
+      default:
+        if (action.startsWith("offline-")) {
+          return offlineCommands.current
+            ? offlineCommands.current.command(action, value)
+            : scene?.command(action, value);
+        }
+        if (!scene) {
+          throw new Error("Acceptance map has not mounted.");
+        }
+        return action === "snapshot" && createSnapshot
+          ? createSnapshot(value ?? {})
+          : scene.command(action, value);
+    }
+  };
+
+  const execute = async (request: RunnerCommand): Promise<string> => {
+    const { id, environment, action } = request;
+    setStatus(`TF08 ${action}`);
+    try {
+      const value = await runAction(request);
+      return JSON.stringify({ id, environment, ok: true, value });
+    } catch (error) {
+      const failure = {
+        id,
+        environment,
+        ok: false,
+        ...describeCommandError(error),
+      };
+      if (action !== "position") return JSON.stringify(failure);
+
+      const appState = AppState.currentState;
+      try {
+        const nativeCachedPosition = await getLocationDiagnostic?.();
+        return JSON.stringify({
+          ...failure,
+          diagnostic: { appState, nativeCachedPosition },
+        });
       } catch {
-        if (active) setStatus("TF08 awaiting runner transport");
-      } finally {
-        busy = false;
+        return JSON.stringify({ ...failure, diagnostic: { appState } });
       }
-    };
-    const timer = setInterval(() => {
-      void poll();
-    }, 200);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [
-    backend,
-    getLocationDiagnostic,
-    setNetworkConnected,
-    offlineOperations,
-    createSnapshot,
-    readDevice,
-  ]);
+    }
+  };
+
+  const environment = `${backend.replace("-native", "")}-${Platform.OS}`;
+  useRunnerCommands(environment, 200, execute, () =>
+    setStatus("TF08 awaiting runner transport")
+  );
+
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <Text testID="tf08-status">{status}</Text>
@@ -255,6 +211,23 @@ export const NativeTf08Screen = ({
       </View>
     </SafeAreaView>
   );
+};
+
+/** Redacts credentials before sending an action error to the runner. */
+const describeCommandError = (error: unknown) => {
+  if (error instanceof Error) {
+    const { name, message } = error;
+    if (typeof name === "string" && typeof message === "string") {
+      return {
+        error: name,
+        message: message
+          .replace(/\b(?:pk|sk)\.[A-Za-z0-9._-]+/g, "[redacted]")
+          .replace(/([?&](?:access_token|sku|key)=)[^&\s]+/gi, "$1[redacted]")
+          .slice(0, 500),
+      };
+    }
+  }
+  return { error: "OperationError", message: "Operation failed." };
 };
 
 const runOfflineOperation = async (
