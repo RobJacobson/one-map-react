@@ -1,5 +1,5 @@
-import type { NativeMapRef } from "../../contracts/native-types.js";
-import type { QueryRenderedFeaturesOptions } from "../../contracts/query-types.js";
+import type { NativeMapRef } from "../../contracts/index.js";
+import type { QueryRenderedFeaturesOptions } from "../../contracts/index.js";
 import { featuresFromWrapper } from "./feature-values.js";
 import { copyNativeStringArray, pointFromWrapper } from "./wrapper-values.js";
 
@@ -78,6 +78,7 @@ export const nativeRenderedQuery = (
     return [[pointFromWrapper(first), pointFromWrapper(target[1])], options];
   }
   if ("y" in target) return [pointFromWrapper(target), options];
+  // Remaining objects are query options; TS cannot narrow after point checks.
   return [undefined, target as QueryRenderedFeaturesOptions];
 };
 

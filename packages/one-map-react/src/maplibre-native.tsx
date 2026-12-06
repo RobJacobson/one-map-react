@@ -9,8 +9,8 @@ import {
   MaplibreNativeMap,
   useMaplibreMapStyle,
 } from "./adapters/maplibre-native/index.js";
-import type { NativeAdvancedMapRef } from "./adapters/maplibre-native/map-ref.js";
-import type { NativeMapInputs } from "./contracts/native-types.js";
+import type { NativeAdvancedMapRef } from "./adapters/maplibre-native/index.js";
+import type { NativeMapInputs } from "./contracts/index.js";
 export type {
   NativeBounds,
   NativeBoundsLike,
@@ -20,7 +20,7 @@ export type {
   NativeLngLatLike,
   NativePoint,
   NativePointLike,
-} from "./contracts/native-types.js";
+} from "./contracts/index.js";
 import { createNativeMapBinding } from "./facade/native-map.js";
 export type {
   NativeMarkerProps,
@@ -29,7 +29,7 @@ export type {
 export type {
   SourceProps,
   SourceProps as NativeSourceProps,
-} from "./contracts/source-types.js";
+} from "./contracts/index.js";
 
 export {
   MaplibreNativeLayer as Layer,
@@ -40,7 +40,7 @@ export type { NativeMapProps as MapProps };
 export type {
   NativeAdvancedMapRef,
   NativeAdvancedMapRef as MapRef,
-} from "./adapters/maplibre-native/map-ref.js";
+} from "./adapters/maplibre-native/index.js";
 
 /** Selected SDK location follow options, applied to the existing camera. */
 export type NativeLocationOptions = Pick<
@@ -97,7 +97,7 @@ export {
   LayerAnnotation,
   MarkerView,
   ViewAnnotation,
-} from "./adapters/maplibre-native/ui.js";
+} from "./adapters/maplibre-native/index.js";
 
 export {
   LocationManager as WrapperLocationManager,

@@ -1,12 +1,12 @@
 import type {
   FeatureIdentifier,
   FeatureStateMethods,
-} from "../../contracts/query-types.js";
+} from "../../contracts/index.js";
 import {
   assertFeatureIdentifier,
   copyValidatedFeatureState,
   featureStateFromWrapper,
-} from "../shared/feature-values.js";
+} from "../shared/index.js";
 import {
   type MaplibreSourceRegistry,
   requireMaplibreSource,

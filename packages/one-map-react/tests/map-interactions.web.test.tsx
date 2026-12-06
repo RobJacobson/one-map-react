@@ -2,10 +2,10 @@ import { act, renderHook } from "@testing-library/react";
 import { startTransition, Suspense } from "react";
 import { expect, test, vi } from "vite-plus/test";
 
-import type { MapRef } from "../src/contracts/camera-types.js";
-import type { ClickEvent } from "../src/contracts/event-types.js";
-import type { MapProps } from "../src/contracts/map-types.js";
-import { useMapInteractions } from "../src/facade/use-map-interactions.js";
+import type { MapRef } from "../src/contracts/index.js";
+import type { ClickEvent } from "../src/contracts/index.js";
+import type { MapProps } from "../src/contracts/index.js";
+import { useMapInteractions } from "../src/facade/index.js";
 
 type QueryRenderedFeatures = MapRef["queryRenderedFeatures"];
 

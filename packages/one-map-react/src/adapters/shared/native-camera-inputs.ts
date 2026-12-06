@@ -1,10 +1,10 @@
-import type { ViewState } from "../../contracts/camera-types.js";
+import type { ViewState } from "../../contracts/index.js";
 import type {
   NativeCameraTarget,
   NativeFitBoundsOptions,
   NativeInitialViewState,
   NativeMapInputs,
-} from "../../contracts/native-types.js";
+} from "../../contracts/index.js";
 import { nativeBoundsInput } from "./native-values.js";
 import { finiteNumber, normalizePadding } from "./wrapper-values.js";
 

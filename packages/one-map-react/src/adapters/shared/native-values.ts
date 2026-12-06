@@ -1,11 +1,11 @@
-import type { Bounds, LngLat, Point } from "../../contracts/camera-types.js";
+import type { Bounds, LngLat, Point } from "../../contracts/index.js";
 import type {
   NativeBounds,
   NativeBoundsLike,
   NativeClickEvent,
   NativeLngLat,
   NativePoint,
-} from "../../contracts/native-types.js";
+} from "../../contracts/index.js";
 import { featuresFromWrapper } from "./feature-values.js";
 import {
   boundsFromGeographic,
@@ -31,6 +31,12 @@ export const nativeLngLat = (coordinate: LngLat): NativeLngLat =>
 export const nativePoint = (point: Point): NativePoint =>
   nativePair(point, "x", "y");
 
+/**
+ * Builds a NativeBounds value with geographic accessors on a corner tuple.
+ *
+ * @param bounds - Southwest and northeast corners.
+ * @returns Bounds with desktop-style getter methods.
+ */
 export const nativeBounds = (bounds: Bounds): NativeBounds => {
   const [[west, south], [east, north]] = bounds;
   return Object.defineProperties(
@@ -57,6 +63,7 @@ export const nativeBounds = (bounds: Bounds): NativeBounds => {
         ],
       },
     }
+    // defineProperties cannot prove the NativeBounds method surface on a tuple.
   ) as unknown as NativeBounds;
 };
 
@@ -74,6 +81,14 @@ export const nativeBoundsInput = (
     ? [lngLatFromWrapper(bounds[0]), lngLatFromWrapper(bounds[1])]
     : boundsFromGeographic(bounds);
 
+/**
+ * Builds a native click payload from validated coordinates and features.
+ *
+ * @param lngLat - Geographic click coordinate.
+ * @param point - Screen point in native layout units.
+ * @param features - Optional queried features under the press.
+ * @returns Normalized native click event.
+ */
 export const nativeClick = (
   lngLat: LngLat,
   point: Point,

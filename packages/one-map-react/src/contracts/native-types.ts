@@ -18,6 +18,7 @@ export type NativeLngLat = LngLat & {
   readonly lat: number;
 };
 
+/** Coordinate accepted by native camera and projection helpers. */
 export type NativeLngLatLike =
   | LngLat
   | { readonly lng: number; readonly lat: number }
@@ -26,6 +27,7 @@ export type NativeLngLatLike =
 /** View point with the desktop field names and legacy tuple access. */
 export type NativePoint = Point & { readonly x: number; readonly y: number };
 
+/** Screen point accepted by native projection helpers. */
 export type NativePointLike =
   | Point
   | { readonly x: number; readonly y: number };
@@ -44,30 +46,36 @@ export type NativeBounds = Bounds & {
   toArray(): [[number, number], [number, number]];
 };
 
+/** Bounds accepted by native fit and max-bounds inputs. */
 export type NativeBoundsLike =
   | readonly [NativeLngLatLike, NativeLngLatLike]
   | readonly [number, number, number, number]
   | Pick<NativeBounds, "getWest" | "getSouth" | "getEast" | "getNorth">;
 
+/** Click payload for native map and marker hosts. */
 export interface NativeClickEvent {
   readonly lngLat: NativeLngLat;
   readonly point: NativePoint;
   readonly features?: readonly GeoJsonFeature[];
 }
 
+/** Marker selection payload for native annotation hosts. */
 export interface NativeMarkerEvent {
   readonly lngLat: NativeLngLat;
   readonly point?: NativePoint;
 }
 
+/** Camera fields shared by initial and controlled native map props. */
 export interface NativeCameraTarget extends Partial<ViewState> {
   readonly padding?: Padding;
 }
 
+/** Fit-bounds options that accept numeric padding on native backends. */
 export type NativeFitBoundsOptions = Omit<FitBoundsOptions, "padding"> & {
   readonly padding?: Padding | number;
 };
 
+/** Initial camera for a native map, including optional fit-bounds. */
 export interface NativeInitialViewState extends NativeCameraTarget {
   readonly bounds?: NativeBoundsLike;
   readonly fitBoundsOptions?: Pick<
@@ -79,6 +87,7 @@ export interface NativeInitialViewState extends NativeCameraTarget {
   };
 }
 
+/** Props accepted by both native Map entry bindings. */
 export interface NativeMapInputs
   extends
     Omit<
@@ -96,6 +105,7 @@ export interface NativeMapInputs
   readonly onStyleData?: () => void;
 }
 
+/** Camera command options with native padding and center forms. */
 export type NativeCameraCommand = Omit<
   CameraCommandOptions,
   "center" | "padding"

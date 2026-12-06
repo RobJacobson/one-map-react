@@ -25,14 +25,11 @@ import {
   replacementStyle,
   routes,
 } from "../../example-map/src/scenarios/map-fixture.js";
-import { NativeMapHost } from "../src/adapters/shared/native-map-host.js";
-import { NativeMapPresentationContext } from "../src/adapters/shared/native-map-presentation.js";
-import type {
-  ViewState,
-  ZoomToOptions,
-} from "../src/contracts/camera-types.js";
-import type { LayerProps, LayerType } from "../src/contracts/layer-types.js";
-import type { FeatureState } from "../src/contracts/query-types.js";
+import { NativeMapHost } from "../src/adapters/shared-native/index.js";
+import { NativeMapPresentationContext } from "../src/adapters/shared/index.js";
+import type { ViewState, ZoomToOptions } from "../src/contracts/index.js";
+import type { LayerProps, LayerType } from "../src/contracts/index.js";
+import type { FeatureState } from "../src/contracts/index.js";
 import { testNativeCamera } from "./native-camera-cases.js";
 import { testNativeEntryBinding } from "./native-entry-binding.js";
 import { routeQueryFeature, testNativeQueries } from "./native-query-cases.js";
@@ -107,6 +104,13 @@ jest.mock("@maplibre/maplibre-react-native", () => {
   const React = require("react");
   let mapSerial = 0;
 
+  const withSourceProp =
+    (id: string) =>
+    (child: React.ReactNode): React.ReactNode =>
+      React.isValidElement(child)
+        ? React.cloneElement(child as React.ReactElement, { source: id })
+        : child;
+
   const sourceComponent = (name: string) =>
     jest.fn(
       ({
@@ -121,11 +125,7 @@ jest.mock("@maplibre/maplibre-react-native", () => {
         React.createElement(
           name,
           { id, ...props },
-          React.Children.map(children, (child: React.ReactNode) =>
-            React.isValidElement(child)
-              ? React.cloneElement(child as React.ReactElement, { source: id })
-              : child
-          )
+          React.Children.map(children, withSourceProp(id))
         )
     );
 
@@ -138,11 +138,7 @@ jest.mock("@maplibre/maplibre-react-native", () => {
     React.createElement(
       name,
       { id, ...props },
-      React.Children.map(children, (child: React.ReactNode) =>
-        React.isValidElement(child)
-          ? React.cloneElement(child as React.ReactElement, { source: id })
-          : child
-      )
+      React.Children.map(children, withSourceProp(id))
     );
 
   // GeoJSON and vector sources carry cluster, state, and source-query

@@ -1,12 +1,12 @@
 import type { MapView } from "@rnmapbox/maps";
 import type { Feature, Point as GeoJsonPoint } from "geojson";
 
-import type { FilterExpression } from "../../contracts/layer-types.js";
+import type { FilterExpression } from "../../contracts/index.js";
 import type {
   QueryRenderedFeaturesOptions,
   QuerySourceFeaturesOptions,
   ScreenBounds,
-} from "../../contracts/query-types.js";
+} from "../../contracts/index.js";
 
 type RnmapboxQueryFilter = NonNullable<
   Parameters<MapView["queryRenderedFeaturesAtPoint"]>[1]

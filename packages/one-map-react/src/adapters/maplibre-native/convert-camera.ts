@@ -11,20 +11,20 @@ import type {
   NativeCameraTarget,
   NativeFitBoundsOptions,
   NativeInitialViewState,
-} from "../../contracts/native-types.js";
+} from "../../contracts/index.js";
 import {
   nativeCameraCenter,
   nativeInitialCamera,
   nativeInitialFit,
   rejectNativeFitBoundsMaxZoom,
-} from "../shared/native-camera-inputs.js";
-import { nativeBoundsInput } from "../shared/native-values.js";
+} from "../shared/index.js";
+import { nativeBoundsInput } from "../shared/index.js";
 import {
   lngLatFromWrapper,
   normalizePadding,
   rejectNativeEasing,
   toFlatBounds,
-} from "../shared/wrapper-values.js";
+} from "../shared/index.js";
 
 /**
  * Converts initial or controlled camera fields into MapLibre Native props.

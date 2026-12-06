@@ -6,9 +6,9 @@ import { useCameraSmoke } from "../../example-map/src/scenarios/camera-smoke.js"
 import {
   Tf09Scene,
   type Tf09Probe,
-} from "../../example-map/src/scenarios/tf09-scene.js";
-import type { MapRef } from "../src/contracts/camera-types.js";
-import type { NativeMapInputs } from "../src/contracts/native-types.js";
+} from "../../example-map/src/scenarios/Tf09Scene.js";
+import type { MapRef } from "../src/contracts/index.js";
+import type { NativeMapInputs } from "../src/contracts/index.js";
 import { createNativeSceneFixture } from "./native-scene-fixture.js";
 
 const recordProps = vi.fn<(props: NativeMapInputs) => void>();

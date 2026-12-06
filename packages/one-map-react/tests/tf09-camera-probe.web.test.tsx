@@ -5,8 +5,8 @@ import { expect, test, vi } from "vite-plus/test";
 import {
   Tf09Scene,
   type Tf09Probe,
-} from "../../../packages/example-map/src/scenarios/tf09-scene.js";
-import type { NativeMapInputs } from "../src/contracts/native-types.js";
+} from "../../../packages/example-map/src/scenarios/Tf09Scene.js";
+import type { NativeMapInputs } from "../src/contracts/index.js";
 import type { MapRef } from "../src/index.js";
 import { createNativeSceneFixture } from "./native-scene-fixture.js";
 

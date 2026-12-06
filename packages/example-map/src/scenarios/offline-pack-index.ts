@@ -18,56 +18,56 @@ export interface OfflinePackRecord extends PersistedOfflinePack {
   readonly issues: readonly string[];
 }
 
-/**
- * Reads legacy and application metadata without writing to the native database.
- *
- * @param packs - Enumerated native names/IDs and their untouched metadata.
- * @returns Every persisted record, including malformed and duplicate identities.
- */
-export const readOfflinePackIndex = (
-  packs: readonly PersistedOfflinePack[]
-): readonly OfflinePackRecord[] => {
-  const records = packs.map((pack): OfflinePackRecord => {
-    const alias = `backend:${pack.nativeId}`;
-    let id = alias;
-    let user: unknown = pack.metadata;
-    const issues: string[] = [];
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
 
-    try {
-      if (!pack.nativeId.trim())
-        throw new Error("Missing native pack identity.");
-      const metadata: unknown =
-        typeof pack.metadata === "string"
-          ? JSON.parse(pack.metadata)
-          : pack.metadata;
-      if (!isObject(metadata)) throw new Error("Invalid offline metadata.");
-      user = metadata;
+const isIdentity = (value: unknown): value is string =>
+  typeof value === "string" &&
+  value.trim().length > 0 &&
+  !value.startsWith("backend:");
 
-      if (Object.hasOwn(metadata, "oneMapReactOffline")) {
-        const envelope = metadata.oneMapReactOffline;
-        if (
-          !isObject(envelope) ||
-          envelope.version !== 1 ||
-          !isIdentity(envelope.id) ||
-          !isObject(metadata.user)
-        ) {
-          throw new Error("Invalid legacy offline metadata.");
-        }
-        id = envelope.id;
-        user = metadata.user;
-      } else if (Object.hasOwn(metadata, "regionId")) {
-        if (!isIdentity(metadata.regionId))
-          throw new Error("Invalid application offline identity.");
-        id = metadata.regionId;
+const toOfflinePackRecord = (pack: PersistedOfflinePack): OfflinePackRecord => {
+  const alias = `backend:${pack.nativeId}`;
+  let id = alias;
+  let user: unknown = pack.metadata;
+  const issues: string[] = [];
+
+  try {
+    if (!pack.nativeId.trim()) throw new Error("Missing native pack identity.");
+    const metadata: unknown =
+      typeof pack.metadata === "string"
+        ? JSON.parse(pack.metadata)
+        : pack.metadata;
+    if (!isObject(metadata)) throw new Error("Invalid offline metadata.");
+    user = metadata;
+
+    if (Object.hasOwn(metadata, "oneMapReactOffline")) {
+      const envelope = metadata.oneMapReactOffline;
+      if (
+        !isObject(envelope) ||
+        envelope.version !== 1 ||
+        !isIdentity(envelope.id) ||
+        !isObject(metadata.user)
+      ) {
+        throw new Error("Invalid legacy offline metadata.");
       }
-    } catch (error) {
-      issues.push(error instanceof Error ? error.message : String(error));
+      id = envelope.id;
+      user = metadata.user;
+    } else if (Object.hasOwn(metadata, "regionId")) {
+      if (!isIdentity(metadata.regionId))
+        throw new Error("Invalid application offline identity.");
+      id = metadata.regionId;
     }
+  } catch (error) {
+    issues.push(error instanceof Error ? error.message : String(error));
+  }
 
-    return { ...pack, id, alias, user, issues };
-  });
+  return { ...pack, id, alias, user, issues };
+};
 
-  return records.map((record) => ({
+const withAmbiguityIssues =
+  (records: readonly OfflinePackRecord[]) =>
+  (record: OfflinePackRecord): OfflinePackRecord => ({
     ...record,
     issues: [
       ...record.issues,
@@ -82,7 +82,19 @@ export const readOfflinePackIndex = (
         ? ["Ambiguous offline pack identity."]
         : []),
     ],
-  }));
+  });
+
+/**
+ * Reads legacy and application metadata without writing to the native database.
+ *
+ * @param packs - Enumerated native names/IDs and their untouched metadata.
+ * @returns Every persisted record, including malformed and duplicate identities.
+ */
+export const readOfflinePackIndex = (
+  packs: readonly PersistedOfflinePack[]
+): readonly OfflinePackRecord[] => {
+  const records = packs.map(toOfflinePackRecord);
+  return records.map(withAmbiguityIssues(records));
 };
 
 /**
@@ -97,18 +109,11 @@ export const findOfflinePack = (
   records: readonly OfflinePackRecord[],
   id: string
 ): OfflinePackRecord | undefined => {
-  const matches = records.filter(
-    (record) => record.id === id || record.alias === id
-  );
-  if (matches.length > 1 || matches.some((record) => record.issues.length))
+  const matchesOfflinePackId = (record: OfflinePackRecord) =>
+    record.id === id || record.alias === id;
+  const matches = records.filter(matchesOfflinePackId);
+  const hasPackIssues = (record: OfflinePackRecord) => record.issues.length > 0;
+  if (matches.length > 1 || matches.some(hasPackIssues))
     throw new Error("Offline pack lookup requires resolving metadata issues.");
   return matches[0];
 };
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === "object" && !Array.isArray(value);
-
-const isIdentity = (value: unknown): value is string =>
-  typeof value === "string" &&
-  value.trim().length > 0 &&
-  !value.startsWith("backend:");

@@ -2,11 +2,8 @@ import type {
   FeatureIdentifier,
   FeatureState,
   FeatureStateValue,
-} from "../../contracts/query-types.js";
-import type {
-  GeoJsonFeature,
-  GeoJsonGeometry,
-} from "../../contracts/source-types.js";
+} from "../../contracts/index.js";
+import type { GeoJsonFeature, GeoJsonGeometry } from "../../contracts/index.js";
 import { isRecord } from "./wrapper-values.js";
 
 type MutableFeatureStateValue =

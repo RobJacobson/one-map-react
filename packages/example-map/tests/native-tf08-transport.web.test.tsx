@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 
 import { createNativeSceneComponents } from "../src/scenarios/native-scene-components.js";
-import { NativeTf08Screen } from "../src/scenarios/native-tf08-screen.js";
+import { NativeTf08Screen } from "../src/scenarios/NativeTf08Screen.js";
 
-vi.mock("../src/scenarios/tf08-acceptance-scene.js", () => ({
+vi.mock("../src/scenarios/Tf08AcceptanceScene.js", () => ({
   Tf08AcceptanceScene: () => null,
 }));
 vi.mock("react-native", async () => {

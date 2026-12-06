@@ -9,7 +9,7 @@ import {
   nativeLngLat,
   nativePoint,
 } from "../src/adapters/shared/index.js";
-import { nativeClick } from "../src/adapters/shared/native-values.js";
+import { nativeClick } from "../src/adapters/shared/index.js";
 
 describe("move event conversion", () => {
   test.each([

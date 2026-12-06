@@ -5,10 +5,10 @@
     "paths": {
       "one-map-react": ["./packages/one-map-react/src/index.ts"],
       "one-map-react/mapbox-native": [
-        "./packages/one-map-react/src/mapbox-native.tsx"
+        "./packages/one-map-react/src/MapboxNative.tsx"
       ],
       "one-map-react/maplibre-native": [
-        "./packages/one-map-react/src/maplibre-native.tsx"
+        "./packages/one-map-react/src/MaplibreNative.tsx"
       ],
       "one-map-react/native-extensions": [
         "./packages/one-map-react/src/native-extensions.ts"
@@ -17,13 +17,13 @@
     "lib": ["ES2022", "DOM"]
   },
   "include": [
-    "packages/example-map/src/scenarios/route-map.tsx",
+    "packages/example-map/src/scenarios/RouteMap.tsx",
     "packages/example-map/src/scenarios/lifecycle-smoke.ts",
     "packages/example-map/src/scenarios/camera-smoke.ts",
-    "packages/example-map/src/scenarios/native-camera-screen.tsx",
+    "packages/example-map/src/scenarios/NativeCameraScreen.tsx",
     "packages/example-map/tests/selection/**/setup.native.ts",
-    "packages/example-map/src/scenarios/mapbox-native.tsx",
-    "packages/example-map/src/scenarios/maplibre-native.tsx",
+    "packages/example-map/src/scenarios/MapboxNative.tsx",
+    "packages/example-map/src/scenarios/MaplibreNative.tsx",
     "packages/example-map/src/scenarios/native-*.tsx"
   ]
 }

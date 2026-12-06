@@ -19,8 +19,8 @@ import {
   replacementStyle,
   routes,
 } from "../../example-map/src/scenarios/map-fixture.js";
-import type { ViewState } from "../src/contracts/camera-types.js";
-import type { LayerProps, LayerType } from "../src/contracts/layer-types.js";
+import type { ViewState } from "../src/contracts/index.js";
+import type { LayerProps, LayerType } from "../src/contracts/index.js";
 import { testNativeCamera } from "./native-camera-cases.js";
 import { testNativeEntryBinding } from "./native-entry-binding.js";
 import { routeQueryFeature, testNativeQueries } from "./native-query-cases.js";
@@ -108,6 +108,15 @@ jest.mock("@rnmapbox/maps", () => {
   const React = require("react");
   let mapSerial = 0;
 
+  const withSourceId =
+    (id: string) =>
+    (child: React.ReactNode): React.ReactNode =>
+      React.isValidElement(child)
+        ? React.cloneElement(child as React.ReactElement, {
+            sourceID: id,
+          })
+        : child;
+
   const sourceComponent = (name: string) =>
     jest.fn(
       ({
@@ -122,13 +131,7 @@ jest.mock("@rnmapbox/maps", () => {
         React.createElement(
           name,
           { id, ...props },
-          React.Children.map(children, (child: React.ReactNode) =>
-            React.isValidElement(child)
-              ? React.cloneElement(child as React.ReactElement, {
-                  sourceID: id,
-                })
-              : child
-          )
+          React.Children.map(children, withSourceId(id))
         )
     );
 
@@ -164,13 +167,7 @@ jest.mock("@rnmapbox/maps", () => {
       return React.createElement(
         "ShapeSource",
         { id, ...props },
-        React.Children.map(children, (child: React.ReactNode) =>
-          React.isValidElement(child)
-            ? React.cloneElement(child as React.ReactElement, {
-                sourceID: id,
-              })
-            : child
-        )
+        React.Children.map(children, withSourceId(id))
       );
     }
   );
@@ -295,6 +292,25 @@ import {
 import * as nativeEntry from "../src/mapbox-native.js";
 
 const MapViewMock = MapView as unknown as jest.Mock;
+type ScaleBarCommit = {
+  scaleBarPosition: object;
+  scaleBarEnabled: boolean;
+};
+const toScaleBarCommit = ([props]: unknown[]): ScaleBarCommit =>
+  props as ScaleBarCommit;
+const toScaleBarEnabledCommit = ([props]: unknown[]): {
+  scaleBarEnabled: boolean;
+} => props as { scaleBarEnabled: boolean };
+const hasScaleBarPosition =
+  (position: object) =>
+  (props: ScaleBarCommit): boolean =>
+    JSON.stringify(props.scaleBarPosition) === JSON.stringify(position);
+const isScaleBarDisabled = (props: ScaleBarCommit): boolean =>
+  props.scaleBarEnabled === false;
+const hasScaleBarEnabled =
+  (enabled: boolean) =>
+  (props: ScaleBarCommit): boolean =>
+    props.scaleBarEnabled === enabled;
 const LineLayerMock = LineLayer as unknown as jest.Mock;
 const ShapeSourceMock = ShapeSource as unknown as jest.Mock;
 const VectorSourceMock = VectorSource as unknown as jest.Mock;
@@ -893,29 +909,19 @@ describe("mapbox-native adapter", () => {
             lastMapProps<{ scaleBarEnabled: boolean }>().scaleBarEnabled
           ).toBe(enabled)
         );
-        const commits = MapViewMock.mock.calls.slice(before).map(
-          ([props]) =>
-            props as {
-              scaleBarPosition: object;
-              scaleBarEnabled: boolean;
-            }
-        );
+        const commits = MapViewMock.mock.calls
+          .slice(before)
+          .map(toScaleBarCommit);
         expect(commits.length).toBeGreaterThan(0);
-        expect(
-          commits.every(
-            (props) =>
-              JSON.stringify(props.scaleBarPosition) ===
-              JSON.stringify({ top: 56, left: 8 })
-          )
-        ).toBe(true);
+        expect(commits.every(hasScaleBarPosition({ top: 56, left: 8 }))).toBe(
+          true
+        );
         if (os === "ios" && enabled) {
           expect(commits[0]?.scaleBarEnabled).toBe(false);
           expect(commits.at(-1)?.scaleBarEnabled).toBe(true);
         } else {
           if (os === "android") expect(commits).toHaveLength(1);
-          expect(
-            commits.every((props) => props.scaleBarEnabled === enabled)
-          ).toBe(true);
+          expect(commits.every(hasScaleBarEnabled(enabled))).toBe(true);
         }
         await view.unmount();
       } finally {
@@ -1065,7 +1071,7 @@ describe("mapbox-native adapter", () => {
       await view.rerender(scene(56, true));
       const commits = MapViewMock.mock.calls
         .slice(beforeEnable)
-        .map(([props]) => props as { scaleBarEnabled: boolean });
+        .map(toScaleBarEnabledCommit);
       expect(commits).toHaveLength(1);
       expect(commits[0]?.scaleBarEnabled).toBe(true);
       await view.unmount();
@@ -1099,21 +1105,12 @@ describe("mapbox-native adapter", () => {
       );
       const commits = MapViewMock.mock.calls
         .slice(before)
-        .map(
-          ([props]) =>
-            props as { scaleBarPosition: object; scaleBarEnabled: boolean }
-        );
-      expect(commits.some((props) => props.scaleBarEnabled === false)).toBe(
+        .map(toScaleBarCommit);
+      expect(commits.some(isScaleBarDisabled)).toBe(true);
+      expect(commits.at(-1)?.scaleBarEnabled).toBe(true);
+      expect(commits.every(hasScaleBarPosition({ top: 96, left: 8 }))).toBe(
         true
       );
-      expect(commits.at(-1)?.scaleBarEnabled).toBe(true);
-      expect(
-        commits.every(
-          (props) =>
-            JSON.stringify(props.scaleBarPosition) ===
-            JSON.stringify({ top: 96, left: 8 })
-        )
-      ).toBe(true);
       await view.unmount();
     } finally {
       platform.restore();

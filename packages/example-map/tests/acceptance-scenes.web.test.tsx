@@ -9,16 +9,16 @@ import {
 } from "react-map-gl/maplibre";
 import { expect, test, vi } from "vite-plus/test";
 
-import { GlobalStateApp } from "../src/scenarios/global-state-app.js";
-import type { NativeLocationButtonProps } from "../src/scenarios/native-location-button.js";
+import { GlobalStateApp } from "../src/scenarios/GlobalStateApp.js";
 import { createNativeSceneComponents } from "../src/scenarios/native-scene-components.js";
+import type { NativeLocationButtonProps } from "../src/scenarios/NativeLocationButton.js";
 import type { WebSceneComponents } from "../src/scenarios/scene-components.js";
-import { Tf07Scene } from "../src/scenarios/tf07-scene.js";
+import { Tf07Scene } from "../src/scenarios/Tf07Scene.js";
 import {
   Tf08AcceptanceScene,
   type Tf08AcceptanceProbe,
-} from "../src/scenarios/tf08-acceptance-scene.js";
-import { Tf09Scene, type Tf09Probe } from "../src/scenarios/tf09-scene.js";
+} from "../src/scenarios/Tf08AcceptanceScene.js";
+import { Tf09Scene, type Tf09Probe } from "../src/scenarios/Tf09Scene.js";
 
 const fixture = vi.hoisted(() => ({
   markers: [] as Array<Record<string, unknown>>,
@@ -37,6 +37,13 @@ const fixture = vi.hoisted(() => ({
     }) => void;
   },
 }));
+
+const markerId = (marker: Record<string, unknown>): unknown => marker.id;
+
+const isPopupCloseEvent = ([event]: unknown[]): boolean =>
+  event === "popup-close";
+
+const signalAborted = (signal: AbortSignal): boolean => signal.aborted;
 
 vi.mock("one-map-react/native-extensions", () => ({
   Images: () => null,
@@ -302,7 +309,7 @@ test.each([false, true])(
     const markers = fixture.markers.slice(-2);
     expect(markers).toHaveLength(2);
     if (native) {
-      expect(markers.map((marker) => marker.id)).toEqual(
+      expect(markers.map(markerId)).toEqual(
         expect.arrayContaining(["tf07-live", "tf07-annotation"])
       );
       expect(fixture.props.options).toBe(nativeOrnaments);
@@ -356,14 +363,10 @@ test("TF07 application popup close removes its content and teardown stays silent
   expect(mounted.queryByText("Popup child")).toBeNull();
   expect(report).toHaveBeenCalledWith("popup-close");
   mounted.unmount();
-  const closeCount = report.mock.calls.filter(
-    ([event]) => event === "popup-close"
-  ).length;
+  const closeCount = report.mock.calls.filter(isPopupCloseEvent).length;
   const second = render(scene());
   second.unmount();
-  expect(
-    report.mock.calls.filter(([event]) => event === "popup-close")
-  ).toHaveLength(closeCount);
+  expect(report.mock.calls.filter(isPopupCloseEvent)).toHaveLength(closeCount);
 });
 
 test.each(["mapbox-native", "maplibre-native", "mapbox-web", "maplibre-web"])(
@@ -484,17 +487,13 @@ test("TF08 screen owns overlapping position and permission requests until each c
   const permission = command("permission");
   completions[0]();
   await expect(first).resolves.toMatchObject({ lngLat: [1, 2] });
-  expect(signals.map((signal) => signal.aborted)).toEqual([
-    false,
-    false,
-    false,
-  ]);
+  expect(signals.map(signalAborted)).toEqual([false, false, false]);
   const secondRejected = expect(second).rejects.toThrow("cancelled");
   const permissionRejected = expect(permission).rejects.toThrow("cancelled");
   mounted.unmount();
   await secondRejected;
   await permissionRejected;
-  expect(signals.map((signal) => signal.aborted)).toEqual([false, true, true]);
+  expect(signals.map(signalAborted)).toEqual([false, true, true]);
 });
 
 test.each(["position", "permission"])(

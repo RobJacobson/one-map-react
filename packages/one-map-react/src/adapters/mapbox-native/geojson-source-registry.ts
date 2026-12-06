@@ -2,9 +2,11 @@ import type { ShapeSource } from "@rnmapbox/maps";
 import type { ComponentRef } from "react";
 import { createContext } from "react";
 
-import { NativeSourceRegistry } from "../shared/native-source-registry.js";
+import { NativeSourceRegistry } from "../shared/index.js";
 
 type ShapeRef = ComponentRef<typeof ShapeSource>;
+
+/** Registry of ShapeSource refs for one RNMapbox map. */
 export type GeoJsonSourceRegistry = NativeSourceRegistry<ShapeRef, ShapeRef>;
 
 /** Creates the source registry for one RNMapbox map. */

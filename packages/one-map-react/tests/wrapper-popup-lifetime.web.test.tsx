@@ -18,7 +18,7 @@ import { expect, test, vi } from "vite-plus/test";
 import {
   Tf07Scene,
   type Tf07Probe,
-} from "../../example-map/src/scenarios/tf07-scene.js";
+} from "../../example-map/src/scenarios/Tf07Scene.js";
 
 type Sdk = Pick<(typeof import("mapbox-gl"))["default"], "Popup" | "Evented">;
 type PopupProps = {
@@ -107,13 +107,13 @@ const popupComponents = {
   Layer: () => null,
 };
 
-const loadPopup = async (engine: "mapbox" | "maplibre") => {
+const loadPopup = async (backend: "mapbox" | "maplibre") => {
   const require = createRequire(import.meta.url);
   const wrapperRequire = createRequire(
-    require.resolve(`react-map-gl/${engine}`)
+    require.resolve(`react-map-gl/${backend}`)
   );
   const source = resolve(
-    dirname(wrapperRequire.resolve(`@vis.gl/react-${engine}`)),
+    dirname(wrapperRequire.resolve(`@vis.gl/react-${backend}`)),
     "../src/components"
   );
   const { Popup } = (await import(/* @vite-ignore */ `${source}/popup.ts`)) as {
@@ -124,7 +124,7 @@ const loadPopup = async (engine: "mapbox" | "maplibre") => {
   )) as { MapContext: NonNullable<typeof runtime.context> };
   runtime.context = MapContext;
   runtime.sdk =
-    engine === "mapbox"
+    backend === "mapbox"
       ? require("mapbox-gl")
       : await import(
           /* @vite-ignore */ resolve(
@@ -143,10 +143,15 @@ const closePopup = () => {
   fireEvent.click(button);
 };
 
+const isReportEvent =
+  (event: string) =>
+  ([name]: unknown[]): boolean =>
+    name === event;
+
 test.each(["mapbox", "maplibre"] as const)(
   "%s raw popup distinguishes its own cleanup from parent map removal",
-  async (engine) => {
-    const Popup = await loadPopup(engine);
+  async (backend) => {
+    const Popup = await loadPopup(backend);
     for (const mode of ["popup", "map", "recycle"] as const) {
       runtime.removeMap = mode !== "recycle";
       const closed = vi.fn();
@@ -217,8 +222,8 @@ test.each([
   ["maplibre", true],
 ] as const)(
   "%s application popup owns callbacks across remount, StrictMode=%s",
-  async (engine, strict) => {
-    const Popup = await loadPopup(engine);
+  async (backend, strict) => {
+    const Popup = await loadPopup(backend);
     runtime.removeMap = true;
     const report = vi.fn();
     const callbacks: Array<{ open: () => void; close: () => void }> = [];
@@ -262,7 +267,7 @@ test.each([
       return strict ? <StrictMode>{scene}</StrictMode> : scene;
     };
     const count = (event: string) =>
-      report.mock.calls.filter(([name]) => name === event).length;
+      report.mock.calls.filter(isReportEvent(event)).length;
     const view = render(tree("first"));
     await act(async () => {});
     fireEvent.click(view.getByText("first: 0"));

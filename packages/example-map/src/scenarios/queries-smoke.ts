@@ -19,6 +19,14 @@ type Hit = {
 };
 type RouteFilter = ["==", ["get", string], string];
 
+const clusterFeatureIdString = (feature: { readonly id?: unknown }): string =>
+  String(feature.id);
+
+const isUnknownClusterLeaf =
+  (knownIds: ReadonlySet<string>) =>
+  (leaf: { readonly id?: unknown }): boolean =>
+    !knownIds.has(String(leaf.id));
+
 type QueriesPhase =
   | "await-load"
   | "queries"
@@ -571,13 +579,13 @@ const assertQueries = async (
   assertActive(signal);
 
   const knownIds = new Set(
-    clusteredPoints.features.map((feature) => String(feature.id))
+    clusteredPoints.features.map(clusterFeatureIdString)
   );
   if (
     leaves.length === 0 ||
     leaves.length > 6 ||
-    new Set(leaves.map((leaf) => String(leaf.id))).size !== leaves.length ||
-    leaves.some((leaf) => !knownIds.has(String(leaf.id)))
+    new Set(leaves.map(clusterFeatureIdString)).size !== leaves.length ||
+    leaves.some(isUnknownClusterLeaf(knownIds))
   ) {
     throw new Error(`leaves count out of range: ${leaves.length}`);
   }
@@ -690,11 +698,11 @@ const findClusterId = async (
   return clusterId;
 };
 
+const summarizeFeature = (feature: unknown): string =>
+  JSON.stringify(feature).slice(0, 60);
+
 const describe = (features: readonly unknown[]): string =>
-  features
-    .map((feature) => JSON.stringify(feature).slice(0, 60))
-    .join(",")
-    .slice(0, 240);
+  features.map(summarizeFeature).join(",").slice(0, 240);
 
 const initialFields = (): SmokeFields => ({
   loaded: "pending",

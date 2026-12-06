@@ -113,14 +113,15 @@ for (const directory of ["src", "dist"]) {
         (name) => {
           if (name === "react-native")
             return { StyleSheet: { create: (styles) => styles } };
-          if (name === "./native-camera-screen.js")
-            return { NativeCameraScreen };
+          if (name === "./NativeCameraScreen.js") return { NativeCameraScreen };
           if (name.startsWith("./")) return {};
           throw new Error(`Unexpected native acceptance dependency: ${name}`);
         }
       );
       const selectedEntry = `one-map-react/${backend}`;
-      const scene = evaluate(directory, `scenarios/${backend}.tsx`, (name) => {
+      const sceneFile =
+        backend === "mapbox-native" ? "MapboxNative.tsx" : "MaplibreNative.tsx";
+      const scene = evaluate(directory, `scenarios/${sceneFile}`, (name) => {
         if (name === selectedEntry) return bindings;
         if (name === "react-native") return { NativeModules: {} };
         if (name === "./native-scene-components.js") return factory;
@@ -128,7 +129,7 @@ for (const directory of ["src", "dist"]) {
         if (name.startsWith("./")) return {};
         throw new Error(`Unexpected scenario dependency: ${name}`);
       });
-      const view = render(createElement(scene.default, { scenario: "tf04" }));
+      const view = render(createElement(scene.App, { scenario: "tf04" }));
       expect(view.getByText(backend)).toBeDefined();
       view.unmount();
     }
@@ -147,7 +148,7 @@ for (const directory of ["src", "dist"]) {
         backend: "maplibre-native",
       },
     };
-    const module = evaluate(directory, "engines.native.ts", (name) => {
+    const module = evaluate(directory, "backends.native.ts", (name) => {
       imports.push(name);
       if (name === "one-map-react/mapbox-native") return mapbox;
       if (name === "one-map-react/maplibre-native") return maplibre;
@@ -169,7 +170,7 @@ for (const directory of ["src", "dist"]) {
   });
   test.each(["mapbox", "maplibre"])(
     `${directory}: native acceptance evaluates only selected %s scene and retires camera observation before switching`,
-    async (engine) => {
+    async (backend) => {
       const imports = [];
       const steps = [];
       const sdkCameras = {
@@ -197,11 +198,13 @@ for (const directory of ["src", "dist"]) {
                 };
               },
             };
-          if (name.startsWith("./scenarios/") && name.endsWith("-native.js")) {
-            const selected = name.includes("mapbox") ? "mapbox" : "maplibre";
+          if (
+            name === "./scenarios/MapboxNative.js" ||
+            name === "./scenarios/MaplibreNative.js"
+          ) {
+            const selected = /Mapbox/i.test(name) ? "mapbox" : "maplibre";
             return {
-              __esModule: true,
-              default: () => {
+              App: () => {
                 steps.push(`scene:${selected}`);
                 return createElement("div", null, selected);
               },
@@ -227,43 +230,43 @@ for (const directory of ["src", "dist"]) {
       await act(async () => {
         mounted = render(
           createElement(module.NativeAcceptance, {
-            engine,
+            backend,
             scenario: "tf08-storage",
           })
         );
       });
       expect(imports).not.toContain(
-        engine === "mapbox"
-          ? "./scenarios/maplibre-native.js"
-          : "./scenarios/mapbox-native.js"
+        backend === "mapbox"
+          ? "./scenarios/MaplibreNative.js"
+          : "./scenarios/MapboxNative.js"
       );
       expect(imports).not.toContain("@rnmapbox/maps");
       expect(imports).not.toContain("@maplibre/maplibre-react-native");
       await act(async () => {
         mounted.rerender(
           createElement(module.NativeAcceptance, {
-            engine,
+            backend,
             scenario: "tf09",
           })
         );
       });
       expect(imports).toContain(
-        engine === "mapbox"
+        backend === "mapbox"
           ? "@rnmapbox/maps"
           : "@maplibre/maplibre-react-native"
       );
-      const observeIndex = steps.indexOf(`observe:${engine}`);
-      expect(steps.slice(observeIndex + 1)).toContain(`scene:${engine}`);
-      const other = engine === "mapbox" ? "maplibre" : "mapbox";
+      const observeIndex = steps.indexOf(`observe:${backend}`);
+      expect(steps.slice(observeIndex + 1)).toContain(`scene:${backend}`);
+      const other = backend === "mapbox" ? "maplibre" : "mapbox";
       await act(async () => {
         mounted.rerender(
           createElement(module.NativeAcceptance, {
-            engine: other,
+            backend: other,
             scenario: "tf09",
           })
         );
       });
-      expect(steps.indexOf(`retire:${engine}`)).toBeLessThan(
+      expect(steps.indexOf(`retire:${backend}`)).toBeLessThan(
         steps.indexOf(`observe:${other}`)
       );
       await act(async () => {
@@ -279,11 +282,10 @@ for (const directory of ["src", "dist"]) {
     const pendingMapbox = new Promise((resolve) => {
       resolveMapbox = resolve;
     });
-    const scene = (engine) => ({
-      __esModule: true,
-      default: () => {
-        steps.push(`scene:${engine}`);
-        return createElement("div", null, engine);
+    const scene = (backend) => ({
+      App: () => {
+        steps.push(`scene:${backend}`);
+        return createElement("div", null, backend);
       },
     });
     const module = evaluate(directory, "acceptance.native.tsx", (name) => {
@@ -301,8 +303,8 @@ for (const directory of ["src", "dist"]) {
             };
           },
         };
-      if (name === "./scenarios/mapbox-native.js") return pendingMapbox;
-      if (name === "./scenarios/maplibre-native.js") return scene("maplibre");
+      if (name === "./scenarios/MapboxNative.js") return pendingMapbox;
+      if (name === "./scenarios/MaplibreNative.js") return scene("maplibre");
       if (
         name === "@rnmapbox/maps" ||
         name === "@maplibre/maplibre-react-native"
@@ -314,7 +316,7 @@ for (const directory of ["src", "dist"]) {
     await act(async () => {
       mounted = render(
         createElement(module.NativeAcceptance, {
-          engine: "mapbox",
+          backend: "mapbox",
           scenario: "tf09",
         })
       );
@@ -323,7 +325,7 @@ for (const directory of ["src", "dist"]) {
     await act(async () => {
       mounted.rerender(
         createElement(module.NativeAcceptance, {
-          engine: "maplibre",
+          backend: "maplibre",
           scenario: "tf09",
         })
       );
@@ -360,10 +362,10 @@ for (const directory of ["src", "dist"]) {
             };
           if (name === "./scenarios/tf10-camera-observer.js")
             return {
-              observeAcceptanceCamera: (_scenario, engine, cameras) => {
-                expect(Object.keys(cameras)).toEqual([engine]);
-                steps.push(`observe:${engine}`);
-                return () => steps.push(`retire:${engine}`);
+              observeAcceptanceCamera: (_scenario, backend, cameras) => {
+                expect(Object.keys(cameras)).toEqual([backend]);
+                steps.push(`observe:${backend}`);
+                return () => steps.push(`retire:${backend}`);
               },
             };
           if (name === "@rnmapbox/maps") {
@@ -374,11 +376,13 @@ for (const directory of ["src", "dist"]) {
             expect(condition).toBe("import");
             return { Camera: {} };
           }
-          if (name.endsWith("-native.js")) {
-            const selected = name.includes("mapbox") ? "mapbox" : "maplibre";
+          if (
+            name === "./scenarios/MapboxNative.js" ||
+            name === "./scenarios/MaplibreNative.js"
+          ) {
+            const selected = /Mapbox/i.test(name) ? "mapbox" : "maplibre";
             return {
-              __esModule: true,
-              default: () => {
+              App: () => {
                 steps.push(`scene:${selected}`);
                 return createElement("div", null, selected);
               },
@@ -391,7 +395,7 @@ for (const directory of ["src", "dist"]) {
       await act(async () => {
         mounted = render(
           createElement(module.NativeAcceptance, {
-            engine: "mapbox",
+            backend: "mapbox",
             scenario: "tf09",
           })
         );
@@ -400,7 +404,7 @@ for (const directory of ["src", "dist"]) {
       await act(async () => {
         mounted.rerender(
           createElement(module.NativeAcceptance, {
-            engine: "maplibre",
+            backend: "maplibre",
             scenario: "tf09",
           })
         );
@@ -456,7 +460,7 @@ for (const directory of ["src", "dist"]) {
             Boundary,
             null,
             createElement(module.NativeAcceptance, {
-              engine: "mapbox",
+              backend: "mapbox",
               scenario: "tf09",
             })
           )

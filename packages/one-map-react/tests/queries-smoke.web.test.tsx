@@ -14,8 +14,8 @@ import {
   replacementStyle,
 } from "../../example-map/src/scenarios/map-fixture.js";
 import type { NativeSceneMap } from "../../example-map/src/scenarios/scene-components.js";
-import type { FeatureState } from "../src/contracts/query-types.js";
-import type { GeoJsonFeature } from "../src/contracts/source-types.js";
+import type { FeatureState } from "../src/contracts/index.js";
+import type { GeoJsonFeature } from "../src/contracts/index.js";
 import { sdkFeatureState } from "./sdk-feature-state.js";
 
 const scene = (removalReads = 2, stringIds = false) => {
@@ -151,9 +151,26 @@ const tick = (ms: number) =>
     await vi.advanceTimersByTimeAsync(ms);
   });
 
+const toRouteIdAndName = (
+  feature: (typeof queryRoutes.features)[number]
+): [unknown, unknown] => [feature.id, feature.properties?.route];
+
+type SmokeRender = {
+  phase: string;
+  sourceRevision: number;
+  reset: boolean;
+};
+
+const isRecreateRender = (render: SmokeRender): boolean =>
+  render.phase === "recreate";
+
+const hasUnexpectedRecreateOrReset = (render: SmokeRender): boolean =>
+  (render.phase === "recreate" && render.sourceRevision !== 1) ||
+  (render.phase === "reset" && !render.reset);
+
 test.each(["mapbox", "maplibre"] as const)(
   "stock %s uses the source cluster API and the options-only viewport query",
-  async (engine) => {
+  async (backend) => {
     const fixture = scene();
     type Hit = { id: number };
     const leaves: Hit[] = [{ id: 1 }, { id: 2 }];
@@ -175,7 +192,7 @@ test.each(["mapbox", "maplibre"] as const)(
     const sdk = {
       getSource: (id: string) =>
         id === "queries-clusters" ? source : undefined,
-      ...(engine === "mapbox" && { setRain: () => {} }),
+      ...(backend === "mapbox" && { setRain: () => {} }),
     };
     const map = {
       ...fixture.mapRef.current,
@@ -199,7 +216,7 @@ test.each(["mapbox", "maplibre"] as const)(
     expect(hook.result.current.status).toContain("pagination=ok");
     expect(hook.result.current.status).toContain("filters=ok");
     expect(source.getClusterExpansionZoom.mock.calls[0]).toHaveLength(
-      engine === "mapbox" ? 2 : 1
+      backend === "mapbox" ? 2 : 1
     );
     hook.unmount();
   }
@@ -297,12 +314,7 @@ test.each([false, true])(
 );
 
 test("the query scene pins portable numeric route ids to known geometry", () => {
-  expect(
-    queryRoutes.features.map((feature) => [
-      feature.id,
-      feature.properties?.route,
-    ])
-  ).toEqual([
+  expect(queryRoutes.features.map(toRouteIdAndName)).toEqual([
     [1, "north"],
     [2, "south"],
     [3, "offscreen"],
@@ -371,18 +383,12 @@ test("recreation waits for the loaded source generation before reading state", a
   expect(hook.result.current.status).toContain("error=none");
   // Both recreated and replacement sources are already empty in this scene.
   expect(fixture.removeFeatureState).toHaveBeenCalledTimes(2);
-  expect(renders.filter((render) => render.phase === "recreate")).toEqual(
+  expect(renders.filter(isRecreateRender)).toEqual(
     expect.arrayContaining([
       { phase: "recreate", sourceRevision: 1, reset: false },
     ])
   );
-  expect(
-    renders.some(
-      (render) =>
-        (render.phase === "recreate" && render.sourceRevision !== 1) ||
-        (render.phase === "reset" && !render.reset)
-    )
-  ).toBe(false);
+  expect(renders.some(hasUnexpectedRecreateOrReset)).toBe(false);
 });
 
 test("the old source generation cannot satisfy remount readiness", async () => {

@@ -14,11 +14,11 @@ import {
   readCamera,
 } from "./camera.js";
 
-/** Engine choices offered by both application shells. */
-export type Engine = "maplibre" | "mapbox";
+/** Backend choices offered by both application shells. */
+export type ExampleBackend = "maplibre" | "mapbox";
 
 interface Attachment {
-  readonly engine: Engine;
+  readonly backend: ExampleBackend;
   readonly generation: number;
   readonly camera: ViewState;
 }
@@ -27,8 +27,8 @@ interface Attachment {
  * Bounds map loading and camera handoff outside the keyed map tree, rejecting stale callbacks.
  * @param mapboxEnabled - Whether a public Mapbox token is configured.
  * @param native - Whether Mapbox orientation must come from native move events.
- * @param prepareMapbox - Optional token setup for the selected engine.
- * @returns Shared map callbacks and engine controls for either application shell.
+ * @param prepareMapbox - Optional token setup for the selected backend.
+ * @returns Shared map callbacks and backend controls for either application shell.
  */
 export const useExampleMap = (
   mapboxEnabled: boolean,
@@ -36,7 +36,7 @@ export const useExampleMap = (
   prepareMapbox?: () => Promise<void>
 ) => {
   const [attachment, setAttachment] = useState<Attachment>({
-    engine: "maplibre",
+    backend: "maplibre",
     generation: 0,
     camera: initialCamera,
   });
@@ -56,7 +56,7 @@ export const useExampleMap = (
   const loadingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined
   );
-  const useObservedOrientation = native && attachment.engine === "mapbox";
+  const useObservedOrientation = native && attachment.backend === "mapbox";
   const attachMap = useCallback((map: CameraMap | null): void => {
     mapRef.current = map;
   }, []);
@@ -146,10 +146,19 @@ export const useExampleMap = (
     }
   };
 
-  const selectEngine = async (engine: Engine): Promise<void> => {
-    if (!isCurrent() || busy.current || (engine === "mapbox" && !mapboxEnabled))
+  /**
+   * Switches the selected backend after capturing the current camera.
+   * @param backend - Destination backend.
+   * @returns Completion of preparation and attachment replacement.
+   */
+  const selectBackend = async (backend: ExampleBackend): Promise<void> => {
+    if (
+      !isCurrent() ||
+      busy.current ||
+      (backend === "mapbox" && !mapboxEnabled)
+    )
       return;
-    if (engine === attachment.engine && status !== "error") return;
+    if (backend === attachment.backend && status !== "error") return;
     busy.current = true;
     // The outgoing attachment can still emit load events during preparation.
     handledLoadGeneration.current = attachment.generation;
@@ -168,7 +177,7 @@ export const useExampleMap = (
               controller.signal
             );
       if (controller.signal.aborted || !isCurrent()) return;
-      if (engine === "mapbox" && prepareMapbox) {
+      if (backend === "mapbox" && prepareMapbox) {
         await withCameraDeadline(prepareMapbox, controller.signal);
         if (controller.signal.aborted || !isCurrent()) return;
       }
@@ -176,7 +185,7 @@ export const useExampleMap = (
       observed.current = snapshot;
       setCamera(snapshot);
       setAttachment({
-        engine,
+        backend,
         generation: currentGeneration.current,
         camera: snapshot,
       });
@@ -215,7 +224,7 @@ export const useExampleMap = (
     onLoad,
     onMove,
     onError: fail,
-    selectEngine,
+    selectBackend,
     inspectCamera,
   };
 };

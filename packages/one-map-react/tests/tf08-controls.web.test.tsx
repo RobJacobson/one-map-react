@@ -3,10 +3,10 @@ import { forwardRef } from "react";
 import { expect, vi, test } from "vite-plus/test";
 
 import { acquireLocation } from "../../example-map/src/scenarios/location-acquisition.js";
-import type { MapRef } from "../src/contracts/camera-types.js";
-import type { UserLocationProps } from "../src/contracts/location-types.js";
-import type { NativeMapInputs } from "../src/contracts/native-types.js";
-import type { SourceProps } from "../src/contracts/source-types.js";
+import type { MapRef } from "../src/contracts/index.js";
+import type { UserLocationProps } from "../src/contracts/index.js";
+import type { NativeMapInputs } from "../src/contracts/index.js";
+import type { SourceProps } from "../src/contracts/index.js";
 import { createNativeMapBinding } from "../src/facade/native-map.js";
 import { UserLocation } from "../src/native-extensions.js";
 const fixture = () => {

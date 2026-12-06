@@ -1,6 +1,6 @@
 # one-map-react
 
-Write a map screen once using the react-map-gl interface. In the browser, import react-map-gl itself. On iOS and Android, import one-map-react's RNMapbox or MapLibre React Native shim. You can choose a different engine on each platform.
+Write a map screen once using the react-map-gl interface. In the browser, import react-map-gl itself. On iOS and Android, import one-map-react's RNMapbox or MapLibre React Native shim. You can choose a different backend on each platform.
 
 ```ts
 // maps.ts

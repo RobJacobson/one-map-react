@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 
-import type { FeatureState } from "../src/contracts/query-types.js";
+import type { FeatureState } from "../src/contracts/index.js";
 
 const require = createRequire(import.meta.url);
 

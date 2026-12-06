@@ -2,7 +2,7 @@ import { renderHook } from "@testing-library/react";
 import { StrictMode } from "react";
 import { expect, test, vi } from "vite-plus/test";
 
-import { useFrozenValue } from "../src/adapters/shared/use-frozen-value.js";
+import { useFrozenValue } from "../src/adapters/shared/index.js";
 
 test("retains function values without invoking them across rerenders and remounts", () => {
   const first = vi.fn();

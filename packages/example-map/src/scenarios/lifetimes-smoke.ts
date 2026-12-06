@@ -318,11 +318,23 @@ const hasRevision = (
     )
   );
 
+const geojsonLifetimeIdentifier = (id: number): FeatureIdentifier => ({
+  source: "lifetime-routes",
+  id,
+});
+
+const vectorLifetimeIdentifier =
+  (sourceLayer: string) =>
+  (id: number): FeatureIdentifier => ({
+    source: "lifetime-routes",
+    sourceLayer,
+    id,
+  });
+
 const identifiers = (family: LifetimesScene["family"]): FeatureIdentifier[] => {
-  if (family === "geojson")
-    return [1, 2].map((id) => ({ source: "lifetime-routes", id }));
+  if (family === "geojson") return [1, 2].map(geojsonLifetimeIdentifier);
   return ["routes", "alternates"].flatMap((sourceLayer) =>
-    [1, 2].map((id) => ({ source: "lifetime-routes", sourceLayer, id }))
+    [1, 2].map(vectorLifetimeIdentifier(sourceLayer))
   );
 };
 

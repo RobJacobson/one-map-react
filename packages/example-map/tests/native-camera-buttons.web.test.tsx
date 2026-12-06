@@ -3,7 +3,7 @@ import type { MapRef } from "one-map-react";
 import type { ReactNode } from "react";
 import { expect, test, vi } from "vite-plus/test";
 
-import { NativeCameraButtons } from "../src/scenarios/native-camera-buttons.js";
+import { NativeCameraButtons } from "../src/scenarios/NativeCameraButtons.js";
 
 vi.mock("react-native", () => ({
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,

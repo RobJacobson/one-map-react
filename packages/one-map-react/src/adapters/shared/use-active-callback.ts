@@ -24,16 +24,18 @@ export const useActiveCallbacks = <Callbacks extends CallbackRecord>(
       | undefined;
     callback?.(...args);
   });
-  const [handlers] = useState(
-    () =>
-      // Object.fromEntries cannot retain each fixed key's argument tuple.
-      Object.fromEntries(
-        Object.keys(callbacks).map((key) => [
-          key,
-          (...args: unknown[]) => dispatch(key, args),
-        ])
-      ) as unknown as ActiveCallbacks<Callbacks>
-  );
+  const [handlers] = useState(() => {
+    const toHandlerEntry = (
+      key: string
+    ): readonly [string, (...args: unknown[]) => void] => [
+      key,
+      (...args: unknown[]) => dispatch(key, args),
+    ];
+    // Object.fromEntries cannot retain each fixed key's argument tuple.
+    return Object.fromEntries(
+      Object.keys(callbacks).map(toHandlerEntry)
+    ) as unknown as ActiveCallbacks<Callbacks>;
+  });
 
   return handlers;
 };

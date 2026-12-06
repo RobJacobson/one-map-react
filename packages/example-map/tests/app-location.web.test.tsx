@@ -3,7 +3,7 @@ import type { GeolocationPosition, MapRef } from "one-map-react";
 import type { ReactNode } from "react";
 import { expect, test, vi } from "vite-plus/test";
 
-import { NativeLocationButton } from "../src/scenarios/native-location-button.js";
+import { NativeLocationButton } from "../src/scenarios/NativeLocationButton.js";
 
 vi.mock("react-native", async () => {
   const react = await import("react");

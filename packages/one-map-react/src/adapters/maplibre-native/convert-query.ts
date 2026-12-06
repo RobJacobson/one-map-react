@@ -1,11 +1,11 @@
 import type { FilterSpecification } from "@maplibre/maplibre-react-native";
 
-import type { FilterExpression } from "../../contracts/layer-types.js";
+import type { FilterExpression } from "../../contracts/index.js";
 import type {
   QueryRenderedFeaturesOptions,
   QuerySourceFeaturesOptions,
-} from "../../contracts/query-types.js";
-import { requireSourceLayerName } from "../shared/feature-values.js";
+} from "../../contracts/index.js";
+import { requireSourceLayerName } from "../shared/index.js";
 
 /**
  * Converts a query filter into MapLibre React Native's filter value.

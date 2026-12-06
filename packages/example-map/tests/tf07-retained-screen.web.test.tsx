@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { expect, test, vi } from "vite-plus/test";
 
 import { createNativeSceneComponents } from "../src/scenarios/native-scene-components.js";
-import { NativeTf07RetainedScreen } from "../src/scenarios/native-tf07-retained-screen.js";
+import { NativeTf07RetainedScreen } from "../src/scenarios/NativeTf07RetainedScreen.js";
 
 const fixture = vi.hoisted(() => ({
   targets: {} as Record<string, ViewState | undefined>,

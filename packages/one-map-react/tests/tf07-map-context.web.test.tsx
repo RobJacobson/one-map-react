@@ -14,26 +14,20 @@ import {
   NativeCameraContext,
   useNativeMapPresentation,
   withNativeMapPresentation,
-} from "../src/adapters/shared/native-map-presentation.js";
-import {
-  nativeLngLat,
-  nativePoint,
-} from "../src/adapters/shared/native-values.js";
-import type { MapRef } from "../src/contracts/camera-types.js";
+} from "../src/adapters/shared/index.js";
+import { nativeLngLat, nativePoint } from "../src/adapters/shared/index.js";
+import type { MapRef } from "../src/contracts/index.js";
 import type {
   NativeClickEvent,
   NativeMapInputs,
-} from "../src/contracts/native-types.js";
-import type { GeoJsonFeature } from "../src/contracts/source-types.js";
+} from "../src/contracts/index.js";
+import type { GeoJsonFeature } from "../src/contracts/index.js";
 import {
   type MapSession,
   type NativeAdapterLoad,
   useMapSession,
-} from "../src/facade/map-context.js";
-import {
-  MountedMap,
-  type ForwardedMapMethodKey,
-} from "../src/facade/MountedMap.js";
+} from "../src/facade/index.js";
+import { MountedMap, type ForwardedMapMethodKey } from "../src/facade/index.js";
 import { createNativeMapBinding } from "../src/facade/native-map.js";
 import type { MapRef as MapboxMapRef } from "../src/mapbox-native.js";
 import type { MapRef as MaplibreMapRef } from "../src/maplibre-native.js";
@@ -103,12 +97,16 @@ const createFixture = () => {
   };
 };
 
+const toAccessTransportCase =
+  (access: "enclosing" | "named") =>
+  (transport: "promise" | "async return") => ({
+    access,
+    transport,
+  });
+
 test.each(
   (["enclosing", "named"] as const).flatMap((access) =>
-    (["promise", "async return"] as const).map((transport) => ({
-      access,
-      transport,
-    }))
+    (["promise", "async return"] as const).map(toAccessTransportCase(access))
   )
 )(
   "$access map references survive $transport and retain command forwarding",

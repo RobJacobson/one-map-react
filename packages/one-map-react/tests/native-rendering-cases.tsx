@@ -12,16 +12,10 @@ import {
   initialViewState,
   routes,
 } from "../../example-map/src/scenarios/map-fixture.js";
-import type { NativeBackend } from "../src/contracts/backend.js";
-import type { LayerProps } from "../src/contracts/layer-types.js";
-import type {
-  NativeMapInputs,
-  NativeMapRef,
-} from "../src/contracts/native-types.js";
-import type {
-  ImageSourceProps,
-  SourceProps,
-} from "../src/contracts/source-types.js";
+import type { NativeBackend } from "../src/contracts/index.js";
+import type { LayerProps } from "../src/contracts/index.js";
+import type { NativeMapInputs, NativeMapRef } from "../src/contracts/index.js";
+import type { ImageSourceProps, SourceProps } from "../src/contracts/index.js";
 import { Images } from "../src/native-extensions.js";
 
 type SelectedOptions = {

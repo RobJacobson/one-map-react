@@ -1,4 +1,4 @@
-import type { MapStyle } from "../../contracts/style-types.js";
+import type { MapStyle } from "../../contracts/index.js";
 
 /**
  * Converts a shared `mapStyle` into RNMapbox `styleURL` or serialized
