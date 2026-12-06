@@ -5,7 +5,7 @@ import {
   createWebAcceptance,
   readWebNamedRendering,
 } from "./WebAcceptanceScene.js";
-import type { Tf09Media } from "./WebTf09Media.js";
+import { type Tf09Media, renderMediaLayers } from "./WebTf09Media.js";
 
 /** Exercises selected rendering and TF10 ref paths against the actual attached map. */
 export const namedRendering = async (selected: MapRef) => {
@@ -21,22 +21,14 @@ export const namedRendering = async (selected: MapRef) => {
   };
 };
 
-const shiftVideoCoordinate = ([
-  longitude,
-  latitude,
-]: Tf09Media["coordinates"][number]): [number, number] => [
-  longitude,
-  latitude - 25,
-];
-
-const renderMedia = ({ canvas, urls, coordinates, custom }: Tf09Media) => (
+const renderMedia = (media: Tf09Media) => (
   <>
     <renderer.Source
       id="canvas"
       type="canvas"
-      canvas={canvas}
+      canvas={media.canvas}
       animate={false}
-      coordinates={coordinates}
+      coordinates={media.coordinates}
     >
       <renderer.Layer
         id="canvas-layer"
@@ -44,17 +36,7 @@ const renderMedia = ({ canvas, urls, coordinates, custom }: Tf09Media) => (
         paint={{ "raster-opacity": 1 }}
       />
     </renderer.Source>
-    <renderer.Source
-      id="video"
-      type="video"
-      urls={urls}
-      coordinates={
-        coordinates.map(shiftVideoCoordinate) as Tf09Media["coordinates"]
-      }
-    >
-      <renderer.Layer id="video-layer" type="raster" />
-    </renderer.Source>
-    <renderer.Layer id="custom" type="custom" renderingMode="2d" {...custom} />
+    {renderMediaLayers(renderer, media)}
   </>
 );
 

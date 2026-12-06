@@ -12,10 +12,15 @@ export const useLayerOptions = (
   props: LayerOptions,
   backend: NativeBackend
 ): void => {
-  useStableOptions(
-    `Layer "${props.id ?? props.type}"`,
-    layerCreationOptions(props)
-  );
+  useStableOptions(`Layer "${props.id ?? props.type}"`, {
+    id: props.id,
+    type: props.type,
+    ...("source-layer" in props
+      ? { "source-layer": props["source-layer"] }
+      : {}),
+    ...(props.source === undefined ? {} : { source: props.source }),
+    ...(props.sourceID === undefined ? {} : { sourceID: props.sourceID }),
+  });
 
   if (props.type !== "symbol" || props.layout === undefined) {
     return;
@@ -40,16 +45,6 @@ interface LayerOptions {
   readonly "source-layer"?: string;
   readonly layout?: object;
 }
-
-const layerCreationOptions = (
-  props: LayerOptions
-): Record<string, unknown> => ({
-  id: props.id,
-  type: props.type,
-  ...("source-layer" in props ? { "source-layer": props["source-layer"] } : {}),
-  ...(props.source === undefined ? {} : { source: props.source }),
-  ...(props.sourceID === undefined ? {} : { sourceID: props.sourceID }),
-});
 
 // The pinned wrapper style maps lack these keys. The MapLibre SDK style
 // validator owns overlap checks for both JSX layers and style documents.

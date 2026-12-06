@@ -12,7 +12,7 @@
     }
   },
   "include": [
-    "packages/example-map/src/scenarios/RouteMap.tsx",
+    "packages/example-map/src/scenarios/render-route-source.tsx",
     "packages/example-map/src/scenarios/WebLifecycleApp.tsx",
     "packages/example-map/src/scenarios/WebCameraApp.tsx",
     "packages/example-map/src/scenarios/camera-smoke.ts",

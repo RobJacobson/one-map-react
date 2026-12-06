@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
+import type { WebSceneComponents } from "./scene-components.js";
+
 /** Media resources created by the acceptance application, never by the facade. */
 export interface Tf09Media {
   /** Stable browser canvas identity. */
@@ -146,3 +148,37 @@ declare global {
     __oneMapTf09Inspect?: () => unknown;
   }
 }
+
+/**
+ * Draws the shared video and custom GPU layer for the selected backend.
+ *
+ * @param renderer - Selected web source and layer components.
+ * @param media - Resources owned by the fixture.
+ * @returns Video source and custom layer elements.
+ */
+export const renderMediaLayers = (
+  { Source, Layer }: Pick<WebSceneComponents, "Source" | "Layer">,
+  { urls, coordinates, custom }: Tf09Media
+): ReactNode => (
+  <>
+    <Source
+      id="video"
+      type="video"
+      urls={urls}
+      coordinates={
+        coordinates.map(shiftVideoCoordinate) as Tf09Media["coordinates"]
+      }
+    >
+      <Layer id="video-layer" type="raster" />
+    </Source>
+    <Layer id="custom" type="custom" renderingMode="2d" {...custom} />
+  </>
+);
+
+const shiftVideoCoordinate = ([
+  longitude,
+  latitude,
+]: Tf09Media["coordinates"][number]): [number, number] => [
+  longitude,
+  latitude - 25,
+];

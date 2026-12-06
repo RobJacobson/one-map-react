@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 
 import { useCameraSmoke } from "./camera-smoke.js";
+import { emptyStyle, initialViewState } from "./map-fixture.js";
+import { renderRouteSource } from "./render-route-source.js";
 import type { SceneMap, WebSceneComponents } from "./scene-components.js";
-import { WebRouteMap } from "./WebRouteMap.js";
 
 interface WebCameraAppProps {
   readonly components: WebSceneComponents;
@@ -44,8 +45,9 @@ export const WebCameraApp = ({ components }: WebCameraAppProps) => {
       <p id="tf04-status" style={{ margin: 0, padding: 8 }}>
         {smoke.status}
       </p>
-      <WebRouteMap
-        components={components}
+      <components.Map
+        initialViewState={initialViewState}
+        mapStyle={emptyStyle}
         ref={(map) => {
           mapRef.current = map;
         }}
@@ -55,7 +57,9 @@ export const WebCameraApp = ({ components }: WebCameraAppProps) => {
         onMove={smoke.onMove}
         onMoveEnd={smoke.onMoveEnd}
         onClick={smoke.onClick}
-      />
+      >
+        {renderRouteSource(components)}
+      </components.Map>
     </div>
   );
 };
