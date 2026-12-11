@@ -1,3 +1,4 @@
+import cloudflare from "@cloudflare/oxlint-config/vite-plus";
 import { definePlugin, defineRule } from "vite-plus/lint/plugins";
 
 // Language globals only: host names such as `event` and `status` remain usable.
@@ -13,8 +14,40 @@ const languageGlobals = new Set(
   isNaN parseFloat parseInt unescape`.split(/\s+/)
 );
 
-export default definePlugin({
-  meta: { name: "one-map" },
+const isPropertyName = (node) => {
+  const parent = node.parent;
+  return (
+    !parent.computed &&
+    ((parent.type === "MemberExpression" && parent.property === node) ||
+      (parent.type === "Property" && !parent.shorthand && parent.key === node))
+  );
+};
+
+// Nested ordinary functions own their bindings; nested arrows inherit them.
+const usesFunctionBindings = (node, visitorKeys) =>
+  (visitorKeys[node.type] ?? []).some((key) => {
+    const children = Array.isArray(node[key]) ? node[key] : [node[key]];
+    return children.some((child) => {
+      if (!child) {
+        return false;
+      }
+      if (
+        child.type === "ThisExpression" ||
+        (child.type === "Identifier" &&
+          child.name === "arguments" &&
+          !isPropertyName(child))
+      ) {
+        return true;
+      }
+      if (["FunctionExpression", "FunctionDeclaration"].includes(child.type)) {
+        return false;
+      }
+      return usesFunctionBindings(child, visitorKeys);
+    });
+  });
+
+const stylePlugin = definePlugin({
+  meta: { name: "style" },
   rules: {
     "use-arrow-functions": defineRule({
       meta: {
@@ -31,8 +64,9 @@ export default definePlugin({
               (parent.method || parent.kind !== "init")) ||
             node.params.some((parameter) => parameter.name === "this") ||
             usesFunctionBindings(node, context.sourceCode.visitorKeys)
-          )
+          ) {
             return;
+          }
           context.report({ node, messageId: "arrow" });
         },
       }),
@@ -46,7 +80,9 @@ export default definePlugin({
           const reported = new WeakSet();
           for (const scope of context.sourceCode.scopeManager.scopes) {
             for (const variable of scope.variables) {
-              if (!languageGlobals.has(variable.name)) continue;
+              if (!languageGlobals.has(variable.name)) {
+                continue;
+              }
               for (const identifier of variable.identifiers) {
                 if (
                   [
@@ -54,9 +90,12 @@ export default definePlugin({
                     "TSTypeAliasDeclaration",
                     "TSTypeParameter",
                   ].includes(identifier.parent.type)
-                )
+                ) {
                   continue;
-                if (reported.has(identifier)) continue;
+                }
+                if (reported.has(identifier)) {
+                  continue;
+                }
                 reported.add(identifier);
                 context.report({
                   node: identifier,
@@ -72,30 +111,23 @@ export default definePlugin({
   },
 });
 
-// Nested ordinary functions own their bindings; nested arrows inherit them.
-const usesFunctionBindings = (node, visitorKeys) =>
-  (visitorKeys[node.type] ?? []).some((key) => {
-    const children = Array.isArray(node[key]) ? node[key] : [node[key]];
-    return children.some((child) => {
-      if (!child) return false;
-      if (
-        child.type === "ThisExpression" ||
-        (child.type === "Identifier" &&
-          child.name === "arguments" &&
-          !isPropertyName(child))
-      )
-        return true;
-      if (["FunctionExpression", "FunctionDeclaration"].includes(child.type))
-        return false;
-      return usesFunctionBindings(child, visitorKeys);
-    });
-  });
+export default stylePlugin;
 
-const isPropertyName = (node) => {
-  const parent = node.parent;
-  return (
-    !parent.computed &&
-    ((parent.type === "MemberExpression" && parent.property === node) ||
-      (parent.type === "Property" && !parent.shorthand && parent.key === node))
-  );
+/** @satisfies {import("vite-plus/lint").OxlintConfig} */
+export const oxlintConfig = {
+  ...cloudflare,
+  jsPlugins: [
+    ...(cloudflare.jsPlugins ?? []),
+    { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
+    { name: "style", specifier: import.meta.url },
+  ],
+  rules: {
+    ...cloudflare.rules,
+    "vite-plus/prefer-vite-plus-imports": "error",
+    "style/use-arrow-functions": "error",
+    "style/no-shadow-language-globals": "error",
+    "eslint/arrow-body-style": ["error", "as-needed"],
+    "unicorn/no-new-array": "error",
+    "react/no-array-index-key": "error",
+  },
 };

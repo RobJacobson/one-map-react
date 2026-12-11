@@ -30,9 +30,12 @@ one-map/                         # Repository root (0)
 ├── docs/                        # Library boundary and testing policy (1)
 │   ├── architecture.md          # Ownership, native repairs, and open decisions (2)
 │   └── testing.md               # Development and renderer-approval checks (2)
-└── scripts/                     # Build plugins and documentation checks (1)
+└── scripts/                     # Build plugins, lint config, and doc checks (1)
     ├── check-docs.mjs           # Markdown structure and SDK comparison check (2)
-    └── react-compiler.mjs       # React Compiler Vite+ plugin for library builds (2)
+    ├── inline-fixture-base.cjs  # Expo/Metro Babel plugin for fixture URLs (2)
+    ├── oxlint-config.mjs        # Shared Oxlint preset and custom style rules (2)
+    ├── react-compiler.mjs       # React Compiler Vite+ plugin for library builds (2)
+    └── wrapper-source-roots.mjs # Installed react-map-gl source roots for tests (2)
 ```
 
 Follow the [coding style](https://github.com/RobJacobson/react-style-guide/blob/v0.1.0/coding-style.md) for new test placement and folder APIs.
