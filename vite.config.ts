@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "vite-plus";
 
+import { oxlintConfig } from "./scripts/oxlint-config.mjs";
 import { wrapperSourceRoots } from "./scripts/wrapper-source-roots.mjs";
 
 export default defineConfig({
@@ -40,62 +41,16 @@ export default defineConfig({
     ],
   },
   lint: {
-    plugins: ["typescript", "unicorn", "oxc", "react", "jsx-a11y"],
-    jsPlugins: [
-      { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
-      "./scripts/lint-rules.mjs",
-    ],
-    // Run the separate TypeScript projects through the typecheck script.
-    options: { typeAware: false, typeCheck: false },
-    categories: { correctness: "error" },
-    env: { browser: true, node: true, jest: true },
+    extends: [oxlintConfig],
+    env: { ...oxlintConfig.env, jest: true },
     ignorePatterns: [
-      "**/node_modules/**",
+      ...oxlintConfig.ignorePatterns,
       "**/dist/**",
       "**/artifacts/**",
       "**/coverage/**",
       "**/.agents/**",
       "**/.codex/**",
     ],
-    rules: {
-      "vite-plus/prefer-vite-plus-imports": "error",
-      "react/refs": "warn",
-      "react/immutability": "warn",
-      "react/globals": "warn",
-      "react/set-state-in-effect": "warn",
-      "react/use-memo": "warn",
-      "unicorn/no-new-array": "warn",
-      "unicorn/no-useless-spread": "warn",
-      "eslint/prefer-arrow-callback": "error",
-      "eslint/arrow-body-style": ["error", "as-needed"],
-      "eslint/prefer-const": ["error", { ignoreReadBeforeAssign: true }],
-      "typescript/consistent-type-imports": [
-        "error",
-        {
-          prefer: "type-imports",
-          fixStyle: "inline-type-imports",
-          disallowTypeAnnotations: false,
-        },
-      ],
-      "eslint/no-unused-vars": [
-        "warn",
-        {
-          ignoreRestSiblings: true,
-          argsIgnorePattern: "^_",
-          varsIgnorePattern: "^_",
-          caughtErrorsIgnorePattern: "^_",
-        },
-      ],
-      "eslint/eqeqeq": ["error", "always", { null: "ignore" }],
-      "one-map/use-arrow-functions": "error",
-      "one-map/no-shadow-language-globals": "error",
-      "react/rules-of-hooks": "error",
-      "react/exhaustive-deps": "warn",
-      "react/no-array-index-key": "warn",
-      "oxc/no-accumulating-spread": "warn",
-      "typescript/no-explicit-any": "error",
-      "typescript/no-non-null-assertion": "error",
-    },
   },
   test: {
     projects: [
