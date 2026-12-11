@@ -1,8 +1,8 @@
 import { fileURLToPath } from "node:url";
 
+import { oxlintConfig } from "@robjacobson/react-style-guide/oxlint";
 import { defineConfig } from "vite-plus";
 
-import { oxlintConfig } from "./scripts/oxlint-config.mjs";
 import { wrapperSourceRoots } from "./scripts/wrapper-source-roots.mjs";
 
 export default defineConfig({
