@@ -30,10 +30,15 @@ const configure = (values) => {
       },
     },
     require: (name) => {
-      if (name === "node:fs") return { existsSync: () => false };
-      if (name === "node:path") return path;
-      if (name.startsWith("@babel/runtime/helpers/"))
+      if (name === "node:fs") {
+        return { existsSync: () => false };
+      }
+      if (name === "node:path") {
+        return path;
+      }
+      if (name.startsWith("@babel/runtime/helpers/")) {
         return requireHelper(name);
+      }
       throw new Error(`Unexpected configuration dependency: ${name}`);
     },
   });
@@ -69,6 +74,6 @@ assert(config.android.permissions.includes("ACCESS_LOCAL_NETWORK"));
 assert.equal(config.plugins[1][1].RNMapboxMapsVersion, "11.33.0");
 assert.equal(config.plugins[2][1].ios.nativeVersion, "6.31.0");
 assert.equal(config.plugins[2][1].android.nativeVersion, "13.6.1");
-console.log(
-  "PASS example Expo configuration: token-free startup, legacy token, explicit disable, secret-token rejection, both plugins and native SDK pins; no native generation or execution."
+process.stdout.write(
+  "PASS example Expo configuration: token-free startup, legacy token, explicit disable, secret-token rejection, both plugins and native SDK pins; no native generation or execution.\n"
 );

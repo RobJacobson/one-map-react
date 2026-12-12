@@ -1,19 +1,14 @@
-import {
-  useRef,
-  type ComponentType,
-  type ComponentProps,
-  type Ref,
-  type ReactNode,
-} from "react";
+import { useRef } from "react";
+import type { ComponentType, ComponentProps, Ref, ReactNode } from "react";
+import type { MapRef as MapboxMapRef } from "react-map-gl/mapbox";
+import type { MapRef as MaplibreMapRef } from "react-map-gl/maplibre";
 
 import { initialViewState } from "./map-fixture.js";
 import { useQueriesSmoke } from "./queries-smoke.js";
 import { QuerySources } from "./QuerySources.js";
 import type { SceneStyle } from "./scene-components.js";
 
-type BrowserMap =
-  | import("react-map-gl/mapbox").MapRef
-  | import("react-map-gl/maplibre").MapRef;
+type BrowserMap = MapboxMapRef | MaplibreMapRef;
 type QueryMapProps = {
   ref: Ref<BrowserMap>;
   mapStyle: SceneStyle;
@@ -50,8 +45,9 @@ export const WebQueriesApp = ({
             smoke.phase === "reset" &&
             mapRef.current?.isStyleLoaded() &&
             mapRef.current.getLayer("replacement-background")
-          )
+          ) {
             smoke.onStyleLoad();
+          }
         }}
         onError={smoke.onError}
         style={{ width: "100%", height: "100%", flex: 1 }}

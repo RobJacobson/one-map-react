@@ -8,6 +8,8 @@ import { App } from "./App.js";
 import "./style.css";
 
 const root = document.getElementById("root");
-if (!root) throw new Error("Missing #root.");
+if (!root) {
+  throw new Error("Missing #root.");
+}
 setWorkerUrl(workerUrl);
 createRoot(root).render(<App />);

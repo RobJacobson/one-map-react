@@ -40,10 +40,8 @@ import {
   toMaplibreSourceQueryOptions,
 } from "./convert-query.js";
 import { createMaplibreFeatureStateMethods } from "./feature-state-methods.js";
-import {
-  type MaplibreSourceRegistry,
-  requireMaplibreSource,
-} from "./source-registry.js";
+import { requireMaplibreSource } from "./source-registry.js";
+import type { MaplibreSourceRegistry } from "./source-registry.js";
 
 /** Common map operations and access to the MapLibre React Native `Map` wrapper. */
 export type NativeAdvancedMapRef = NativeMapRefWithWrapper<
@@ -162,10 +160,18 @@ export const createMaplibreMapRef = (
   return handle;
 };
 
+// The pinned wrapper declares these methods as void and returns setStop's bridge promise.
+type CameraHandle = ComponentRef<typeof Camera>;
+type CameraCommands = {
+  [Method in "jumpTo" | "easeTo" | "flyTo" | "fitBounds" | "zoomTo"]: (
+    ...args: Parameters<CameraHandle[Method]>
+  ) => void | Promise<void>;
+};
+
 const requireCamera = (
   camera: ComponentRef<typeof Camera> | null,
   mapLoaded: boolean
-): NonNullable<ComponentRef<typeof Camera>> => {
+): CameraCommands => {
   if (!camera || !mapLoaded) {
     throw missingCameraError();
   }

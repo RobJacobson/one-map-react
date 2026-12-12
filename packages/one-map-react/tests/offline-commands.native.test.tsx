@@ -5,6 +5,20 @@ import { WrapperOfflineManager as Maplibre } from "one-map-react/maplibre-native
 import { createMapboxOfflineCommands } from "../../example-map/src/scenarios/mapbox-offline-commands.js";
 import { createMaplibreOfflineCommands } from "../../example-map/src/scenarios/maplibre-offline-commands.js";
 
+const noop = (): void => {};
+
+const rejectionMessage = (error: unknown): string => {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof error.message === "string"
+  ) {
+    return error.message;
+  }
+  throw error;
+};
+
 jest.mock("one-map-react/mapbox-native", () => ({
   WrapperOfflineManager: {
     getPacks: jest.fn(),
@@ -56,7 +70,7 @@ const maplibreStatus = {
   id: "generated",
   state: "complete",
 } satisfies Awaited<ReturnType<MaplibrePack["status"]>>;
-const mapboxPack = {
+const mapboxPackFixture = {
   name: mapboxStatus.name,
   metadata: {
     oneMapReactOffline: { version: 1, id: "saved" },
@@ -65,7 +79,16 @@ const mapboxPack = {
   status: jest.fn(async () => mapboxStatus),
   pause: jest.fn(async () => {}),
   resume: jest.fn(async () => {}),
-} as unknown as MapboxPack;
+} satisfies Pick<
+  MapboxPack,
+  "name" | "metadata" | "status" | "pause" | "resume"
+>;
+const publicMapboxPack: Pick<
+  MapboxPack,
+  "name" | "metadata" | "status" | "pause" | "resume"
+> = mapboxPackFixture;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The mocked manager supplies the public pack surface used by the command factory.
+const mapboxPack = publicMapboxPack as MapboxPack;
 const maplibrePack = {
   id: maplibreStatus.id,
   bounds: [-10, -10, 10, 10],
@@ -282,7 +305,7 @@ describe("U11 selected offline application commands", () => {
   test("RNMapbox teardown during async subscription removes only its key and suppresses late callbacks", async () => {
     jest.mocked(Mapbox.getPacks).mockResolvedValue([mapboxPack]);
     jest.mocked(Mapbox.getPack).mockResolvedValue(mapboxPack);
-    let finish = () => {};
+    let finish = noop;
     jest.mocked(Mapbox.subscribe).mockImplementation(
       () =>
         new Promise<void>((resolve) => {
@@ -292,7 +315,9 @@ describe("U11 selected offline application commands", () => {
     const commands = createMapboxOfflineCommands();
     const pending = commands.command("offline-subscribe", { id: "saved" });
     const rejected = expect(pending).rejects.toThrow("detached");
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
     commands.dispose();
     finish();
     await rejected;
@@ -307,7 +332,7 @@ describe("U11 selected offline application commands", () => {
     expect(
       jest
         .mocked(Mapbox.unsubscribe)
-        .mock.calls.every((args: unknown[]) => args[0] === "native-name")
+        .mock.calls.every((args: Array<unknown>) => args[0] === "native-name")
     ).toBe(true);
   });
 
@@ -340,7 +365,7 @@ describe("U11 selected offline application commands", () => {
       .mocked(Maplibre.getPacks)
       .mockResolvedValueOnce([])
       .mockResolvedValue([created]);
-    let finish: (pack: MaplibrePack) => void = () => {};
+    let finish: (pack: MaplibrePack) => void = noop;
     jest.mocked(Maplibre.createPack).mockImplementation(
       () =>
         new Promise((resolve) => {
@@ -349,7 +374,9 @@ describe("U11 selected offline application commands", () => {
     );
     const commands = createMaplibreOfflineCommands();
     const pending = commands.command("offline-create", { id: "new" });
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
     commands.dispose();
     expect(Maplibre.removeListener).not.toHaveBeenCalled();
     finish(created);
@@ -361,7 +388,7 @@ describe("U11 selected offline application commands", () => {
   test("MapLibre late subscription rejection after disposal keeps errors stale and releases only its key", async () => {
     jest.mocked(Maplibre.getPacks).mockResolvedValue([maplibrePack]);
     jest.mocked(Maplibre.getPack).mockResolvedValue(maplibrePack);
-    let rejectSetup: (error: Error) => void = () => {};
+    let rejectSetup: (error: Error) => void = noop;
     jest.mocked(Maplibre.addListener).mockImplementation(
       () =>
         new Promise((_resolve, reject) => {
@@ -371,7 +398,9 @@ describe("U11 selected offline application commands", () => {
     const commands = createMaplibreOfflineCommands();
     const pending = commands.command("offline-subscribe", { id: "saved" });
     const rejection = expect(pending).rejects.toThrow("late setup failure");
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
     commands.dispose();
     const [, progress, error] = jest.mocked(Maplibre.addListener).mock.calls[0];
     progress(maplibrePack, {
@@ -400,8 +429,8 @@ for (const backend of ["mapbox", "maplibre"] as const) {
   for (const outcome of ["resolve", "reject"] as const) {
     test(`${backend} blocks replacement until disposed subscription ${outcome}s, then stale callbacks preserve the new owner`, async () => {
       const slots = new Map<string, () => void>();
-      let finish = () => {};
-      let fail: (error: Error) => void = () => {};
+      let finish = noop;
+      let fail: (error: Error) => void = noop;
       const setup = new Promise<void>((resolve, reject) => {
         finish = resolve;
         fail = reject;
@@ -467,18 +496,20 @@ for (const backend of ["mapbox", "maplibre"] as const) {
       await expect(old.command("offline-list")).rejects.toThrow(
         "already pending"
       );
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 0);
+      });
       const stale = [...slots.values()][0];
       old.dispose();
       await expect(old.command("offline-list")).rejects.toThrow("detached");
       const claim = await replacement
         .command("offline-subscribe", { id: "saved" })
-        .then(
-          () => "accepted",
-          (error: Error) => error.message
-        );
-      if (outcome === "resolve") finish();
-      else fail(new Error("late setup failure"));
+        .then(() => "accepted", rejectionMessage);
+      if (outcome === "resolve") {
+        finish();
+      } else {
+        fail(new Error("late setup failure"));
+      }
       await pending;
       try {
         expect(claim).toMatch(/active or pending/);
@@ -502,14 +533,14 @@ for (const outcome of ["resolve", "reject"] as const) {
       metadata: { regionId: "new" },
     };
     const slots = new Map<string, () => void>();
-    let finish = () => {};
-    let fail: (error: Error) => void = () => {};
+    let finish = noop;
+    let fail: (error: Error) => void = noop;
     const nativeObserver = new Promise<void>((resolve, reject) => {
       finish = resolve;
       fail = reject;
     });
     let persisted = false;
-    let stale = () => {};
+    let stale = noop;
     jest
       .mocked(Maplibre.getPacks)
       .mockImplementation(async () => (persisted ? [created] : []));
@@ -522,7 +553,9 @@ for (const outcome of ["resolve", "reject"] as const) {
       .mockImplementation(async (_options, progress, error) => {
         // Native persistence exposes the generated ID before the SDK installs its listener.
         persisted = true;
-        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 0);
+        });
         stale = () => {
           progress(created, {
             id: created.id,
@@ -548,17 +581,21 @@ for (const outcome of ["resolve", "reject"] as const) {
     const pending = old
       .command("offline-create", { id: "new" })
       .catch(() => undefined);
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
     old.dispose();
     const claim = await replacement
       .command("offline-subscribe", { id: "new" })
-      .then(
-        () => "accepted",
-        (error: Error) => error.message
-      );
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    if (outcome === "resolve") finish();
-    else fail(new Error("persisted observer failure"));
+      .then(() => "accepted", rejectionMessage);
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 0);
+    });
+    if (outcome === "resolve") {
+      finish();
+    } else {
+      fail(new Error("persisted observer failure"));
+    }
     await pending;
     try {
       expect(claim).toMatch(/active or pending/);

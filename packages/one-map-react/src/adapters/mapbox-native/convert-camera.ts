@@ -18,8 +18,8 @@ import {
   lngLatFromWrapper,
   normalizePadding,
   rejectNativeEasing,
-  type NativeBoundsSnapshot,
 } from "../shared/index.js";
+import type { NativeBoundsSnapshot } from "../shared/index.js";
 
 /**
  * Converts shared camera fields into RNMapbox `Camera.defaultSettings`.
@@ -43,15 +43,18 @@ export const toRnmapboxDefaultSettings = (
   return toRnmapboxViewState(nativeInitialCamera(viewState));
 };
 
-const toRnmapboxViewState = (viewState: NativeCameraTarget): CameraStop => ({
-  centerCoordinate: nativeCameraCenter(viewState),
-  zoomLevel: viewState.zoom,
-  heading: viewState.bearing,
-  pitch: viewState.pitch,
-  ...(viewState.padding === undefined
-    ? {}
-    : { padding: toRnmapboxPadding(viewState.padding) }),
-});
+const toRnmapboxViewState = (viewState: NativeCameraTarget): CameraStop => {
+  const stop: CameraStop = {
+    centerCoordinate: nativeCameraCenter(viewState),
+    zoomLevel: viewState.zoom,
+    heading: viewState.bearing,
+    pitch: viewState.pitch,
+  };
+  if (viewState.padding !== undefined) {
+    stop.padding = toRnmapboxPadding(viewState.padding);
+  }
+  return stop;
+};
 
 /**
  * Converts a controlled view into RNMapbox camera props.
@@ -115,15 +118,14 @@ export const toRnmapboxStop = (
 ): CameraStop => {
   rejectNativeEasing(options.easing);
 
-  return {
-    type: "CameraStop",
-    ...(options.center === undefined
-      ? {}
-      : { centerCoordinate: lngLatFromWrapper(options.center) }),
-    ...(options.zoom === undefined ? {} : { zoomLevel: options.zoom }),
-    ...toRnmapboxMovementOptions(options),
-    animationMode,
-  };
+  const stop: CameraStop = { type: "CameraStop" };
+  if (options.center !== undefined) {
+    stop.centerCoordinate = lngLatFromWrapper(options.center);
+  }
+  if (options.zoom !== undefined) {
+    stop.zoomLevel = options.zoom;
+  }
+  return { ...stop, ...toRnmapboxMovementOptions(options), animationMode };
 };
 
 /**
@@ -173,20 +175,31 @@ export const toRnmapboxZoomStop = (
     duration === 0 ? "none" : "easeTo"
   );
 
+type RnmapboxMovementOptions = Pick<
+  CameraStop,
+  "heading" | "pitch" | "padding" | "animationDuration"
+>;
+
 const toRnmapboxMovementOptions = (
   options: Pick<
     NativeFitBoundsOptions,
     "bearing" | "pitch" | "padding" | "duration"
   >
-) => ({
-  ...(options.bearing === undefined ? {} : { heading: options.bearing }),
-  ...(options.pitch === undefined ? {} : { pitch: options.pitch }),
-  ...(options.padding === undefined
-    ? {}
-    : { padding: toRnmapboxPadding(options.padding) }),
-  ...(options.duration === undefined
-    ? {}
-    : { animationDuration: options.duration }),
-});
+): RnmapboxMovementOptions => {
+  const movement: RnmapboxMovementOptions = {};
+  if (options.bearing !== undefined) {
+    movement.heading = options.bearing;
+  }
+  if (options.pitch !== undefined) {
+    movement.pitch = options.pitch;
+  }
+  if (options.padding !== undefined) {
+    movement.padding = toRnmapboxPadding(options.padding);
+  }
+  if (options.duration !== undefined) {
+    movement.animationDuration = options.duration;
+  }
+  return movement;
+};
 
 type PaddingOrNumber = Parameters<typeof normalizePadding>[0];

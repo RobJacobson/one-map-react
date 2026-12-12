@@ -2,25 +2,25 @@ import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 
 import { act, fireEvent, render } from "@testing-library/react";
+import type { default as MapboxGL } from "mapbox-gl";
 import {
-  type ComponentType,
-  type Context,
   createContext,
-  type ReactNode,
   StrictMode,
   useContext,
   useEffect,
   useMemo,
   useState,
 } from "react";
+import type { ComponentType, Context, ReactNode } from "react";
 import { expect, test, vi } from "vite-plus/test";
 
-import {
-  Tf07Scene,
-  type Tf07Probe,
-} from "../../example-map/src/scenarios/Tf07Scene.js";
+import { Tf07Scene } from "../../example-map/src/scenarios/Tf07Scene.js";
+import type { Tf07Probe } from "../../example-map/src/scenarios/Tf07Scene.js";
 
-type Sdk = Pick<(typeof import("mapbox-gl"))["default"], "Popup" | "Evented">;
+type MapboxRenderer = typeof MapboxGL extends { default: infer Renderer }
+  ? Renderer
+  : typeof MapboxGL;
+type Sdk = Pick<MapboxRenderer, "Popup" | "Evented">;
 type PopupProps = {
   longitude: number;
   latitude: number;
@@ -43,7 +43,9 @@ const runtime = vi.hoisted(() => ({
 const MapBoundary = ({ children }: { children?: ReactNode }) => {
   const sdk = runtime.sdk;
   const Context = runtime.context;
-  if (!sdk || !Context) throw new Error("Pinned popup context was not loaded.");
+  if (!sdk || !Context) {
+    throw new Error("Pinned popup context was not loaded.");
+  }
   const map = useMemo(() => {
     const container = document.createElement("div");
     return Object.assign(new sdk.Evented(), {
@@ -59,7 +61,9 @@ const MapBoundary = ({ children }: { children?: ReactNode }) => {
       },
       _canvasContainer: container,
       getContainer: () => {
-        if (!container.isConnected) document.body.appendChild(container);
+        if (!container.isConnected) {
+          document.body.append(container);
+        }
         return container;
       },
       _getUIString: () => "Close popup",
@@ -82,11 +86,15 @@ const MapBoundary = ({ children }: { children?: ReactNode }) => {
   useEffect(() => {
     let mounted = true;
     void Promise.resolve().then(() => {
-      if (mounted) setReady(true);
+      if (mounted) {
+        setReady(true);
+      }
     });
     return () => {
       mounted = false;
-      if (removeMap) map.fire("remove");
+      if (removeMap) {
+        map.fire("remove");
+      }
       map._canvasContainer.remove();
     };
   }, [map, removeMap]);
@@ -116,12 +124,13 @@ const loadPopup = async (backend: "mapbox" | "maplibre") => {
     dirname(wrapperRequire.resolve(`@vis.gl/react-${backend}`)),
     "../src/components"
   );
-  const { Popup } = (await import(/* @vite-ignore */ `${source}/popup.ts`)) as {
-    Popup: ComponentType<PopupProps>;
-  };
-  const { MapContext } = (await import(
-    /* @vite-ignore */ `${source}/map.tsx`
-  )) as { MapContext: NonNullable<typeof runtime.context> };
+  const popupModule: { Popup: ComponentType<PopupProps> } = await import(
+    /* @vite-ignore */ `${source}/popup.ts`
+  );
+  const mapModule: { MapContext: NonNullable<typeof runtime.context> } =
+    await import(/* @vite-ignore */ `${source}/map.tsx`);
+  const { Popup } = popupModule;
+  const { MapContext } = mapModule;
   runtime.context = MapContext;
   runtime.sdk =
     backend === "mapbox"
@@ -138,14 +147,15 @@ const closePopup = () => {
   const button = document.querySelector(
     ".mapboxgl-popup-close-button, .maplibregl-popup-close-button"
   );
-  if (!button)
+  if (!button) {
     throw new Error("The current SDK popup close button is missing.");
+  }
   fireEvent.click(button);
 };
 
 const isReportEvent =
   (event: string) =>
-  ([name]: unknown[]): boolean =>
+  ([name]: Array<unknown>): boolean =>
     name === event;
 
 test.each(["mapbox", "maplibre"] as const)(
@@ -232,7 +242,9 @@ test.each([
       probe = value;
     };
     const configure = (action: "popup" | "remount" | "style") => {
-      if (!probe) throw new Error("Scene probe is not attached.");
+      if (!probe) {
+        throw new Error("Scene probe is not attached.");
+      }
       probe.configure(action);
     };
     const tree = (theme: string) => {
@@ -279,7 +291,9 @@ test.each([
     expect(view.queryByText("updated: 1")).toBeNull();
     act(() => configure("popup"));
     const old = callbacks.at(-1);
-    if (!old) throw new Error("Old callback capture is missing.");
+    if (!old) {
+      throw new Error("Old callback capture is missing.");
+    }
     await act(async () => configure("remount"));
     expect(count("popup-close")).toBe(1);
     expect(view.getByText("updated: 0")).toBeTruthy();

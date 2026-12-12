@@ -1,11 +1,5 @@
-import type {
-  MapProps as MapboxWebProps,
-  MapRef as MapboxWebRef,
-} from "react-map-gl/mapbox";
-import type {
-  MapProps as MaplibreWebProps,
-  MapRef as MaplibreWebRef,
-} from "react-map-gl/maplibre";
+import type { MapProps as MapboxWebProps } from "react-map-gl/mapbox";
+import type { MapProps as MaplibreWebProps } from "react-map-gl/maplibre";
 
 /**
  * Selects constructor options for the examples' canvas observations.
@@ -18,16 +12,22 @@ export const renderingBufferOptions = (
   | { preserveDrawingBuffer: true }
   | { canvasContextAttributes: { preserveDrawingBuffer: true } }
   | undefined => {
-  if (backend === "mapbox-web")
+  if (backend === "mapbox-web") {
     return {
       preserveDrawingBuffer: true as const,
     } satisfies MapboxWebProps;
-  if (backend === "maplibre-web")
+  }
+  if (backend === "maplibre-web") {
     return {
       canvasContextAttributes: { preserveDrawingBuffer: true },
     } satisfies MaplibreWebProps;
+  }
   return undefined;
 };
+
+interface CanvasCaptureMap {
+  getCanvas(): Pick<HTMLCanvasElement, "toDataURL">;
+}
 
 /**
  * Reads the selected renderer for the example harness; inclusion follows that SDK.
@@ -39,12 +39,17 @@ export const renderingBufferOptions = (
  */
 export const captureRendering = async (
   backend: string,
-  map: Pick<MapboxWebRef | MaplibreWebRef, "getCanvas"> | null,
+  map: CanvasCaptureMap | null,
   output: "data-url" | "file" = "data-url"
 ): Promise<{ uri: string }> => {
-  if (!map) throw new Error("Observation map is not attached.");
-  if (backend !== "mapbox-web" && backend !== "maplibre-web")
+  if (!map) {
+    throw new Error("Observation map is not attached.");
+  }
+  if (backend !== "mapbox-web" && backend !== "maplibre-web") {
     throw new Error(`Unknown browser observation backend: ${backend}`);
-  if (output === "file") throw new Error("Browser observations use data URLs.");
+  }
+  if (output === "file") {
+    throw new Error("Browser observations use data URLs.");
+  }
   return { uri: map.getCanvas().toDataURL("image/png") };
 };

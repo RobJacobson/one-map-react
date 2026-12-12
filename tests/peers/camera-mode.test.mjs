@@ -12,7 +12,9 @@ import {
 } from "../../packages/one-map-react/src/adapters/mapbox-native/convert-camera.ts";
 
 if (process.platform !== "darwin") {
-  console.log("SKIP native camera mode regression: requires Xcode.");
+  process.stdout.write(
+    "SKIP native camera mode regression: requires Xcode." + "\n"
+  );
   process.exit(0);
 }
 
@@ -35,9 +37,11 @@ const swift = (source) => {
   const result = spawnSync(
     "xcrun",
     ["swift", "-module-cache-path", join(temporary, "swift-cache"), file],
-    { encoding: "utf8", timeout: 60000 }
+    { encoding: "utf8", timeout: 60_000 }
   );
-  if (result.error) throw result.error;
+  if (result.error) {
+    throw result.error;
+  }
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   return result.stdout.trim();
 };
@@ -125,9 +129,11 @@ int main(int argc, char **argv) { @autoreleasepool {
     const result = spawnSync(command, args, {
       cwd: temporary,
       encoding: "utf8",
-      timeout: 60000,
+      timeout: 60_000,
     });
-    if (result.error) throw result.error;
+    if (result.error) {
+      throw result.error;
+    }
     assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
   }
 };
@@ -241,8 +247,9 @@ print(String(data: try! JSONSerialization.data(withJSONObject: results), encodin
     nativeModes.Move,
     "Preserve the existing Move alias"
   );
-  console.log(
-    `PASS ${JSON.parse(readFileSync(join(peer, "package.json"))).version}: wrapper-to-iOS camera dispatch and follow handoff`
+  process.stdout.write(
+    `PASS ${JSON.parse(readFileSync(join(peer, "package.json"))).version}: wrapper-to-iOS camera dispatch and follow handoff` +
+      "\n"
   );
 } finally {
   rmSync(temporary, { recursive: true, force: true });

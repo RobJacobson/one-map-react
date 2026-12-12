@@ -52,7 +52,7 @@ export const acceptanceScenario = (value: string): AcceptanceScenario => {
  */
 export const webAcceptanceScenarios = (
   backend: ExampleBackend
-): readonly AcceptanceScenario[] => {
+): ReadonlyArray<AcceptanceScenario> => {
   const isAvailableOnWeb = (scenario: AcceptanceScenario) =>
     scenario !== "tf06-lifetimes" &&
     scenario !== "tf07-retained" &&
@@ -62,6 +62,11 @@ export const webAcceptanceScenarios = (
 
   return acceptanceScenarios.filter(isAvailableOnWeb);
 };
+
+interface WebAcceptanceSelection {
+  readonly backend: ExampleBackend;
+  readonly scenario: AcceptanceScenario | undefined;
+}
 
 /**
  * Reads the explicit workspace query while preserving existing runner queries.
@@ -73,10 +78,7 @@ export const webAcceptanceScenarios = (
  */
 export const webAcceptanceSelection = (
   search: string
-): {
-  readonly backend: ExampleBackend;
-  readonly scenario: AcceptanceScenario | undefined;
-} => {
+): WebAcceptanceSelection => {
   const query = new URLSearchParams(search);
   const backend = query.get("engine") ?? "maplibre";
   if (backend !== "mapbox" && backend !== "maplibre") {

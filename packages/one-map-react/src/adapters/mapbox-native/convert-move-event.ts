@@ -15,7 +15,7 @@ import { nativeClick } from "../shared/index.js";
  * @throws When `center` has no longitude or latitude.
  */
 export const moveEventFromRnmapbox = (
-  center: readonly number[],
+  center: ReadonlyArray<number>,
   zoom: number,
   heading: number,
   pitch: number,
@@ -50,7 +50,7 @@ export const moveEventFromRnmapbox = (
  * @throws When the geometry or screen point is missing.
  */
 export const clickEventFromRnmapbox = (feature: {
-  readonly geometry?: { readonly coordinates?: readonly number[] };
+  readonly geometry?: { readonly coordinates?: ReadonlyArray<number> };
   readonly properties?: {
     readonly screenPointX?: number;
     readonly screenPointY?: number;

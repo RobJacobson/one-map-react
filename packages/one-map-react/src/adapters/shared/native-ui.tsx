@@ -1,21 +1,14 @@
 import {
-  type ComponentType,
   forwardRef,
-  type ReactElement,
-  type Ref,
-  type RefObject,
   useCallback,
   useId,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
 } from "react";
-import {
-  AppState,
-  type GestureResponderEvent,
-  View,
-  type ViewProps,
-} from "react-native";
+import type { ComponentType, ReactElement, Ref, RefObject } from "react";
+import { AppState, View } from "react-native";
+import type { GestureResponderEvent, ViewProps } from "react-native";
 
 import type { LngLat, Point } from "../../contracts/index.js";
 import type {
@@ -101,8 +94,9 @@ export const createNativeUI = (
         () => ({
           refresh: async () => {
             if (isAnnotation) {
-              if (!annotationRef.current)
+              if (!annotationRef.current) {
                 throw new Error("Annotation is detached.");
+              }
               await annotationRef.current.refresh();
             }
           },
@@ -145,6 +139,7 @@ export const createNativeUI = (
       );
     }
   );
+  NativeMarker.displayName = "NativeMarker";
 
   return {
     Marker: NativeMarker,
@@ -168,8 +163,9 @@ export const useNativeAnnotationRefresh = (
     () => ({
       refresh: async () => {
         const annotation = annotationRef.current;
-        if (!annotation)
+        if (!annotation) {
           throw new Error(`${wrapperName} annotation is detached.`);
+        }
         annotation.refresh();
       },
     }),
@@ -211,7 +207,9 @@ const composeViewResponders = (
   responders: ActivationResponders | undefined,
   hostProps: ViewProps | undefined
 ): ViewProps => {
-  if (!responders) return hostProps ?? {};
+  if (!responders) {
+    return hostProps ?? {};
+  }
   return {
     ...hostProps,
     onStartShouldSetResponder: composeStartResponder(
@@ -267,7 +265,9 @@ const useNativeMarkerActivation = (
     // Home can transform native touch coordinates before touch cancellation arrives.
     const subscription = AppState.addEventListener("change", (state) => {
       foreground.current = state === "active";
-      if (!foreground.current) cancel();
+      if (!foreground.current) {
+        cancel();
+      }
     });
     return () => {
       subscription.remove();
@@ -279,13 +279,16 @@ const useNativeMarkerActivation = (
     cancel();
   }, [props.longitude, props.latitude, cancel]);
 
-  if (!enabled) return undefined;
+  if (!enabled) {
+    return undefined;
+  }
   return {
     // Fabric blocks native scrolling below a responder ancestor; observe only.
     onStartShouldSetResponder: (event) => {
-      if (event)
+      if (event) {
         eligible.current =
           foreground.current && event.nativeEvent.touches.length === 1;
+      }
       return false;
     },
     onResponderTerminate: cancel,
@@ -308,8 +311,9 @@ const useNativeMarkerActivation = (
             event.nativeEvent.pageX - origin.current[0],
             event.nativeEvent.pageY - origin.current[1]
           ) > 8)
-      )
+      ) {
         cancel();
+      }
     },
     onTouchEnd: (event) => {
       const activate =
@@ -317,7 +321,9 @@ const useNativeMarkerActivation = (
         foreground.current &&
         event.nativeEvent.touches.length === 0;
       cancel();
-      if (activate) click();
+      if (activate) {
+        click();
+      }
     },
     onTouchCancel: cancel,
   };
@@ -326,14 +332,17 @@ const useNativeMarkerActivation = (
 /** Leaves overflowing child content with its native scroll host, bounded to this marker. */
 const startsInScrollableChild = (event: GestureResponderEvent): boolean => {
   const target = event.target;
-  if (!target || typeof target !== "object") return false;
+  if (!target || typeof target !== "object") {
+    return false;
+  }
   let node: typeof target.parentElement = target;
   while (node && node !== event.currentTarget) {
     if (
       (node.clientHeight > 0 && node.scrollHeight > node.clientHeight) ||
       (node.clientWidth > 0 && node.scrollWidth > node.clientWidth)
-    )
+    ) {
       return true;
+    }
     node = node.parentElement;
   }
   return false;

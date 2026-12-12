@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { isRecord } from "../adapters/shared/index.js";
+
 /**
  * Throws when a creation option of an owned resource changes between renders.
  *
@@ -12,9 +14,9 @@ import { useState } from "react";
  * @param options - Creation options captured for this render.
  * @throws When an option value differs from the first render.
  */
-export const useStableOptions = (
+export const useStableOptions = <Options extends object>(
   owner: string,
-  options: Readonly<Record<string, unknown>>
+  options: Options
 ): void => {
   const [initial] = useState(() => options);
 
@@ -37,10 +39,13 @@ export const useStableOptions = (
  * @param next - Options from the current render.
  * @returns The first changed key, or `undefined`.
  */
-export const changedOptionKey = (
-  previous: Readonly<Record<string, unknown>>,
-  next: Readonly<Record<string, unknown>>
+export const changedOptionKey = <Previous extends object, Next extends object>(
+  previous: Previous,
+  next: Next
 ): string | undefined => {
+  if (!isRecord(previous) || !isRecord(next)) {
+    return undefined;
+  }
   const keys = new Set([...Object.keys(previous), ...Object.keys(next)]);
 
   for (const key of keys) {
@@ -71,8 +76,10 @@ const optionValueEquals = (left: unknown, right: unknown): boolean => {
   return false;
 };
 
-const isPlainRecord = (value: unknown): value is Record<string, unknown> => {
-  if (typeof value !== "object" || value === null) return false;
-  const prototype = Object.getPrototypeOf(value);
+const isPlainRecord = (value: unknown): value is object => {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 };

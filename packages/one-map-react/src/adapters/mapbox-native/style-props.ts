@@ -1,4 +1,11 @@
+import type { MapView } from "@rnmapbox/maps";
+import type { ComponentProps } from "react";
+
 import type { MapStyle } from "../../contracts/index.js";
+
+type RnmapboxStyleProps = Readonly<
+  Pick<ComponentProps<typeof MapView>, "styleURL" | "styleJSON">
+>;
 
 /**
  * Converts a shared `mapStyle` into RNMapbox `styleURL` or serialized
@@ -9,7 +16,7 @@ import type { MapStyle } from "../../contracts/index.js";
  */
 export const toRnmapboxStyleProps = (
   mapStyle: MapStyle
-): { readonly styleURL?: string; readonly styleJSON?: string } => {
+): RnmapboxStyleProps => {
   if (typeof mapStyle === "string") {
     return { styleURL: mapStyle, styleJSON: undefined };
   }

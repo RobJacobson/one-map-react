@@ -9,12 +9,8 @@ import {
   RasterLayer,
   SymbolLayer,
 } from "@rnmapbox/maps";
-import {
-  type Component,
-  type ComponentProps,
-  type ReactElement,
-  useState,
-} from "react";
+import { useState } from "react";
+import type { Component, ComponentProps, ReactElement } from "react";
 
 import type { LayerProps } from "../../contracts/index.js";
 import { useLayerOptions } from "../../facade/index.js";
@@ -46,7 +42,9 @@ export const MapboxNativeLayer = (props: LayerProps): ReactElement => {
 const useLayerPlacementKey = (beforeId: string | undefined): number => {
   const anchored = beforeId !== undefined;
   const [previous, setPrevious] = useState({ anchored, key: 0 });
-  if (previous.anchored === anchored) return previous.key;
+  if (previous.anchored === anchored) {
+    return previous.key;
+  }
   const key = anchored ? previous.key : previous.key + 1;
   setPrevious({ anchored, key });
   return key;
@@ -75,10 +73,14 @@ const nativeLayers: Record<LayerProps["type"], RnmapboxLayer> = {
 };
 
 /** Snapshots the merged style with the field names RNMapbox expects. */
-const toRnmapboxLayerStyle = (style: object): Record<string, unknown> => {
-  const entries: [string, unknown][] = [];
+type LayerStyle = NonNullable<LayerProps["paint"] | LayerProps["layout"]>;
+
+const toRnmapboxLayerStyle = (style: LayerStyle) => {
+  const entries: Array<[string, ReturnType<typeof omitUndefinedFields>]> = [];
   for (const [key, value] of Object.entries(style)) {
-    if (value === undefined) continue;
+    if (value === undefined) {
+      continue;
+    }
     entries.push([toNativeLayerStyleKey(key), omitUndefinedFields(value)]);
   }
   return Object.fromEntries(entries);
@@ -92,7 +94,7 @@ interface PortableLayerFields {
   readonly beforeId?: string;
   readonly minzoom?: number;
   readonly maxzoom?: number;
-  readonly filter?: readonly unknown[];
+  readonly filter?: ReadonlyArray<unknown>;
   readonly "source-layer"?: string;
 }
 
@@ -110,6 +112,7 @@ const rnmapboxLayerFields = (props: PortableLayerFields) => ({
   maxZoomLevel: props.maxzoom,
   belowLayerID: props.beforeId,
   // Snapshot the intact filter. RNMapbox forwards it for renderer validation.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The copied filter expression is validated by RNMapbox’s renderer.
   filter: omitUndefinedFields(props.filter) as ComponentProps<
     typeof LineLayer
   >["filter"],

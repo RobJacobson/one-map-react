@@ -1,6 +1,10 @@
 import { lngLatFromWrapper } from "../adapters/shared/index.js";
 import type { GeolocationPosition } from "../contracts/index.js";
 
+type PositionSnapshot = {
+  -readonly [Name in keyof GeolocationPosition]: GeolocationPosition[Name];
+};
+
 /**
  * Snapshots a supplied location, preserving its available measurements.
  *
@@ -16,9 +20,7 @@ export const validatePosition = (
     throw new Error("Location latitude is out of range.");
   }
 
-  const snapshot: {
-    -readonly [Name in keyof GeolocationPosition]: GeolocationPosition[Name];
-  } = { lngLat };
+  const snapshot: PositionSnapshot = { lngLat };
   for (const name of [
     "accuracy",
     "timestamp",
@@ -26,7 +28,9 @@ export const validatePosition = (
     "speed",
   ] as const) {
     const value = position[name];
-    if (value === undefined) continue;
+    if (value === undefined) {
+      continue;
+    }
     if (!Number.isFinite(value) || value < 0) {
       throw new Error(`Location ${name} must be finite and nonnegative.`);
     }
@@ -34,7 +38,9 @@ export const validatePosition = (
   }
   for (const name of ["altitude", "course"] as const) {
     const value = position[name];
-    if (value === undefined) continue;
+    if (value === undefined) {
+      continue;
+    }
     if (!Number.isFinite(value)) {
       throw new Error(`Location ${name} must be finite.`);
     }

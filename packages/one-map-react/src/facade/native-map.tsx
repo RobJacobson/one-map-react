@@ -1,16 +1,19 @@
 import {
-  type ComponentType,
-  type ForwardRefExoticComponent,
-  type PropsWithoutRef,
+  createElement,
   createContext,
   forwardRef,
-  type ReactElement,
-  type ReactNode,
-  type RefAttributes,
   useContext,
   useMemo,
   useState,
   useSyncExternalStore,
+} from "react";
+import type {
+  ComponentType,
+  ForwardRefExoticComponent,
+  PropsWithoutRef,
+  ReactElement,
+  ReactNode,
+  RefAttributes,
 } from "react";
 import type { ViewProps } from "react-native";
 
@@ -19,13 +22,15 @@ import type { MapRef } from "../contracts/index.js";
 import type { NativeMapInputs, NativeMarkerEvent } from "../contracts/index.js";
 import type { SourceProps } from "../contracts/index.js";
 import type { MarkerProps, MarkerRef } from "../contracts/index.js";
-import { createMapRegistry, type MapRegistry } from "./map-registry.js";
-import {
-  MapSessionContext,
-  type NativeAdapterLoad,
-  type NativeComponents,
+import { createMapRegistry } from "./map-registry.js";
+import type { MapRegistry } from "./map-registry.js";
+import { MapSessionContext } from "./MapSessionContext.js";
+import type {
+  NativeAdapterLoad,
+  NativeComponents,
 } from "./MapSessionContext.js";
-import { type ForwardedMapMethodKey, MountedMap } from "./MountedMap.js";
+import { MountedMap } from "./MountedMap.js";
+import type { ForwardedMapMethodKey } from "./MountedMap.js";
 import { useSourceOptions } from "./Source.js";
 import { useMarkerOptions } from "./UI.js";
 
@@ -112,11 +117,15 @@ export const createNativeMapBinding = <
     );
     // The component bundle identifies the entry that created this handle.
     const current =
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The component bundle identifies the concrete handle binding.
       session?.components === components ? (session.map as Handle) : undefined;
     return useMemo(() => {
       // Map IDs are arbitrary strings, including names inherited from Object.prototype.
-      const maps: Record<string, Handle | undefined> = Object.create(null);
-      for (const [id, map] of named ?? []) maps[id] = map;
+      const maps: Record<string, Handle | undefined> = {};
+      Object.setPrototypeOf(maps, null);
+      for (const [id, map] of named ?? []) {
+        maps[id] = map;
+      }
       maps.current = current;
       return maps;
     }, [named, current]);
@@ -130,6 +139,7 @@ export const createNativeMapBinding = <
     return (
       <MountedMap
         // forwardRef props erase the concrete Props generic on this binding.
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React forwardRef removed the ref before supplying these props.
         props={props as Props}
         implementation={implementation}
         components={components}
@@ -138,6 +148,7 @@ export const createNativeMapBinding = <
       />
     );
   });
+  NativeMap.displayName = "NativeMap";
 
   const Marker = forwardRef<MarkerRef, NativeMarkerProps>((props, ref) => {
     const { onClick, ...marker } = props;
@@ -150,19 +161,23 @@ export const createNativeMapBinding = <
         onClick={
           onClick === undefined
             ? undefined
-            : ({ lngLat, point }) =>
-                onClick({
-                  lngLat: nativeLngLat(lngLat),
-                  ...(point === undefined ? {} : { point: nativePoint(point) }),
-                })
+            : ({ lngLat, point }) => {
+                const coordinate = nativeLngLat(lngLat);
+                onClick(
+                  point === undefined
+                    ? { lngLat: coordinate }
+                    : { lngLat: coordinate, point: nativePoint(point) }
+                );
+              }
         }
       />
     );
   });
+  Marker.displayName = "Marker";
 
   const Source = (props: SourceProps): ReactElement => {
     useSourceOptions(props);
-    return <components.Source {...props} />;
+    return createElement(components.Source, { ...props });
   };
 
   return { Map: NativeMap, MapProvider, useMap, Marker, Source };

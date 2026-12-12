@@ -1,7 +1,5 @@
 import type { GeolocationPosition, LngLat } from "one-map-react";
 import {
-  type ReactNode,
-  type ComponentType,
   createContext,
   useCallback,
   useContext,
@@ -9,13 +7,11 @@ import {
   useRef,
   useState,
 } from "react";
+import type { ReactNode, ComponentType } from "react";
 
 import type { NativeLocationButtonProps } from "./NativeLocationButton.js";
-import {
-  coordinateTuple,
-  type WebSceneComponents,
-  type SceneMap,
-} from "./scene-components.js";
+import { coordinateTuple } from "./scene-components.js";
+import type { WebSceneComponents, SceneMap } from "./scene-components.js";
 import { WebPosition } from "./WebPosition.js";
 
 type FocusAction = "remove" | "restore" | "theme";
@@ -90,10 +86,15 @@ export const WebTf07Focused = ({
   useEffect(() => {
     const probe = {
       configure: (action: FocusAction) => {
-        if (action === "remove") setMounted(false);
-        else if (action === "restore") setMounted(true);
-        else if (action === "theme") setTheme("updated");
-        else throw new Error("Unknown focused UI action.");
+        if (action === "remove") {
+          setMounted(false);
+        } else if (action === "restore") {
+          setMounted(true);
+        } else if (action === "theme") {
+          setTheme("updated");
+        } else {
+          throw new Error("Unknown focused UI action.");
+        }
       },
       read: async () => {
         const [center, zoom] = await Promise.all([
@@ -109,7 +110,9 @@ export const WebTf07Focused = ({
     };
     window.__tf07Focused = probe;
     return () => {
-      if (window.__tf07Focused === probe) delete window.__tf07Focused;
+      if (window.__tf07Focused === probe) {
+        delete window.__tf07Focused;
+      }
     };
   }, []);
   return (

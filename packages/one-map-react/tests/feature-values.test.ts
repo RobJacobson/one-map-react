@@ -10,10 +10,7 @@ import {
   isScreenBounds,
   nativeRenderedQuery,
 } from "../src/adapters/shared/index.js";
-import type {
-  FeatureIdentifier,
-  FeatureState,
-} from "../src/contracts/index.js";
+import type { FeatureState } from "../src/contracts/index.js";
 import type { GeoJsonFeature } from "../src/contracts/index.js";
 
 describe("featuresFromWrapper", () => {
@@ -65,7 +62,7 @@ describe("featuresFromWrapper", () => {
         geometry: { type: "CustomGeometry", coordinates: { x: 1 } },
       },
       { ...point, properties: undefined, geometry: { type: "CustomGeometry" } },
-    ] satisfies readonly GeoJsonFeature[];
+    ] satisfies ReadonlyArray<GeoJsonFeature>;
 
     expect(featuresFromWrapper(features, "querySourceFeatures")).toBe(features);
   });
@@ -117,8 +114,8 @@ describe("featuresFromWrapper", () => {
   });
 
   test("rejects a sparse feature array", () => {
-    const features = [point, point];
-    delete features[1];
+    const features = [point];
+    features.length = 2;
 
     expect(() => featuresFromWrapper(features, "querySourceFeatures")).toThrow(
       "querySourceFeatures returned an invalid feature at index 1."
@@ -126,8 +123,8 @@ describe("featuresFromWrapper", () => {
   });
 
   test("rejects a sparse geometry collection", () => {
-    const geometries = [point.geometry, point.geometry];
-    delete geometries[1];
+    const geometries = [point.geometry];
+    geometries.length = 2;
     const feature = {
       ...point,
       geometry: { type: "GeometryCollection", geometries },
@@ -150,7 +147,7 @@ describe("featuresFromWrapper", () => {
   });
 
   test("preserves an empty result as an empty array", () => {
-    const features: readonly GeoJsonFeature[] = [];
+    const features: ReadonlyArray<GeoJsonFeature> = [];
 
     expect(
       featuresFromWrapper(
@@ -246,21 +243,15 @@ test.each([
     ],
   },
 ])("native rendered query rejects a rectangle with $target", ({ target }) => {
-  expect(() =>
-    nativeRenderedQuery(
-      target as unknown as Parameters<typeof nativeRenderedQuery>[0]
-    )
-  ).toThrow("A rendered query rectangle must contain exactly two corners.");
+  expect(() => nativeRenderedQuery(target)).toThrow(
+    "A rendered query rectangle must contain exactly two corners."
+  );
 });
 
 test.each([null, 42, "viewport", true, 1n, Symbol("viewport"), () => {}])(
   "native rendered query rejects a non-object target (%s)",
   (target) => {
-    expect(() =>
-      nativeRenderedQuery(
-        target as unknown as Parameters<typeof nativeRenderedQuery>[0]
-      )
-    ).toThrow(
+    expect(() => nativeRenderedQuery(target)).toThrow(
       "A rendered query target must be a point, rectangle, or options object."
     );
   }
@@ -269,10 +260,9 @@ test.each([null, 42, "viewport", true, 1n, Symbol("viewport"), () => {}])(
 test.each([{ x: 10 }, { y: 20 }])(
   "native rendered query rejects an incomplete point (%j)",
   (target) => {
-    expect(() =>
-      // @ts-expect-error Exercise a raw JavaScript point.
-      nativeRenderedQuery(target, { layers: ["roads"] })
-    ).toThrow("A map point must contain x and y.");
+    expect(() => nativeRenderedQuery(target, { layers: ["roads"] })).toThrow(
+      "A map point must contain x and y."
+    );
   }
 );
 
@@ -330,7 +320,7 @@ describe("assertFeatureIdentifier", () => {
       },
       get id() {
         idReads += 1;
-        return idReads === 1 ? 7 : (undefined as unknown as number);
+        return idReads === 1 ? 7 : undefined;
       },
       get sourceLayer() {
         sourceLayerReads += 1;
@@ -351,9 +341,7 @@ describe("assertFeatureIdentifier", () => {
   test.each([null, undefined, [], ["routes", 1], "routes", 42])(
     "rejects a non-object or array identifier: %p",
     (value) => {
-      expect(() =>
-        assertFeatureIdentifier(value as unknown as FeatureIdentifier)
-      ).toThrow("nonempty string");
+      expect(() => assertFeatureIdentifier(value)).toThrow("nonempty string");
     }
   );
 
@@ -373,7 +361,7 @@ describe("assertFeatureIdentifier", () => {
     expect(() =>
       assertFeatureIdentifier({
         source: "routes",
-        id: undefined as unknown as string,
+        id: undefined,
       })
     ).toThrow("string or number id");
   });
@@ -398,22 +386,22 @@ describe("copyValidatedFeatureState", () => {
   test.each([[], [1], null, undefined, "selected", 42, true])(
     "rejects a top-level array, null, or primitive state: %p",
     (value) => {
-      expect(() =>
-        copyValidatedFeatureState(value as unknown as FeatureState)
-      ).toThrow("must be an object");
+      expect(() => copyValidatedFeatureState(value)).toThrow(
+        "must be an object"
+      );
     }
   );
 
   test("rejects a null value", () => {
-    expect(() =>
-      copyValidatedFeatureState({ selected: null as unknown as boolean })
-    ).toThrow('Feature state key "selected"');
+    expect(() => copyValidatedFeatureState({ selected: null })).toThrow(
+      'Feature state key "selected"'
+    );
   });
 
   test("rejects an undefined value", () => {
-    expect(() =>
-      copyValidatedFeatureState({ selected: undefined as unknown as boolean })
-    ).toThrow("Feature state key");
+    expect(() => copyValidatedFeatureState({ selected: undefined })).toThrow(
+      "Feature state key"
+    );
   });
 
   test("rejects a non-finite number", () => {
@@ -431,17 +419,17 @@ describe("copyValidatedFeatureState", () => {
   test("rejects non-JSON primitive types", () => {
     expect(() =>
       copyValidatedFeatureState({
-        handler: (() => {}) as unknown as boolean,
+        handler: () => {},
       })
     ).toThrow('Feature state key "handler"');
     expect(() =>
       copyValidatedFeatureState({
-        token: Symbol("state") as unknown as string,
+        token: Symbol("state"),
       })
     ).toThrow('Feature state key "token"');
     expect(() =>
       copyValidatedFeatureState({
-        large: 1n as unknown as number,
+        large: 1n,
       })
     ).toThrow('Feature state key "large"');
   });
@@ -449,15 +437,15 @@ describe("copyValidatedFeatureState", () => {
   test("rejects a null nested in an object", () => {
     expect(() =>
       copyValidatedFeatureState({
-        meta: { depth: null as unknown as number },
+        meta: { depth: null },
       })
     ).toThrow("non-finite");
   });
 
   test("rejects a null array element", () => {
-    expect(() =>
-      copyValidatedFeatureState({ tags: [1, null as unknown as number] })
-    ).toThrow("non-finite");
+    expect(() => copyValidatedFeatureState({ tags: [1, null] })).toThrow(
+      "non-finite"
+    );
   });
 
   test("rejects an array consisting only of empty slots", () => {
@@ -470,10 +458,9 @@ describe("copyValidatedFeatureState", () => {
   test("rejects a sparse array hole even with an inherited index property", () => {
     // eslint-disable-next-line unicorn/no-new-array -- A sparse array is intentional invalid input; filling its hole would weaken this validation test.
     const values = new Array<string>(1);
-    const inherited = Object.assign(
-      Object.create(Array.prototype) as Record<number, string>,
-      { 0: "inherited" }
-    );
+    const inherited = Object.assign(Object.create(Array.prototype), {
+      0: "inherited",
+    });
     Object.setPrototypeOf(values, inherited);
 
     expect(() => copyValidatedFeatureState({ values })).toThrow(
@@ -482,8 +469,13 @@ describe("copyValidatedFeatureState", () => {
   });
 
   test.each([0, 1, 2])("rejects an array with a hole at index %i", (index) => {
-    const values = [1, 2, 3];
-    delete values[index];
+    const values: Array<number> = [];
+    values.length = 3;
+    for (const [position, value] of [1, 2, 3].entries()) {
+      if (position !== index) {
+        values[position] = value;
+      }
+    }
 
     expect(() => copyValidatedFeatureState({ values })).toThrow(
       'Feature state key "values"'
@@ -510,7 +502,7 @@ describe("copyValidatedFeatureState", () => {
     let topReads = 0;
     let nestedReads = 0;
     let elementReads = 0;
-    const items: number[] = [];
+    const items: Array<number> = [];
     Object.defineProperty(items, 0, {
       enumerable: true,
       get: () => {
@@ -526,7 +518,7 @@ describe("copyValidatedFeatureState", () => {
       nested: {
         get label() {
           nestedReads += 1;
-          return nestedReads === 1 ? "ok" : (null as unknown as string);
+          return nestedReads === 1 ? "ok" : null;
         },
       },
       items,
@@ -543,21 +535,25 @@ describe("copyValidatedFeatureState", () => {
   });
 
   test("preserves __proto__ keys as own data properties without mutating prototypes", () => {
-    const nested = JSON.parse('{"__proto__":{"polluted":true}}') as Record<
-      string,
-      FeatureState
-    >;
+    const nested: FeatureState = { ["__proto__"]: { polluted: true } };
     const copied = copyValidatedFeatureState({ nested });
-    const copiedNested = copied.nested as Record<string, unknown>;
+    const copiedNested = copied.nested;
+    if (
+      !copiedNested ||
+      typeof copiedNested !== "object" ||
+      Array.isArray(copiedNested)
+    ) {
+      throw new Error("Expected the copied state record.");
+    }
 
     expect(Object.getPrototypeOf(copiedNested)).toBe(Object.prototype);
     expect(Object.hasOwn(copiedNested, "__proto__")).toBe(true);
     expect(copiedNested["__proto__"]).toEqual({ polluted: true });
-    expect((copiedNested as { polluted?: boolean }).polluted).toBeUndefined();
+    expect(copiedNested.polluted).toBeUndefined();
   });
 
   test("ignores elements appended by an array getter during copying", () => {
-    const values: number[] = [0, 2];
+    const values: Array<number> = [0, 2];
     Object.defineProperty(values, 0, {
       enumerable: true,
       configurable: true,
@@ -571,7 +567,7 @@ describe("copyValidatedFeatureState", () => {
   });
 
   test("rejects an array shortened by an element getter during copying", () => {
-    const values: number[] = [0, 2];
+    const values: Array<number> = [0, 2];
     Object.defineProperty(values, 0, {
       enumerable: true,
       configurable: true,
@@ -621,8 +617,8 @@ describe("featureStateFromWrapper", () => {
   });
 
   test("rejects a hole in a nested state array", () => {
-    const values = [1, 2];
-    delete values[1];
+    const values = [1];
+    values.length = 2;
 
     expect(() => featureStateFromWrapper({ details: { values } })).toThrow(
       'Feature state key "details"'
@@ -646,7 +642,10 @@ test("feature-state dispatch copies validated nested values before a caller can 
   const copied = copyValidatedFeatureState(state);
   state.nested.selected = false;
   state.values.push(3);
-  (state.values[1] as { count: number }).count = 9;
+  const entry = state.values[1];
+  if (typeof entry === "object" && entry !== null && "count" in entry) {
+    entry.count = 9;
+  }
   expect(copied).toEqual({
     nested: { selected: true },
     values: [1, { count: 2 }],

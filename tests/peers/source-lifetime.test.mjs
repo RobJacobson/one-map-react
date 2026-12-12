@@ -71,12 +71,15 @@ if (process.argv[2] !== "mapbox") {
   assert.match(missing, /reject\("view_not_attached", err\)/);
   assert.doesNotMatch(missing, /awaitedViews.getOrPut/);
 }
-console.log(
-  "PASS native explicit-state error/family and absent-Fabric-view source boundaries"
+process.stdout.write(
+  "PASS native explicit-state error/family and absent-Fabric-view source boundaries" +
+    "\n"
 );
 
 const runKotlin = getKotlinRunner();
-if (!runKotlin) process.exit(0);
+if (!runKotlin) {
+  process.exit(0);
+}
 
 const section = (file, start, end) => {
   const source = readFileSync(file, "utf8");
@@ -89,7 +92,7 @@ const mapbox = `${mapboxRoot}/android/src/main/`;
 const resolver = readFileSync(
   `${maplibreRoot}/android/src/main/java/org/maplibre/reactnative/utils/ReactTagResolver.kt`,
   "utf8"
-).replace(/^(?:package|import) .*\n/gm, "");
+).replaceAll(/^(?:package|import) .*\n/gm, "");
 const temporary = mkdtempSync(join(tmpdir(), "one-map-source-lifetime-"));
 try {
   const bindgen = join(temporary, "Bindgen.kt");

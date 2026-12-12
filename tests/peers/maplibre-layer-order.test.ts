@@ -27,27 +27,29 @@ const layerKinds = [
 const read = (root: string, path: string) =>
   readFileSync(join(root, path), "utf8");
 
-const run = (command: string, args: string[]) => {
+const run = (command: string, args: Array<string>) => {
   const result = spawnSync(command, args, {
     encoding: "utf8",
     timeout: 60_000,
   });
-  if (result.error) throw result.error;
+  if (result.error) {
+    throw result.error;
+  }
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
 };
 
 const runIos = (root: string, temporary: string) => {
-  const layer = read(root, `${iosPath}/MLRNLayer.m`).replace(
+  const layer = read(root, `${iosPath}/MLRNLayer.m`).replaceAll(
     /^#import.*$/gm,
     ""
   );
-  const header = read(root, `${iosPath}/MLRNLayer.h`).replace(
+  const header = read(root, `${iosPath}/MLRNLayer.h`).replaceAll(
     /^#import.*$/gm,
     ""
   );
   const styleValue = ["h", "m"]
     .map((extension) =>
-      read(root, `${iosPath}/style/MLRNStyleValue.${extension}`).replace(
+      read(root, `${iosPath}/style/MLRNStyleValue.${extension}`).replaceAll(
         /^(?:#import|@import).*$/gm,
         ""
       )
@@ -110,11 +112,11 @@ const runAndroid = (
   temporary: string,
   compile: NonNullable<ReturnType<typeof getKotlinRunner>>
 ) => {
-  const layer = read(root, `${androidPath}/MLRNLayer.kt`).replace(
+  const layer = read(root, `${androidPath}/MLRNLayer.kt`).replaceAll(
     /^(?:package|import) (?!java\.).*$/gm,
     ""
   );
-  const manager = read(root, `${androidPath}/MLRNLayerManager.kt`).replace(
+  const manager = read(root, `${androidPath}/MLRNLayerManager.kt`).replaceAll(
     /^(?:package|import) .*$/gm,
     ""
   );
@@ -160,18 +162,20 @@ const main = () => {
   try {
     if (process.argv[3] !== "android" && process.platform === "darwin") {
       runIos(root, temporary);
-      console.log(
-        "PASS MapLibre React Native iOS layer updates at the SDK boundary."
+      process.stdout.write(
+        "PASS MapLibre React Native iOS layer updates at the SDK boundary." +
+          "\n"
       );
     } else {
-      console.log(
-        "SKIP MapLibre React Native iOS layer order: requires Xcode."
+      process.stdout.write(
+        "SKIP MapLibre React Native iOS layer order: requires Xcode." + "\n"
       );
     }
     if (android) {
       runAndroid(root, temporary, android);
-      console.log(
-        "PASS MapLibre React Native Android layer updates at the SDK boundary."
+      process.stdout.write(
+        "PASS MapLibre React Native Android layer updates at the SDK boundary." +
+          "\n"
       );
     }
   } finally {

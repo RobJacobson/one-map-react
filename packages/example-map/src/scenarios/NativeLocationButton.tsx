@@ -1,11 +1,12 @@
 import type { GeolocationPosition, MapRef } from "one-map-react";
-import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { Pressable, Text, View } from "react-native";
 
 /** Application-owned one-shot location action; acquisition belongs to the caller. */
 export interface NativeLocationButtonProps {
   /** Current map attachment receiving this explicit camera request. */
-  readonly mapRef: RefObject<MapRef | null>;
+  readonly mapRef: RefObject<Pick<MapRef, "easeTo"> | null>;
   /** Acquires one fix and honors cancellation when its integration supports it. */
   readonly getCurrentPosition: (
     signal: AbortSignal
@@ -45,7 +46,9 @@ export const NativeLocationButton = ({
   );
   const locate = async (): Promise<void> => {
     const map = mapRef.current;
-    if (!map || request.current) return;
+    if (!map || request.current) {
+      return;
+    }
     const controller = new AbortController();
     request.current = controller;
     setPending(true);
@@ -55,19 +58,26 @@ export const NativeLocationButton = ({
       mapRef.current === map;
     try {
       const position = await getCurrentPosition(controller.signal);
-      if (!current()) return;
+      if (!current()) {
+        return;
+      }
       const [longitude, latitude] = position.lngLat;
       if (
         !Number.isFinite(longitude) ||
         !Number.isFinite(latitude) ||
         Math.abs(latitude) > 90
-      )
+      ) {
         throw new Error("Invalid location coordinate.");
+      }
       const measured = { ...position, lngLat: [longitude, latitude] as const };
       await map.easeTo({ center: measured.lngLat, zoom });
-      if (current()) onGeolocate?.(measured);
+      if (current()) {
+        onGeolocate?.(measured);
+      }
     } catch (error) {
-      if (current()) onError(error);
+      if (current()) {
+        onError(error);
+      }
     } finally {
       if (request.current === controller) {
         request.current = null;

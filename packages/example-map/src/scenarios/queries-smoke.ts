@@ -1,4 +1,8 @@
+import type { GeoJSONSource as MapboxGeoJSONSource } from "mapbox-gl";
+import type { GeoJSONSource as MaplibreGeoJSONSource } from "maplibre-gl";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { MapRef as MapboxMapRef } from "react-map-gl/mapbox";
+import type { MapRef as MaplibreMapRef } from "react-map-gl/maplibre";
 
 import {
   clusteredPoints,
@@ -14,9 +18,7 @@ import {
   publishStatus,
 } from "./smoke-status.js";
 
-type BrowserMap =
-  | import("react-map-gl/mapbox").MapRef
-  | import("react-map-gl/maplibre").MapRef;
+type BrowserMap = MapboxMapRef | MaplibreMapRef;
 type MapRef = NativeSceneMap | BrowserMap;
 type MapStyle = typeof queriesStyle;
 type Hit = {
@@ -124,7 +126,9 @@ export const useQueriesSmoke = ({
     statusLine(initialFields(), "await-load")
   );
   const publish = () => {
-    if (!mounted.current) return;
+    if (!mounted.current) {
+      return;
+    }
     const next = statusLine(fields.current, phaseRef.current);
     publishStatus(next, setStatus, statusUrl);
   };
@@ -132,7 +136,9 @@ export const useQueriesSmoke = ({
     next: QueriesPhase,
     sceneUpdate: Partial<Omit<QueriesScene, "phase">> = {}
   ) => {
-    if (!mounted.current) return;
+    if (!mounted.current) {
+      return;
+    }
     phaseRef.current = next;
     // A native effect must never enter recreation with the previous Source key.
     setScene((previous) => ({ ...previous, ...sceneUpdate, phase: next }));
@@ -151,7 +157,9 @@ export const useQueriesSmoke = ({
   }, []);
 
   useEffect(() => {
-    if (phase === "done") return;
+    if (phase === "done") {
+      return;
+    }
     const controller = new AbortController();
     const { signal } = controller;
     // Work is local until the phase finishes, so late resolutions cannot publish.
@@ -162,11 +170,13 @@ export const useQueriesSmoke = ({
       enterRef.current(next);
     };
     const timer = setTimeout(() => {
-      if (signal.aborted) return;
+      if (signal.aborted) {
+        return;
+      }
       nextFields.current.error = "phase-timeout";
       commit("done");
       controller.abort();
-    }, 30000);
+    }, 30_000);
     void (async () => {
       try {
         if (phase === "await-load") {
@@ -174,7 +184,7 @@ export const useQueriesSmoke = ({
             () => Promise.resolve(loaded.current),
             "map load",
             signal,
-            30000
+            30_000
           );
           nextFields.current.loaded = "1";
           // Enter before dispatch: the query phase owns exactly one flight.
@@ -231,7 +241,7 @@ export const useQueriesSmoke = ({
             () => Promise.resolve(styleLoaded.current),
             "replacement style load",
             signal,
-            20000
+            20_000
           );
           const map = requireMap(mapRef);
           await sourceReady(map, sourceRevision, signal);
@@ -240,7 +250,9 @@ export const useQueriesSmoke = ({
           commit("done");
         }
       } catch (error) {
-        if (signal.aborted) return;
+        if (signal.aborted) {
+          return;
+        }
         nextFields.current.error = errorText(error);
         commit("done");
       }
@@ -257,28 +269,35 @@ export const useQueriesSmoke = ({
     mapStyle,
     sourceRevision,
     onLoad: () => {
-      if (mounted.current) loaded.current = true;
+      if (mounted.current) {
+        loaded.current = true;
+      }
     },
     onStyleLoad: () => {
-      if (mounted.current) styleLoaded.current = true;
+      if (mounted.current) {
+        styleLoaded.current = true;
+      }
     },
     onError: (event) => {
-      if (!mounted.current) return;
+      if (!mounted.current) {
+        return;
+      }
       fields.current.error = errorText(event.error);
       enterRef.current("done");
     },
   };
 };
 
-const requireState = (state: Record<string, unknown> | null | undefined) => {
-  if (state == null)
+const requireState = (state: unknown) => {
+  if (state === null || typeof state !== "object") {
     throw new Error("The route has no attached feature state.");
+  }
   return state;
 };
 
 const queryViewport = (
   map: MapRef,
-  options?: { layers: string[]; filter?: RouteFilter }
+  options?: { layers: Array<string>; filter?: RouteFilter }
 ) =>
   "getMap" in map
     ? map.queryRenderedFeatures(options)
@@ -287,38 +306,45 @@ const queryViewport = (
 const callbackResult = <T>(
   dispatch: (done: (error?: Error | null, value?: T | null) => void) => void
 ) =>
-  new Promise<T>((resolve, reject) =>
+  new Promise<T>((resolve, reject) => {
     dispatch((error, value) => {
-      if (error) reject(error);
-      else if (value == null)
+      if (error) {
+        reject(error);
+      } else if (value === null || value === undefined) {
         reject(new Error("Cluster query returned no result."));
-      else resolve(value);
-    })
-  );
+      } else {
+        resolve(value);
+      }
+    });
+  });
 
 const clusterQueries = (map: MapRef, id: number) => {
   const name = "queries-clusters";
   const sdk = "getMap" in map ? map.getMap() : map;
   if ("setRain" in sdk) {
-    const source = sdk.getSource<import("mapbox-gl").GeoJSONSource>(name);
-    if (!source) throw new Error("Cluster source detached.");
+    const source = sdk.getSource<MapboxGeoJSONSource>(name);
+    if (!source) {
+      throw new Error("Cluster source detached.");
+    }
     return {
       zoom: () =>
         callbackResult<number>((done) =>
           source.getClusterExpansionZoom(id, done)
         ),
       leaves: (limit: number, offset: number) =>
-        callbackResult<GeoJSON.Feature[]>((done) =>
+        callbackResult<Array<GeoJSON.Feature>>((done) =>
           source.getClusterLeaves(id, limit, offset, done)
         ),
       children: () =>
-        callbackResult<GeoJSON.Feature[]>((done) =>
+        callbackResult<Array<GeoJSON.Feature>>((done) =>
           source.getClusterChildren(id, done)
         ),
     };
   }
-  const source = sdk.getSource<import("maplibre-gl").GeoJSONSource>(name);
-  if (!source) throw new Error("Cluster source detached.");
+  const source = sdk.getSource<MaplibreGeoJSONSource>(name);
+  if (!source) {
+    throw new Error("Cluster source detached.");
+  }
   return {
     zoom: () => source.getClusterExpansionZoom(id),
     leaves: (limit: number, offset: number) =>
@@ -334,7 +360,7 @@ const observeStateRemoval = (map: MapRef, signal: AbortSignal, whole = false) =>
       const state = requireState(await map.getFeatureState(identifier));
       return whole
         ? Object.keys(state).length === 0
-        : state.selected === undefined;
+        : !("selected" in state) || state.selected === undefined;
     },
     whole ? "whole state removal" : "selected state removal",
     signal
@@ -352,7 +378,7 @@ const sourceReady = async (
     async () => hasSourceRevision(await queryViewport(map), sourceRevision),
     "rendered source readiness",
     signal,
-    10000
+    10_000
   );
   await observe(
     async () => {
@@ -365,19 +391,20 @@ const sourceReady = async (
         if (
           error instanceof Error &&
           /not (present|a mounted)/.test(error.message)
-        )
+        ) {
           return false;
+        }
         throw error;
       }
     },
     "source readiness",
     signal,
-    10000
+    10_000
   );
 };
 
 const hasSourceRevision = (
-  features: readonly Hit[],
+  features: ReadonlyArray<Hit>,
   sourceRevision: number
 ): boolean =>
   features.some(
@@ -412,8 +439,14 @@ const setAndVerifyState = async (
   assertActive(signal);
   const state = requireState(await map.getFeatureState(identifier));
   assertActive(signal);
-  if (state.selected !== true || state.count !== 2)
+  if (
+    !("selected" in state) ||
+    state.selected !== true ||
+    !("count" in state) ||
+    state.count !== 2
+  ) {
     throw new Error(`state get after set was ${JSON.stringify(state)}`);
+  }
 };
 
 /**
@@ -555,8 +588,9 @@ const assertQueries = async (
     leaves.length < 2 ||
     page.length !== 1 ||
     String(page[0]?.id) !== String(leaves[1]?.id)
-  )
+  ) {
     throw new Error("cluster pagination disagreed with leaves");
+  }
   fields.current.pagination = "ok";
 
   const children = await clusters.children();
@@ -594,7 +628,9 @@ const assertState = async (
   assertActive(signal);
   const remaining = requireState(await map.getFeatureState(identifier));
   assertActive(signal);
-  if (remaining.count !== 2) throw new Error("key removal also removed count");
+  if (!("count" in remaining) || remaining.count !== 2) {
+    throw new Error("key removal also removed count");
+  }
   fields.current.removeState = "ok";
   await setAndVerifyState(map, signal);
   assertActive(signal);
@@ -638,28 +674,28 @@ const findClusterId = async (
         layers: ["queries-cluster-circles"],
       });
       const cluster = features.find(
-        (feature) =>
-          (feature as { properties?: { cluster?: unknown } }).properties
-            ?.cluster === true
+        (feature) => feature.properties?.cluster === true
       );
-      const id = (
-        cluster as { properties?: { cluster_id?: unknown } } | undefined
-      )?.properties?.cluster_id;
-      if (typeof id !== "number" || !Number.isFinite(id)) return false;
+      const id: unknown = cluster?.properties?.cluster_id;
+      if (typeof id !== "number" || !Number.isFinite(id)) {
+        return false;
+      }
       clusterId = id;
       return true;
     },
     "rendered cluster readiness",
     signal
   );
-  if (clusterId === undefined) throw new Error("No cluster rendered.");
+  if (clusterId === undefined) {
+    throw new Error("No cluster rendered.");
+  }
   return clusterId;
 };
 
 const summarizeFeature = (feature: unknown): string =>
   JSON.stringify(feature).slice(0, 60);
 
-const describe = (features: readonly unknown[]): string =>
+const describe = (features: ReadonlyArray<unknown>): string =>
   features.map(summarizeFeature).join(",").slice(0, 240);
 
 const initialFields = (): SmokeFields => ({

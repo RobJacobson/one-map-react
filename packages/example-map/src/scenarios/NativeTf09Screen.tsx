@@ -1,8 +1,10 @@
-import { type ReactElement, useCallback, useRef } from "react";
+import { useCallback, useRef } from "react";
+import type { ReactElement } from "react";
 import { Platform, View } from "react-native";
 
 import type { NativeSceneComponents } from "./scene-components.js";
-import { Tf09Scene, type Tf09Probe } from "./Tf09Scene.js";
+import { Tf09Scene } from "./Tf09Scene.js";
+import type { Tf09Probe } from "./Tf09Scene.js";
 import { useRunnerCommands } from "./use-runner-commands.js";
 
 /**
@@ -26,13 +28,15 @@ export const NativeTf09Screen = ({
   const environment = `${backend.replace("-native", "")}-${Platform.OS}`;
   useRunnerCommands(environment, 400, async ({ id, action, value }) => {
     const scene = probe.current;
-    if (!scene) return undefined;
+    if (!scene) {
+      return undefined;
+    }
 
     try {
       const result = await scene.command(action, value);
       return JSON.stringify({ id, result });
-    } catch (failure) {
-      return JSON.stringify({ id, error: commandErrorMessage(failure) });
+    } catch (error) {
+      return JSON.stringify({ id, error: commandErrorMessage(error) });
     }
   });
 

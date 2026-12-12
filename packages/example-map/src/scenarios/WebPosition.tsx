@@ -10,9 +10,11 @@ export const WebPosition = ({
   readonly components: WebSceneComponents;
   readonly position?: GeolocationPosition;
 }) => {
-  if (!position) return null;
+  if (!position) {
+    return null;
+  }
   const [longitude, latitude] = position.lngLat;
-  const circumference = 2 * Math.PI * 6371008.8;
+  const circumference = 2 * Math.PI * 6_371_008.8;
   const metersPerPixel =
     (circumference * Math.cos((latitude * Math.PI) / 180)) / 512;
   const radius = (position.accuracy ?? 0) / metersPerPixel;

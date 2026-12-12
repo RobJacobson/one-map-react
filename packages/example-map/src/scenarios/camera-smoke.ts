@@ -1,12 +1,8 @@
 import type { LngLat, ViewState } from "one-map-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import {
-  coordinateTuple,
-  type SceneBounds,
-  type SceneClick,
-  type SceneMap,
-} from "./scene-components.js";
+import { coordinateTuple } from "./scene-components.js";
+import type { SceneBounds, SceneClick, SceneMap } from "./scene-components.js";
 import { publishStatus } from "./smoke-status.js";
 
 /**
@@ -32,8 +28,13 @@ type SmokePhase =
   | "await-double-tap"
   | "done";
 
+type CameraSmokeMap = Pick<
+  SceneMap,
+  "fitBounds" | "flyTo" | "jumpTo" | "stop" | "getCenter" | "getZoom"
+>;
+
 interface CameraSmokeOptions {
-  readonly mapRef: { readonly current: SceneMap | null };
+  readonly mapRef: { readonly current: CameraSmokeMap | null };
   /** Native `stop()` is expected to reject. Web `stop()` is expected to cancel. */
   readonly platform: "web" | "native";
   /**
@@ -185,13 +186,18 @@ export const useCameraSmoke = ({
       phase !== "await-load" &&
       phase !== "await-fit" &&
       phase !== "await-click"
-    )
+    ) {
       return;
+    }
 
     const timer = setTimeout(() => {
-      if (phaseRef.current !== phase) return;
+      if (phaseRef.current !== phase) {
+        return;
+      }
 
-      if (phase === "await-load") fields.current.note = "load-timeout";
+      if (phase === "await-load") {
+        fields.current.note = "load-timeout";
+      }
       fields.current[phase === "await-click" ? "click" : "fit"] = "timeout";
       enterRef.current("done");
     }, phaseTimeoutMs[phase]);
@@ -269,20 +275,27 @@ export const useCameraSmoke = ({
         .then(() => mapRef.current?.jumpTo({ center: flightTarget }))
         .catch(() => {
           fields.current.note = "jump-rejected";
-          if (platform === "native") fields.current.command = "rejected";
+          if (platform === "native") {
+            fields.current.command = "rejected";
+          }
         });
     }, 800);
     const finishHold = (center: LngLat | undefined, fromMap: boolean) => {
-      if (!center || phaseRef.current !== "await-hold" || !fitted.current)
+      if (!center || phaseRef.current !== "await-hold" || !fitted.current) {
         return;
+      }
 
-      if (fromMap) fields.current.center = formatLngLat(center);
+      if (fromMap) {
+        fields.current.center = formatLngLat(center);
+      }
       fields.current.held = samePlace(center, fitted.current) ? "1" : "0";
       if (platform === "native" && fields.current.command !== "rejected") {
         fields.current.command =
           flightOutcome(center) === "arrived" ? "applied" : "missed";
       }
-      if (platform === "web") fields.current.command = "skip";
+      if (platform === "web") {
+        fields.current.command = "skip";
+      }
 
       if (doubleTap) {
         zoomBaseline.current = fitted.current.zoom;
@@ -326,7 +339,7 @@ export const useCameraSmoke = ({
       }
 
       enterRef.current("done");
-    }, 20000);
+    }, 20_000);
 
     return () => {
       clearTimeout(timer);
@@ -340,7 +353,9 @@ export const useCameraSmoke = ({
 
     const readZoom = () => {
       const map = mapRef.current;
-      if (!map) return;
+      if (!map) {
+        return;
+      }
       void Promise.resolve(map.getZoom()).then((zoom) => {
         if (phaseRef.current !== "await-double-tap") {
           return;
@@ -370,7 +385,7 @@ export const useCameraSmoke = ({
 
       fields.current.doubletap = "timeout";
       enterRef.current("done");
-    }, 20000);
+    }, 20_000);
 
     return () => {
       clearInterval(poll);
@@ -392,7 +407,7 @@ export const useCameraSmoke = ({
 };
 
 const requestFit = (
-  mapRef: { readonly current: SceneMap | null },
+  mapRef: { readonly current: CameraSmokeMap | null },
   phaseRef: { current: SmokePhase },
   fields: { current: SmokeFields },
   attempt: number,
@@ -438,8 +453,10 @@ const requestFit = (
     });
 };
 
-const readCenter = async (map: SceneMap | null): Promise<LngLat> => {
-  if (!map) throw new Error("Camera map is not attached.");
+const readCenter = async (map: CameraSmokeMap | null): Promise<LngLat> => {
+  if (!map) {
+    throw new Error("Camera map is not attached.");
+  }
   return coordinateTuple(await map.getCenter());
 };
 

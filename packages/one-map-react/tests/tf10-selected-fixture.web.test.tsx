@@ -23,7 +23,9 @@ test.each([mapbox, maplibre])(
       on: vi.fn((_type, listener: () => void) => listeners.add(listener)),
       off: vi.fn((_type, listener: () => void) => listeners.delete(listener)),
       fire: vi.fn(() => {
-        for (const listener of listeners) listener();
+        for (const listener of listeners) {
+          listener();
+        }
       }),
       getSource: vi.fn(() => ({})),
       getLayer: vi.fn(() => ({})),
@@ -45,8 +47,7 @@ test.each([mapbox, maplibre])(
         await named({
           ...selected,
           getMap: () => selected,
-        } as unknown as Parameters<typeof mapbox>[0] &
-          Parameters<typeof maplibre>[0])
+        })
       ).tf10
     ).toEqual({
       dragPan: { before: true, disabled: false, restored: true },

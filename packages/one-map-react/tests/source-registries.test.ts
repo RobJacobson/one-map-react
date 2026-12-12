@@ -1,16 +1,37 @@
-import type { ShapeSource } from "@rnmapbox/maps";
-import type { ComponentRef } from "react";
 import { expect, test } from "vite-plus/test";
 
 import { createGeoJsonSourceRegistry } from "../src/adapters/mapbox-native/geojson-source-registry.js";
 import {
-  type MaplibreNativeSourceRef,
   createMaplibreSourceRegistry,
   requireMaplibreSource,
 } from "../src/adapters/maplibre-native/source-registry.js";
+import type { MaplibreNativeSourceRef } from "../src/adapters/maplibre-native/source-registry.js";
 import type { NativeSourceRegistry } from "../src/adapters/shared/index.js";
 
-type ShapeRef = ComponentRef<typeof ShapeSource>;
+const unused = (): never => {
+  throw new Error("Registry fixture methods are not expected to run.");
+};
+
+const shapeRef = () => ({
+  getClusterExpansionZoom: unused,
+  getClusterChildren: unused,
+  getClusterLeaves: unused,
+});
+
+const geoJsonRef = () => ({
+  ...shapeRef(),
+  getData: unused,
+  getFeatureState: unused,
+  setFeatureState: unused,
+  removeFeatureState: unused,
+});
+
+const vectorRef = () => ({
+  querySourceFeatures: unused,
+  getFeatureState: unused,
+  setFeatureState: unused,
+  removeFeatureState: unused,
+});
 
 const checkReplacement = <Source, GeoJsonRef>(
   registry: NativeSourceRegistry<Source, GeoJsonRef>,
@@ -39,31 +60,31 @@ const checkReplacement = <Source, GeoJsonRef>(
 };
 
 test("RNMapbox replacement invalidates only the old registration", () => {
-  const ref = {} as ShapeRef;
+  const ref = shapeRef();
   checkReplacement(createGeoJsonSourceRegistry(), ref, ref);
 });
 
 test("MapLibre replacement invalidates only the old registration", () => {
-  const entry = { kind: "geojson", ref: {} } as Extract<
-    MaplibreNativeSourceRef,
-    { kind: "geojson" }
-  >;
+  const entry = {
+    kind: "geojson",
+    ref: geoJsonRef(),
+  } satisfies MaplibreNativeSourceRef;
   checkReplacement(createMaplibreSourceRegistry(), entry, entry.ref);
 });
 
 test("RNMapbox cluster lookup and captured owner track ref refresh, detachment and restoration", () => {
   const registry = createGeoJsonSourceRegistry();
-  let ref: ShapeRef | null = {} as ShapeRef;
+  let ref: ReturnType<typeof shapeRef> | null = shapeRef();
   registry.register("routes", () => ref);
   const owner = registry.getGeoJsonOwner("routes");
   expect(owner?.()).toBe(ref);
-  ref = {} as ShapeRef;
+  ref = shapeRef();
   expect(registry.getGeoJsonOwner("routes")).toBe(owner);
   expect(owner?.()).toBe(ref);
   ref = null;
   expect(registry.getGeoJsonOwner("routes")).toBeUndefined();
   expect(() => owner?.()).toThrow("no longer mounted");
-  ref = {} as ShapeRef;
+  ref = shapeRef();
   expect(registry.getGeoJsonOwner("routes")).toBe(owner);
   expect(owner?.()).toBe(ref);
 });
@@ -72,13 +93,13 @@ test("MapLibre cluster lookup and captured owner track the current source family
   const registry = createMaplibreSourceRegistry();
   let entry: MaplibreNativeSourceRef | undefined = {
     kind: "geojson",
-    ref: {},
-  } as MaplibreNativeSourceRef;
+    ref: geoJsonRef(),
+  };
   registry.register("routes", () => entry);
   const owner = registry.getGeoJsonOwner("routes");
   expect(owner?.()).toBe(entry.ref);
   expect(requireMaplibreSource(registry, "routes")).toBe(entry);
-  entry = { kind: "vector", ref: {} } as MaplibreNativeSourceRef;
+  entry = { kind: "vector", ref: vectorRef() };
   expect(registry.getGeoJsonOwner("routes")).toBeUndefined();
   expect(() => owner?.()).toThrow("no longer mounted");
   expect(requireMaplibreSource(registry, "routes")).toBe(entry);
@@ -88,7 +109,7 @@ test("MapLibre cluster lookup and captured owner track the current source family
   expect(() => requireMaplibreSource(registry, "routes")).toThrow(
     "not a mounted"
   );
-  entry = { kind: "geojson", ref: {} } as MaplibreNativeSourceRef;
+  entry = { kind: "geojson", ref: geoJsonRef() };
   expect(registry.getGeoJsonOwner("routes")).toBe(owner);
   expect(owner?.()).toBe(entry.ref);
   expect(requireMaplibreSource(registry, "routes")).toBe(entry);

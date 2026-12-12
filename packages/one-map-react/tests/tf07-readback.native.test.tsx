@@ -25,7 +25,7 @@ const components = createNativeSceneFixture();
 test("renderer reads expose fresh receipts even when observations do not change", async () => {
   const fetchSpy = jest
     .spyOn(globalThis, "fetch")
-    .mockResolvedValue({} as Response);
+    .mockResolvedValue(new Response());
   try {
     // The scene is mocked; this test exercises only readback delivery.
     const screen = await render(

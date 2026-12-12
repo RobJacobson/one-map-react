@@ -1,11 +1,7 @@
 import { expect, jest, test } from "@jest/globals";
-import { act, render, waitFor } from "@testing-library/react-native";
-import {
-  type ComponentType,
-  createRef,
-  type RefAttributes,
-  useContext,
-} from "react";
+import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
+import { createElement, createRef, useContext } from "react";
+import type { ComponentType, RefAttributes } from "react";
 import { Text } from "react-native";
 
 import {
@@ -13,7 +9,7 @@ import {
   initialViewState,
 } from "../../example-map/src/scenarios/map-fixture.js";
 import { NativeMarkerOverlay } from "../src/adapters/shared-native/index.js";
-import { NativeCameraContext } from "../src/adapters/shared/index.js";
+import { isRecord, NativeCameraContext } from "../src/adapters/shared/index.js";
 import type { ViewState } from "../src/contracts/index.js";
 import type {
   NativeCameraTarget,
@@ -24,13 +20,18 @@ import type {
 type CameraBounds = readonly [number, number, number, number];
 
 type CameraEvents = {
-  move(viewState: ViewState, isGesture: boolean, bounds?: CameraBounds): void;
-  settle(viewState: ViewState, bounds?: CameraBounds): void;
+  move(
+    this: void,
+    viewState: ViewState,
+    isGesture: boolean,
+    bounds?: CameraBounds
+  ): void;
+  settle(this: void, viewState: ViewState, bounds?: CameraBounds): void;
 };
 
 type CameraFixture = {
   readonly captureEvents: () => CameraEvents;
-  readonly jump: jest.Mock<() => unknown>;
+  readonly jump: jest.Mock<() => void | Promise<void>>;
   readonly centerProp: string;
   readonly zoomProp: string;
   readonly bearingProp: string;
@@ -38,7 +39,7 @@ type CameraFixture = {
   readonly retainsPaddingOnRelease?: boolean;
   readonly initialProp: string;
   readonly getZoom: jest.Mock<() => Promise<number>>;
-  readonly project: jest.Mock<() => Promise<number[]>>;
+  readonly project: jest.Mock<() => Promise<Array<number>>>;
 };
 
 /**
@@ -72,26 +73,38 @@ export const testNativeCamera = <Handle extends NativeMapRef>(
     };
     const scene = (camera: Pick<NativeMapInputs, "zoom" | "viewState">) => (
       <NativeMap mapStyle={emptyStyle} {...camera}>
-        <Probe />
+        {createElement(Probe, null)}
       </NativeMap>
     );
     const mounted = await render(scene({ zoom: 3 }));
     const camera = () => mounted.getByTestId("wrapper-camera").props;
-    expect(camera()[initialProp][zoomProp]).toBe(3);
+    expect(camera()[initialProp]).toMatchObject({ [zoomProp]: 3 });
     expect(camera()[zoomProp]).toBe(3);
     expect(observe).toHaveBeenLastCalledWith(3);
 
     await mounted.rerender(scene({ zoom: 4, viewState: { zoom: 5 } }));
-    expect(camera()[initialProp][zoomProp]).toBe(3);
+    expect(camera()[initialProp]).toMatchObject({ [zoomProp]: 3 });
     expect(camera()[zoomProp]).toBe(5);
     expect(observe).toHaveBeenLastCalledWith(3);
 
     await mounted.rerender(scene({}));
-    expect(camera()[initialProp][zoomProp]).toBe(3);
+    expect(camera()[initialProp]).toMatchObject({ [zoomProp]: 3 });
     expect(camera()[zoomProp]).toBeUndefined();
     expect(observe).toHaveBeenLastCalledWith(3);
     await mounted.unmount();
   });
+
+  const renderAxisTarget = (
+    target: Pick<
+      NativeMapInputs,
+      "viewState" | "longitude" | "latitude" | "zoom"
+    > = {}
+  ) =>
+    createElement(NativeMap, {
+      mapStyle: emptyStyle,
+      initialViewState: { longitude: 5, latitude: 6 },
+      ...target,
+    });
 
   test.each([
     { axis: "longitude", firstCenter: [7, 6], movedCenter: [0, 20] },
@@ -99,84 +112,77 @@ export const testNativeCamera = <Handle extends NativeMapRef>(
   ] as const)(
     "applies a changed $axis target against the observed center",
     async ({ axis, firstCenter, movedCenter }) => {
-      const scene = (
-        target: Pick<
-          NativeMapInputs,
-          "viewState" | "longitude" | "latitude" | "zoom"
-        > = {}
-      ) => (
-        <NativeMap
-          mapStyle={emptyStyle}
-          initialViewState={{ longitude: 5, latitude: 6 }}
-          {...target}
-        />
-      );
-      const mounted = await render(scene({ [axis]: 7 }));
+      const mounted = await render(renderAxisTarget({ [axis]: 7 }));
       const camera = () => mounted.getByTestId("wrapper-camera").props;
       expect(camera()[centerProp]).toEqual(firstCenter);
-      expect(camera()[initialProp][centerProp]).toEqual([5, 6]);
+      expect(camera()[initialProp]).toMatchObject({ [centerProp]: [5, 6] });
 
       const { move, settle } = captureEvents();
       const observed = { ...initialViewState, longitude: 10, latitude: 20 };
       await act(async () => move(observed, true));
       const target = { [axis]: 0 };
-      await mounted.rerender(scene({ viewState: target }));
+      await mounted.rerender(renderAxisTarget({ viewState: target }));
       expect(camera()[centerProp]).toEqual(movedCenter);
-      expect(camera()[initialProp][centerProp]).toEqual([5, 6]);
+      expect(camera()[initialProp]).toMatchObject({ [centerProp]: [5, 6] });
 
       await act(async () =>
         settle({ ...observed, longitude: 30, latitude: 40 })
       );
       expect(camera()[centerProp]).toEqual(movedCenter);
-      await mounted.rerender(scene({ viewState: { ...target } }));
+      await mounted.rerender(renderAxisTarget({ viewState: { ...target } }));
       expect(camera()[centerProp]).toEqual(movedCenter);
-      await mounted.rerender(scene(target));
+      await mounted.rerender(renderAxisTarget(target));
       expect(camera()[centerProp]).toEqual(movedCenter);
 
       const latestCenter = axis === "longitude" ? [0, 40] : [30, 0];
-      await mounted.rerender(scene({ viewState: { ...target, zoom: 8 } }));
+      await mounted.rerender(
+        renderAxisTarget({ viewState: { ...target, zoom: 8 } })
+      );
       expect(camera()[centerProp]).toEqual(latestCenter);
       expect(camera()[zoomProp]).toBe(8);
 
-      await mounted.rerender(scene({ zoom: 9 }));
+      await mounted.rerender(renderAxisTarget({ zoom: 9 }));
       expect(camera()[centerProp]).toBeUndefined();
       expect(camera()[zoomProp]).toBe(9);
-      await mounted.rerender(scene());
+      await mounted.rerender(renderAxisTarget());
       expect(camera()[centerProp]).toBeUndefined();
-      await mounted.rerender(scene({ viewState: target }));
+      await mounted.rerender(renderAxisTarget({ viewState: target }));
       expect(camera()[centerProp]).toEqual(latestCenter);
       await mounted.unmount();
     }
   );
 
+  const renderPartialFit = (latitude: number, left = 0) =>
+    createElement(NativeMap, {
+      mapStyle: emptyStyle,
+      initialViewState: { bounds: [10, 20, 30, 40] },
+      viewState: { latitude },
+      padding: { left },
+    });
+
   test("a partial target waits for the center of the initial fit", async () => {
-    const scene = (latitude: number, left = 0) => (
-      <NativeMap
-        mapStyle={emptyStyle}
-        initialViewState={{ bounds: [10, 20, 30, 40] }}
-        viewState={{ latitude }}
-        padding={{ left }}
-      />
-    );
-    const mounted = await render(scene(0));
+    const mounted = await render(renderPartialFit(0));
     const camera = () => mounted.getByTestId("wrapper-camera").props;
-    const center = () => camera()[centerProp];
+    const center = () => {
+      const props: unknown = camera();
+      return isRecord(props) ? props[centerProp] : undefined;
+    };
     expect(center()).toBeUndefined();
 
-    await mounted.rerender(scene(6, 10));
+    await mounted.rerender(renderPartialFit(6, 10));
     expect(center()).toBeUndefined();
-    await mounted.rerender(scene(6, 20));
+    await mounted.rerender(renderPartialFit(6, 20));
     expect(center()).toBeUndefined();
     const { settle } = captureEvents();
     await act(async () => settle({ ...initialViewState, longitude: 23 }));
     expect(center()).toEqual([23, 6]);
-    expect(camera().padding[leftPaddingProp]).toBe(20);
+    expect(camera().padding).toMatchObject({ [leftPaddingProp]: 20 });
     await act(async () => settle({ ...initialViewState, longitude: 24 }));
     expect(center()).toEqual([23, 6]);
-    await mounted.rerender(scene(6, 30));
+    await mounted.rerender(renderPartialFit(6, 30));
     expect(center()).toBeUndefined();
-    expect(camera().padding[leftPaddingProp]).toBe(30);
-    await mounted.rerender(scene(7, 30));
+    expect(camera().padding).toMatchObject({ [leftPaddingProp]: 30 });
+    await mounted.rerender(renderPartialFit(7, 30));
     expect(center()).toEqual([24, 7]);
     await mounted.unmount();
   });
@@ -208,7 +214,7 @@ export const testNativeCamera = <Handle extends NativeMapRef>(
       >
     ) => (
       <NativeMap mapStyle={emptyStyle} {...camera}>
-        <Probe />
+        {createElement(Probe, null)}
       </NativeMap>
     );
     const mounted = await render(
@@ -220,11 +226,11 @@ export const testNativeCamera = <Handle extends NativeMapRef>(
       expect(camera()[zoomProp]).toBeUndefined();
       expect(camera()[bearingProp]).toBeUndefined();
       expect(camera().pitch).toBeUndefined();
-      expect(camera().padding[leftPaddingProp]).toBe(left);
+      expect(camera().padding).toMatchObject({ [leftPaddingProp]: left });
       expect(observe).toHaveBeenLastCalledWith(observed);
     };
     expect(camera()[centerProp]).toEqual([12, 24]);
-    expect(camera().padding[leftPaddingProp]).toBe(10);
+    expect(camera().padding).toMatchObject({ [leftPaddingProp]: 10 });
 
     const { move } = captureEvents();
     await act(async () => move(observed, true));
@@ -275,9 +281,11 @@ export const testNativeCamera = <Handle extends NativeMapRef>(
     expect(camera()[centerProp]).toBeUndefined();
     expect(camera()[zoomProp]).toBeUndefined();
     expect(camera().duration).toBeUndefined();
-    expect(camera().padding?.[leftPaddingProp]).toBe(
-      retainsPaddingOnRelease ? 80 : undefined
-    );
+    const padding: unknown = camera().padding;
+    const leftPadding = isRecord(padding)
+      ? padding[leftPaddingProp]
+      : undefined;
+    expect(leftPadding).toBe(retainsPaddingOnRelease ? 80 : undefined);
     expect(observe).toHaveBeenLastCalledWith(observed);
     expect(jump.mock.calls).toHaveLength(previousDispatches);
     await mounted.unmount();
@@ -297,30 +305,30 @@ export const testNativeCamera = <Handle extends NativeMapRef>(
     );
     const mounted = await render(scene(10));
     const camera = () => mounted.getByTestId("wrapper-camera").props;
-    expect(camera()[initialProp][centerProp]).toEqual([1, 2]);
+    expect(camera()[initialProp]).toMatchObject({ [centerProp]: [1, 2] });
     expect(camera()[centerProp]).toEqual([12, 24]);
 
     await mounted.rerender(scene(40));
     expect(camera()[centerProp]).toEqual([12, 24]);
-    expect(camera().padding[leftPaddingProp]).toBe(40);
+    expect(camera().padding).toMatchObject({ [leftPaddingProp]: 40 });
 
-    await act(async () =>
-      mounted.getByTestId("wrapper-map").props.onDidFinishLoadingMap()
-    );
+    await fireEvent(mounted.getByTestId("wrapper-map"), "didFinishLoadingMap");
     const map = ref.current;
-    if (!map) throw new Error("Map ref did not attach.");
+    if (!map) {
+      throw new Error("Map ref did not attach.");
+    }
     await map.jumpTo({ center: [30, 40] });
     const dispatches = jump.mock.calls.length;
     await mounted.rerender(scene(50));
     expect(camera()[centerProp]).toBeUndefined();
     expect(camera()[zoomProp]).toBeUndefined();
-    expect(camera().padding[leftPaddingProp]).toBe(50);
+    expect(camera().padding).toMatchObject({ [leftPaddingProp]: 50 });
     expect(jump.mock.calls).toHaveLength(dispatches);
     await mounted.unmount();
   });
 
   test.each([
-    { initialViewState: { longitude: NaN }, axis: "longitude" },
+    { initialViewState: { longitude: Number.NaN }, axis: "longitude" },
     { viewState: { latitude: Infinity }, axis: "latitude" },
   ])("rejects a non-finite declarative $axis", async ({ axis, ...props }) => {
     await expect(
@@ -347,7 +355,9 @@ export const testNativeCamera = <Handle extends NativeMapRef>(
     const cancel = jest
       .spyOn(globalThis, "cancelAnimationFrame")
       .mockImplementation((id) => {
-        if (id != null) frames.delete(id);
+        if (id !== null && id !== undefined) {
+          frames.delete(id);
+        }
       });
     const ref = createRef<Handle>();
     const target = { ...initialViewState, zoom: 12 };
@@ -363,13 +373,17 @@ export const testNativeCamera = <Handle extends NativeMapRef>(
       const callbacks = [...frames.values()];
       frames.clear();
       await act(async () => {
-        for (const callback of callbacks) callback(0);
+        for (const callback of callbacks) {
+          callback(0);
+        }
       });
     };
     const mounted = await render(scene(target));
     try {
       const map = ref.current;
-      if (!map) throw new Error("Map ref did not attach.");
+      if (!map) {
+        throw new Error("Map ref did not attach.");
+      }
       const center = [target.longitude, target.latitude] as const;
       expect(mounted.getByTestId("wrapper-camera").props).toMatchObject({
         [centerProp]: center,
@@ -377,8 +391,9 @@ export const testNativeCamera = <Handle extends NativeMapRef>(
         [bearingProp]: target.bearing,
         pitch: target.pitch,
       });
-      await act(async () =>
-        mounted.getByTestId("wrapper-map").props.onDidFinishLoadingMap()
+      await fireEvent(
+        mounted.getByTestId("wrapper-map"),
+        "didFinishLoadingMap"
       );
       await flush();
       jump.mockClear();
@@ -507,7 +522,9 @@ export const testNativeCamera = <Handle extends NativeMapRef>(
       />
     );
     const map = ref.current;
-    if (!map) throw new Error("Map ref did not attach.");
+    if (!map) {
+      throw new Error("Map ref did not attach.");
+    }
     const calls = getZoom.mock.calls.length;
     getZoom.mockResolvedValueOnce(0).mockResolvedValueOnce(12.5);
     await expect(map.getZoom()).resolves.toBe(0);
@@ -553,25 +570,23 @@ export const testNativeCamera = <Handle extends NativeMapRef>(
       pitch: 0,
       bearing: 0,
     };
-    await act(async () =>
-      view.getByTestId("wrapper-map").props.onDidFinishLoadingMap()
-    );
+    await fireEvent(view.getByTestId("wrapper-map"), "didFinishLoadingMap");
     project.mockResolvedValueOnce([40, 50]);
     await act(async () => move({ ...observed, bearing: 40 }, false));
     expect(observe.mock.calls.at(-1)?.[0]).toBe(40);
     await waitFor(() =>
-      expect(view.getByTestId("native-marker-overlay").props.style.left).toBe(
-        40
-      )
+      expect(
+        view.getByTestId("native-marker-overlay").props.style
+      ).toMatchObject({ left: 40 })
     );
 
     project.mockResolvedValueOnce([60, 70]);
     await act(async () => settle(observed));
     expect(observe.mock.calls.at(-1)?.[0]).toBe(0);
     await waitFor(() =>
-      expect(view.getByTestId("native-marker-overlay").props.style.left).toBe(
-        60
-      )
+      expect(
+        view.getByTestId("native-marker-overlay").props.style
+      ).toMatchObject({ left: 60 })
     );
     expect(onMove).toHaveBeenCalledTimes(1);
     expect(onMoveEnd).toHaveBeenCalledTimes(1);
@@ -590,7 +605,9 @@ export const testNativeCamera = <Handle extends NativeMapRef>(
     await act(async () => settle(settledCamera, [-10, -20, 30, 40]));
     expect(onMoveEnd).toHaveBeenCalledTimes(3);
     expect(project).toHaveBeenCalledTimes(settledProjections + 1);
-    expect(view.getByTestId("native-marker-overlay").props.style.left).toBe(80);
+    expect(view.getByTestId("native-marker-overlay").props.style).toMatchObject(
+      { left: 80 }
+    );
 
     project.mockResolvedValueOnce([100, 110]);
     await act(async () => move(settledCamera, true, [-15, -20, 25, 40]));
@@ -599,8 +616,8 @@ export const testNativeCamera = <Handle extends NativeMapRef>(
       origin: "user",
     });
     expect(project).toHaveBeenCalledTimes(settledProjections + 2);
-    expect(view.getByTestId("native-marker-overlay").props.style.left).toBe(
-      100
+    expect(view.getByTestId("native-marker-overlay").props.style).toMatchObject(
+      { left: 100 }
     );
 
     project.mockResolvedValueOnce([120, 130]);
@@ -611,8 +628,8 @@ export const testNativeCamera = <Handle extends NativeMapRef>(
       origin: "unknown",
     });
     expect(project).toHaveBeenCalledTimes(settledProjections + 3);
-    expect(view.getByTestId("native-marker-overlay").props.style.left).toBe(
-      120
+    expect(view.getByTestId("native-marker-overlay").props.style).toMatchObject(
+      { left: 120 }
     );
 
     await act(async () => settle({ ...settledCamera }, [...paddedBounds]));

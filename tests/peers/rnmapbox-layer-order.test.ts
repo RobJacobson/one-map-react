@@ -22,14 +22,14 @@ const layerSources =
 
 const testSwift = (temporary: string) => {
   if (process.platform !== "darwin") {
-    console.log(
-      "SKIP RNMapbox iOS layer reset regression: requires macOS Swift."
+    process.stdout.write(
+      "SKIP RNMapbox iOS layer reset regression: requires macOS Swift." + "\n"
     );
     return;
   }
   const bridge = readFileSync(join(peer, "ios/RNMBX/RNMBXLayer.swift"), "utf8")
     .replace(/^@_spi.*\n/m, "")
-    .replace(/@objc(?:\(RNMBXLayer\))?\s+/g, "");
+    .replaceAll(/@objc(?:\(RNMBXLayer\))?\s+/g, "");
   const main = join(temporary, "LayerOrder.swift");
   // The pristine peer must compile and reach the original reset failure.
   const imageValidity = bridge.includes("func makeStyler")
@@ -51,7 +51,9 @@ const testSwift = (temporary: string) => {
     encoding: "utf8",
     timeout: 60_000,
   });
-  if (result.error) throw result.error;
+  if (result.error) {
+    throw result.error;
+  }
   assert.equal(result.status, 0, result.stdout + result.stderr);
   process.stdout.write(result.stdout);
   const fabric = readFileSync(
@@ -75,7 +77,9 @@ const testSwift = (temporary: string) => {
 
 const testKotlin = (temporary: string) => {
   const run = getKotlinRunner();
-  if (!run) return;
+  if (!run) {
+    return;
+  }
   const bridge = readFileSync(
     join(peer, layerSources, "RNMBXLayer.kt"),
     "utf8"

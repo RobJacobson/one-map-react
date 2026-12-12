@@ -6,7 +6,6 @@ import {
   screen,
 } from "@testing-library/react";
 import {
-  type ReactElement,
   StrictMode,
   Suspense,
   startTransition,
@@ -15,6 +14,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { ReactElement } from "react";
 import { describe, expect, vi, test } from "vite-plus/test";
 
 import {
@@ -157,10 +157,11 @@ describe("useActiveCallbacks", () => {
     const initial = vi.fn<(value: number) => void>();
     const replacement = vi.fn<(value: number) => void>();
     const loaded = vi.fn<() => void>();
-    const callbacks: {
+    type Callbacks = {
       onMove: ((value: number) => void) | undefined;
       onLoad: (() => void) | undefined;
-    } = { onMove: initial, onLoad: undefined };
+    };
+    const callbacks: Callbacks = { onMove: initial, onLoad: undefined };
     const view = renderHook((props) => useActiveCallbacks(props), {
       initialProps: callbacks,
       wrapper: StrictMode,

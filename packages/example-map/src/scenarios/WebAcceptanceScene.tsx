@@ -1,16 +1,41 @@
-import {
-  type ComponentProps,
-  type ComponentType,
-  type ReactElement,
-  type ReactNode,
-  useEffect,
+import { createElement, useEffect } from "react";
+import type {
+  ComponentProps,
+  ComponentType,
+  ReactElement,
+  ReactNode,
 } from "react";
-import type { MapRef as MapboxMapRef } from "react-map-gl/mapbox";
-import type { MapRef as MaplibreMapRef } from "react-map-gl/maplibre";
+import type {
+  Map as MapboxMap,
+  Source as MapboxSource,
+  Layer as MapboxLayer,
+  Marker as MapboxMarker,
+  Popup as MapboxPopup,
+  GeolocateControl as MapboxGeolocateControl,
+  ScaleControl as MapboxScaleControl,
+  AttributionControl as MapboxAttributionControl,
+  NavigationControl as MapboxNavigationControl,
+  FullscreenControl as MapboxFullscreenControl,
+  MapRef as MapboxMapRef,
+} from "react-map-gl/mapbox";
+import type {
+  Map as MaplibreMap,
+  Source as MaplibreSource,
+  Layer as MaplibreLayer,
+  Marker as MaplibreMarker,
+  Popup as MaplibrePopup,
+  GeolocateControl as MaplibreGeolocateControl,
+  ScaleControl as MaplibreScaleControl,
+  AttributionControl as MaplibreAttributionControl,
+  NavigationControl as MaplibreNavigationControl,
+  FullscreenControl as MaplibreFullscreenControl,
+  MapRef as MaplibreMapRef,
+} from "react-map-gl/maplibre";
 
 import type { AcceptanceScenario } from "../acceptance-selection.js";
 import type { NativeLocationButtonProps } from "./NativeLocationButton.js";
 import type { WebBackend, WebSceneComponents } from "./scene-components.js";
+import type { RunnerResult } from "./use-runner-commands.js";
 import { WebCameraApp } from "./WebCameraApp.js";
 import {
   useWebCorrectionProbe,
@@ -27,37 +52,51 @@ import { WebTf09App } from "./WebTf09App.js";
 type BrowserMapRef = MapboxMapRef | MaplibreMapRef;
 
 interface RenderedSources {
-  getSource(id: string): { serialize(): unknown } | undefined;
+  getSource(
+    id: string
+  ): { serialize(): object; getVideo?(): HTMLVideoElement } | undefined;
 }
 
 interface RenderingMap extends RenderedSources {
-  on(event: "render", listener: () => void): unknown;
-  off(event: "render", listener: () => void): unknown;
-  getLayer(id: string): unknown;
-  getTerrain(): unknown;
-  getProjection(): unknown;
-  getLight(): unknown;
+  on(event: "render", listener: () => void): void;
+  off(event: "render", listener: () => void): void;
+  getLayer(id: string): ReturnType<BrowserMapRef["getLayer"]>;
+  getTerrain(): ReturnType<BrowserMapRef["getTerrain"]>;
+  getProjection(): ReturnType<BrowserMapRef["getProjection"]>;
+  getLight(): ReturnType<BrowserMapRef["getLight"]>;
 }
 
-type Renderer = Pick<
-  typeof import("react-map-gl/mapbox") | typeof import("react-map-gl/maplibre"),
-  | "Map"
-  | "Source"
-  | "Layer"
-  | "Marker"
-  | "Popup"
-  | "GeolocateControl"
-  | "ScaleControl"
-  | "AttributionControl"
-  | "NavigationControl"
-  | "FullscreenControl"
->;
+interface Renderer {
+  readonly Map: {
+    "mapbox-web": typeof MapboxMap;
+    "maplibre-web": typeof MaplibreMap;
+  }[WebBackend];
+  readonly Source: typeof MapboxSource | typeof MaplibreSource;
+  readonly Layer: typeof MapboxLayer | typeof MaplibreLayer;
+  readonly Marker: typeof MapboxMarker | typeof MaplibreMarker;
+  readonly Popup: typeof MapboxPopup | typeof MaplibrePopup;
+  readonly GeolocateControl:
+    | typeof MapboxGeolocateControl
+    | typeof MaplibreGeolocateControl;
+  readonly ScaleControl:
+    | typeof MapboxScaleControl
+    | typeof MaplibreScaleControl;
+  readonly AttributionControl:
+    | typeof MapboxAttributionControl
+    | typeof MaplibreAttributionControl;
+  readonly NavigationControl:
+    | typeof MapboxNavigationControl
+    | typeof MaplibreNavigationControl;
+  readonly FullscreenControl:
+    | typeof MapboxFullscreenControl
+    | typeof MaplibreFullscreenControl;
+}
 
 interface WebAcceptanceOptions<Handle extends BrowserMapRef> {
   readonly backend: WebBackend;
   readonly renderer: Renderer;
   readonly useMap: () => { readonly current?: Handle };
-  readonly namedRendering: (map: Handle) => Promise<unknown>;
+  readonly namedRendering: (map: Handle) => Promise<object>;
   readonly renderMedia: ComponentProps<typeof WebTf09App>["renderMedia"];
   readonly globalStateScene?: ComponentType;
 }
@@ -83,8 +122,6 @@ export const createWebAcceptance = <Handle extends BrowserMapRef>({
     Source,
     Layer,
     Marker,
-    Popup,
-    GeolocateControl,
     ScaleControl,
     AttributionControl,
     NavigationControl,
@@ -198,11 +235,13 @@ export const createWebAcceptance = <Handle extends BrowserMapRef>({
   const RenderingProbe = ({
     attachNamed,
   }: {
-    readonly attachNamed: (read: (() => unknown) | undefined) => void;
+    readonly attachNamed: (read: (() => RunnerResult) | undefined) => void;
   }) => {
     const map = useMap().current;
     useEffect(() => {
-      if (!map) return;
+      if (!map) {
+        return;
+      }
       const rendering: RenderingMap = map;
       attachNamed(() => namedRendering(map));
       let renderedFrames = 0;
@@ -219,11 +258,7 @@ export const createWebAcceptance = <Handle extends BrowserMapRef>({
         canvas: !!rendering.getSource("canvas"),
         video: !!rendering.getSource("video"),
         videoState: (() => {
-          const video = (
-            rendering.getSource("video") as
-              | { getVideo?: () => HTMLVideoElement }
-              | undefined
-          )?.getVideo?.();
+          const video = rendering.getSource("video")?.getVideo?.();
           return video
             ? {
                 readyState: video.readyState,
@@ -254,35 +289,41 @@ export const createWebAcceptance = <Handle extends BrowserMapRef>({
     children: ReactNode,
     onOpen: () => void,
     onClose: () => void
-  ): ReactNode => (
-    <Popup
-      longitude={-122.3}
-      latitude={47.63}
-      closeOnClick={false}
-      closeOnMove={false}
-      onOpen={onOpen}
-      onClose={onClose}
-    >
-      {children}
-    </Popup>
-  );
+  ): ReactNode => {
+    const { Popup } = renderer;
+    return (
+      <Popup
+        longitude={-122.3}
+        latitude={47.63}
+        closeOnClick={false}
+        closeOnMove={false}
+        onOpen={onOpen}
+        onClose={onClose}
+      >
+        {children}
+      </Popup>
+    );
+  };
 
-  const renderCoveragePopup = (children: ReactNode): ReactNode => (
-    <Popup
-      longitude={-122.35}
-      latitude={47.61}
-      closeButton={false}
-      closeOnClick={false}
-    >
-      {children}
-    </Popup>
-  );
+  const renderCoveragePopup = (children: ReactNode): ReactNode => {
+    const { Popup } = renderer;
+    return (
+      <Popup
+        longitude={-122.35}
+        latitude={47.61}
+        closeButton={false}
+        closeOnClick={false}
+      >
+        {children}
+      </Popup>
+    );
+  };
 
-  const renderNavigation = () => <NavigationControl position="top-right" />;
+  const renderNavigation = () =>
+    createElement(NavigationControl, { position: "top-right" });
 
-  const renderScale = (unit: "metric" | "imperial") => (
-    <ScaleControl position="bottom-left" unit={unit} />
-  );
+  const renderScale = (unit: "metric" | "imperial") =>
+    createElement(ScaleControl, { position: "bottom-left", unit });
 
   /** Browser acquisition and camera behavior are owned by the selected wrapper. */
   const WebLocationControl = ({
@@ -293,24 +334,59 @@ export const createWebAcceptance = <Handle extends BrowserMapRef>({
   }: Pick<
     NativeLocationButtonProps,
     "onGeolocate" | "onError" | "zoom" | "corner"
-  >) => (
-    <GeolocateControl
-      position={corner === "right" ? "top-right" : "top-left"}
-      showUserLocation={false}
-      fitBoundsOptions={{ maxZoom: zoom ?? 14 }}
-      onGeolocate={(event) =>
-        onGeolocate?.({
-          lngLat: [event.coords.longitude, event.coords.latitude],
-          accuracy: event.coords.accuracy,
-          timestamp: event.timestamp,
-        })
-      }
-      onError={onError}
-    />
-  );
+  >) => {
+    const { GeolocateControl } = renderer;
+    return (
+      <GeolocateControl
+        position={corner === "right" ? "top-right" : "top-left"}
+        showUserLocation={false}
+        fitBoundsOptions={{ maxZoom: zoom ?? 14 }}
+        onGeolocate={(event) =>
+          onGeolocate?.({
+            lngLat: [event.coords.longitude, event.coords.latitude],
+            accuracy: event.coords.accuracy,
+            timestamp: event.timestamp,
+          })
+        }
+        onError={onError}
+      />
+    );
+  };
 
   return WebAcceptanceScene;
 };
+
+interface CustomProbeEvents {
+  on(event: "tf10-probe", listener: () => void): void;
+  off(event: "tf10-probe", listener: () => void): void;
+}
+
+interface CustomProbeEmitter {
+  fire(event: "tf10-probe"): void;
+}
+
+/** Web map methods used by the named rendering observations. */
+export interface WebNamedMap extends CustomProbeEvents {
+  /** Accesses the stock renderer’s gesture state and custom event dispatch. */
+  getMap(): {
+    readonly dragPan: {
+      isEnabled(): boolean;
+      disable(): void;
+      enable(): void;
+    };
+    fire:
+      | ReturnType<BrowserMapRef["getMap"]>["fire"]
+      | CustomProbeEmitter["fire"];
+  };
+  /** Checks a rendered source by ID. */
+  getSource(id: string): object | undefined;
+  /** Checks a rendered layer by ID. */
+  getLayer(id: string): object | undefined;
+  /** Reads the canvas tag. */
+  getCanvas(): Pick<HTMLCanvasElement, "tagName">;
+  /** Reads layer IDs from the attached style. */
+  getStyle(): { readonly layers: ReadonlyArray<{ readonly id: string }> };
+}
 
 /**
  * Reads the renderer operations shared by the two named browser probes.
@@ -319,11 +395,7 @@ export const createWebAcceptance = <Handle extends BrowserMapRef>({
  * @returns Gesture, event, style, and source observations.
  */
 export const readWebNamedRendering = (
-  selected: Pick<
-    BrowserMapRef,
-    "getMap" | "on" | "off" | "getLayer" | "getCanvas" | "getStyle"
-  > &
-    RenderedSources
+  selected: WebNamedMap
 ): WebNamedRendering => {
   const renderer = selected.getMap();
   const handler = renderer.dragPan;
@@ -333,19 +405,25 @@ export const readWebNamedRendering = (
     handler.disable();
     disabled = handler.isEnabled();
   } finally {
-    if (before) handler.enable();
+    if (before) {
+      handler.enable();
+    }
   }
   let eventCalls = 0;
   const listener = () => {
     eventCalls += 1;
   };
-  Reflect.apply(selected.on, selected, ["tf10-probe", listener]);
+  // Both pinned web SDKs accept custom event names at runtime.
+  const events: CustomProbeEvents = selected;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- MapLibre’s overload exposes only registered event names.
+  const emitter = renderer as CustomProbeEmitter;
+  events.on("tf10-probe", listener);
   try {
-    Reflect.apply(renderer.fire, renderer, ["tf10-probe"]);
+    emitter.fire("tf10-probe");
   } finally {
-    Reflect.apply(selected.off, selected, ["tf10-probe", listener]);
+    events.off("tf10-probe", listener);
   }
-  Reflect.apply(renderer.fire, renderer, ["tf10-probe"]);
+  emitter.fire("tf10-probe");
   return {
     dragPan: { before, disabled, restored: handler.isEnabled() },
     source: !!selected.getSource("point"),

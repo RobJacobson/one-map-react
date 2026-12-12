@@ -79,7 +79,9 @@ const run = (command, args, cwd) => {
     encoding: "utf8",
     env: { ...process.env, NODE_PATH: "" },
   });
-  if (result.error) throw result.error;
+  if (result.error) {
+    throw result.error;
+  }
   assert.equal(
     result.status,
     0,
@@ -96,7 +98,9 @@ const installedNames = (consumer) => {
     }
 
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
-      if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+      if (!entry.isDirectory() || entry.name.startsWith(".")) {
+        continue;
+      }
       if (entry.name.startsWith("@") && !scope) {
         walk(join(directory, entry.name), entry.name);
         continue;
@@ -127,7 +131,9 @@ const main = async () => {
     }
 
     for (const [entry, packages] of Object.entries(peers)) {
-      if (nativeOnly && !entry.endsWith("native")) continue;
+      if (nativeOnly && !entry.endsWith("native")) {
+        continue;
+      }
       await checkPeerConsumer(
         archive,
         entry,
@@ -136,8 +142,9 @@ const main = async () => {
     }
 
     if (nativeOnly) {
-      console.log(
-        "PASS two isolated packed native entries and aliases with Bundler and NodeNext."
+      process.stdout.write(
+        "PASS two isolated packed native entries and aliases with Bundler and NodeNext." +
+          "\n"
       );
       return;
     }
@@ -160,20 +167,22 @@ const main = async () => {
           );
         }
       }
-      for (const entry of pair)
+      for (const entry of pair) {
         await checkPeerConsumer(archive, entry, [...packages.values()]);
+      }
     }
 
-    console.log(
-      "PASS packed selected-peer consumers with Bundler and NodeNext."
+    process.stdout.write(
+      "PASS packed selected-peer consumers with Bundler and NodeNext." + "\n"
     );
   } finally {
     rmSync(output, { recursive: true, force: true });
-    if (options.evidence)
+    if (options.evidence) {
       writeFileSync(
         options.evidence,
         JSON.stringify({ checks: evidence }, null, 2) + "\n"
       );
+    }
   }
 };
 
@@ -337,7 +346,9 @@ const checkConsumerTypes = (consumer, entry, module, moduleResolution) => {
       consumer
     );
   } catch (error) {
-    throw new Error(`${entry} (${moduleResolution}): ${error.message}`);
+    throw new Error(`${entry} (${moduleResolution}): ${error.message}`, {
+      cause: error,
+    });
   }
 };
 

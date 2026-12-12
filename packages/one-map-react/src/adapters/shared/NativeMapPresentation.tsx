@@ -1,14 +1,16 @@
 import {
   createContext,
   forwardRef,
-  type ForwardRefExoticComponent,
-  type ReactNode,
-  type PropsWithoutRef,
-  type RefAttributes,
   useContext,
   useId,
   useMemo,
   useState,
+} from "react";
+import type {
+  ForwardRefExoticComponent,
+  ReactNode,
+  PropsWithoutRef,
+  RefAttributes,
 } from "react";
 
 import type { MapRef, ViewState } from "../../contracts/index.js";
@@ -28,11 +30,8 @@ import {
   nativeInitialCamera,
   snapshotNativeInitialCamera,
 } from "./native-camera-inputs.js";
-import {
-  type NativeLayoutSize,
-  normalizePadding,
-  updateLayoutSize,
-} from "./wrapper-values.js";
+import { normalizePadding, updateLayoutSize } from "./wrapper-values.js";
+import type { NativeLayoutSize } from "./wrapper-values.js";
 
 /** Camera payload selected for the adapter's declarative Camera stop. */
 export interface NativeCameraPresentationProps extends NativeMoveCallbacks {
@@ -50,7 +49,7 @@ type CameraStop =
 export interface NativeMapPresentation {
   readonly overlayHostName: string;
   readonly nativeLayout?: NativeLayoutSize;
-  setNativeLayout(width: number, height: number): void;
+  setNativeLayout(this: void, width: number, height: number): void;
 }
 
 export const NativeMapPresentationContext =
@@ -81,8 +80,10 @@ export const withNativeMapPresentation = <
   Implementation: ForwardRefExoticComponent<
     Props & NativeCameraPresentationProps & RefAttributes<Handle>
   >
-): ForwardRefExoticComponent<PropsWithoutRef<Props> & RefAttributes<Handle>> =>
-  forwardRef<Handle, Props>((props, ref) => {
+): ForwardRefExoticComponent<
+  PropsWithoutRef<Props> & RefAttributes<Handle>
+> => {
+  const NativePresentationMap = forwardRef<Handle, Props>((props, ref) => {
     const viewState = nativeCameraTarget(props);
     const padding =
       viewState?.padding ??
@@ -104,6 +105,7 @@ export const withNativeMapPresentation = <
           {(callbacks, cameraStop) => (
             <Implementation
               // HOC props erase the concrete Props generic for Implementation.
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React forwardRef removed the ref before supplying these props.
               {...(props as Props)}
               {...callbacks}
               viewState={viewState}
@@ -116,12 +118,16 @@ export const withNativeMapPresentation = <
       </NativePresentationProvider>
     );
   });
+  NativePresentationMap.displayName = "NativePresentationMap";
+  return NativePresentationMap;
+};
 
 /** Returns the enclosing native map's presentation owner. */
 export const useNativeMapPresentation = (): NativeMapPresentation => {
   const presentation = useContext(NativeMapPresentationContext);
-  if (!presentation)
+  if (!presentation) {
     throw new Error("This component must render inside a native Map.");
+  }
   return presentation;
 };
 
@@ -194,7 +200,9 @@ const NativeCameraProvider = ({
     ready,
     previous: selection,
   });
-  if (next !== selection) setSelection(next);
+  if (next !== selection) {
+    setSelection(next);
+  }
 
   const callbacks = useMemo<NativeMoveCallbacks>(() => {
     const observeCamera = (
@@ -260,7 +268,9 @@ const selectCameraStop = ({
     !isSameCamera(previous?.target ?? {}, target ?? {}) ||
     (previous?.waitsForCenter === true && observed !== undefined);
   const paddingChanged = !isSamePadding(previous?.padding, padding);
-  if (previous && !poseChanged && !paddingChanged) return previous;
+  if (previous && !poseChanged && !paddingChanged) {
+    return previous;
+  }
 
   const outputPadding = paddingChanged
     ? (padding ?? normalizePadding())

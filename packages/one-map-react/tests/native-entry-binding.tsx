@@ -1,14 +1,9 @@
 import { expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render } from "@testing-library/react-native";
-import {
-  type ComponentType,
-  createRef,
-  forwardRef,
-  type ReactNode,
-  type RefAttributes,
-  useLayoutEffect,
-} from "react";
-import { StyleSheet, Text, type ViewProps } from "react-native";
+import { createElement, createRef, forwardRef, useLayoutEffect } from "react";
+import type { ComponentType, ReactNode, RefAttributes } from "react";
+import { StyleSheet, Text } from "react-native";
+import type { ViewProps } from "react-native";
 
 import {
   emptyStyle,
@@ -24,8 +19,9 @@ import type { SourceProps } from "../src/contracts/index.js";
 import type { MarkerRef } from "../src/contracts/index.js";
 import { createNativeMapBinding } from "../src/facade/native-map.js";
 import { UserLocation } from "../src/native-extensions.js";
+import { readNativeTestCallback } from "./native-test-events.js";
 
-type SelectedHandle = NativeMapRef & { getWrapperMap(): Promise<unknown> };
+type SelectedHandle = NativeMapRef & { getWrapperMap(): Promise<object> };
 type MarkerCoordinates = {
   readonly longitude: number;
   readonly latitude: number;
@@ -41,8 +37,21 @@ interface NativeEntry<Handle extends SelectedHandle> {
   readonly Source: ComponentType<SourceProps>;
   readonly Layer: ComponentType<LayerProps>;
   readonly Marker: ComponentType<MarkerCoordinates & RefAttributes<MarkerRef>>;
-  useMap(): MapLookup<Handle>;
+  useMap(this: void): MapLookup<Handle>;
 }
+
+const rejectForeignRegistration = (): never => {
+  throw new Error("Selected components reached the foreign binding.");
+};
+
+const LayoutProbe = () => {
+  const layout = useNativeMapPresentation().nativeLayout;
+  return (
+    <Text testID="observed-layout">
+      {layout ? `${layout.width}x${layout.height}` : "unset"}
+    </Text>
+  );
+};
 
 /**
  * Tests component binding, provider lookup, and the host for a selected entry.
@@ -62,20 +71,18 @@ export const testNativeEntryBinding = <Handle extends SelectedHandle>(
     const view = await render(
       <NativeMap mapStyle={emptyStyle} touchZoomRotate={false} />
     );
-    const gestureProps = () => view.getByTestId("wrapper-map").props;
-    const pinchZoomEnabled = () =>
-      backend === "mapbox-native"
-        ? gestureProps().gestureSettings?.pinchZoomEnabled
-        : gestureProps().touchZoom;
-    const rotate =
-      backend === "mapbox-native" ? "rotateEnabled" : "touchRotate";
-    expect(pinchZoomEnabled()).toBe(false);
-    expect(gestureProps()[rotate]).toBe(false);
+    const expectGestureProps = (pinchZoomEnabled: boolean) => {
+      expect(view.getByTestId("wrapper-map").props).toMatchObject(
+        backend === "mapbox-native"
+          ? { gestureSettings: { pinchZoomEnabled }, rotateEnabled: false }
+          : { touchZoom: pinchZoomEnabled, touchRotate: false }
+      );
+    };
+    expectGestureProps(false);
     await view.rerender(
       <NativeMap mapStyle={emptyStyle} touchZoomRotate touchRotate={false} />
     );
-    expect(pinchZoomEnabled()).toBe(true);
-    expect(gestureProps()[rotate]).toBe(false);
+    expectGestureProps(true);
   });
 
   test("rejects the wrapper-only text-variable-anchor-offset layout", async () => {
@@ -92,6 +99,14 @@ export const testNativeEntryBinding = <Handle extends SelectedHandle>(
     );
   });
 
+  const renderSymbolLayout = (layout: SymbolLayout) => (
+    <NativeMap mapStyle={emptyStyle} initialViewState={initialViewState}>
+      <Source id="routes" type="geojson" data={routes}>
+        {createElement(Layer, { id: "labels", type: "symbol", layout })}
+      </Source>
+    </NativeMap>
+  );
+
   test.each([
     { "icon-overlap": "always" },
     { "text-overlap": "always" },
@@ -99,20 +114,15 @@ export const testNativeEntryBinding = <Handle extends SelectedHandle>(
     "rejects unsupported symbol layout %j nested under a source on mount and update",
     async (unsupported) => {
       const [field] = Object.keys(unsupported);
-      const scene = (layout: SymbolLayout) => (
-        <NativeMap mapStyle={emptyStyle} initialViewState={initialViewState}>
-          <Source id="routes" type="geojson" data={routes}>
-            <Layer id="labels" type="symbol" layout={layout} />
-          </Source>
-        </NativeMap>
-      );
       const message = overlapError(field, backend);
-      await expect(render(scene(unsupported))).rejects.toThrow(message);
+      await expect(render(renderSymbolLayout(unsupported))).rejects.toThrow(
+        message
+      );
 
       const valid: SymbolLayout = { "text-field": ["get", "name"] };
-      const view = await render(scene(valid));
+      const view = await render(renderSymbolLayout(valid));
       await expect(
-        view.rerender(scene({ ...valid, ...unsupported }))
+        view.rerender(renderSymbolLayout({ ...valid, ...unsupported }))
       ).rejects.toThrow(message);
     }
   );
@@ -129,16 +139,23 @@ export const testNativeEntryBinding = <Handle extends SelectedHandle>(
     ).rejects.toThrow(overlapError("text-overlap", backend));
   });
 
+  const renderVectorLayer = (id: string, sourceLayer: string) =>
+    createElement(Layer, {
+      key: id,
+      id,
+      type: "line",
+      "source-layer": sourceLayer,
+    });
+
   test("a new key permits creation changes while an update keeps the committed source layer", async () => {
-    const scene = (id: string, sourceLayer: string) => (
-      <Layer key={id} id={id} type="line" source-layer={sourceLayer} />
-    );
-    const view = await render(scene("routes", "road"));
-    await view.rerender(scene("bridges", "bridge"));
+    const view = await render(renderVectorLayer("routes", "road"));
+    await view.rerender(renderVectorLayer("bridges", "bridge"));
     const testId = backend === "mapbox-native" ? "LineLayer" : "Layer";
     expect(view.getByTestId(testId).props.id).toBe("bridges");
 
-    await expect(view.rerender(scene("bridges", "road"))).rejects.toThrow(
+    await expect(
+      view.rerender(renderVectorLayer("bridges", "road"))
+    ).rejects.toThrow(
       'Layer "bridges" changed the creation option "source-layer".'
     );
   });
@@ -166,16 +183,18 @@ export const testNativeEntryBinding = <Handle extends SelectedHandle>(
     ).resolves.toBeDefined();
   });
 
-  test("supplied location updates keep its accuracy and dot layers mounted", async () => {
-    const scene = (latitude: number) => (
-      <NativeMap mapStyle={emptyStyle}>
-        <UserLocation
-          position={{ lngLat: [7, latitude], accuracy: 30 }}
-          showAccuracyCircle
-        />
-      </NativeMap>
+  const renderUserLocation = (latitude: number) =>
+    createElement(
+      NativeMap,
+      { mapStyle: emptyStyle },
+      <UserLocation
+        position={{ lngLat: [7, latitude], accuracy: 30 }}
+        showAccuracyCircle
+      />
     );
-    const view = await render(scene(8));
+
+  test("supplied location updates keep its accuracy and dot layers mounted", async () => {
+    const view = await render(renderUserLocation(8));
     const layerTestId = /^(FillLayer|CircleLayer|Layer)$/;
     const layers = view.getAllByTestId(layerTestId);
     expect(layers).toHaveLength(2);
@@ -184,7 +203,7 @@ export const testNativeEntryBinding = <Handle extends SelectedHandle>(
     expect(accuracy.props[sourceProp]).toMatch(/^one-map-location-/);
     expect(dot.props[sourceProp]).toBe(accuracy.props[sourceProp]);
 
-    await view.rerender(scene(9));
+    await view.rerender(renderUserLocation(9));
     const [updatedAccuracy, updatedDot] = view.getAllByTestId(layerTestId);
     expect(updatedAccuracy).toBe(accuracy);
     expect(updatedDot).toBe(dot);
@@ -244,15 +263,15 @@ export const testNativeEntryBinding = <Handle extends SelectedHandle>(
       expect(access.current).not.toHaveProperty(clusterMethod);
     }
     expect("getMap" in access.current).toBe(false);
-    expect(typeof (access.current as { getMap?: unknown }).getMap).toBe(
-      "undefined"
-    );
+    expect(access.current).not.toHaveProperty("getMap");
     const { flyTo } = access.current;
     expect(access.current.flyTo).toBe(flyTo);
     expect(String(access.current)).toBe("[object Object]");
     expect(JSON.stringify(access.current)).toBe("{}");
     const mountedSource = handle.getSource("routes");
-    if (!mountedSource) throw new Error("Expected a mounted GeoJSON source.");
+    if (!mountedSource) {
+      throw new Error("Expected a mounted GeoJSON source.");
+    }
     expect(access.current.getSource("routes")).toBe(mountedSource);
     await expect(access.current.getWrapperMap()).resolves.toBe(
       await handle.getWrapperMap()
@@ -261,9 +280,9 @@ export const testNativeEntryBinding = <Handle extends SelectedHandle>(
     checkLayer();
     expect(markerRef.current).not.toBeNull();
     const wrapper = view.getByTestId("wrapper-map");
-    const { onDidFinishLoadingMap } = wrapper.props as {
-      onDidFinishLoadingMap(): void;
-    };
+    const onDidFinishLoadingMap = readNativeTestCallback<[]>(
+      wrapper.props.onDidFinishLoadingMap
+    );
     expect(view.getByTestId("native-marker-overlay").props.pointerEvents).toBe(
       "none"
     );
@@ -286,46 +305,47 @@ export const testNativeEntryBinding = <Handle extends SelectedHandle>(
     expect(onLoad).toHaveBeenCalledTimes(1);
   });
 
+  const NamedMapProbe = ({
+    observe,
+    id,
+  }: {
+    readonly observe: (handle: Handle | undefined) => void;
+    readonly id: string;
+  }) => {
+    const maps = useMap();
+    const map = maps[id];
+    useLayoutEffect(() => observe(map), [map, observe]);
+    expect(maps.current).toBeUndefined();
+    return null;
+  };
+
   test("keeps named handles local to each provider and follows replacement", async () => {
     const named = jest.fn<(map: Handle | undefined) => void>();
     const defaultNamed = jest.fn<(map: Handle | undefined) => void>();
     const innerNamed = jest.fn<(map: Handle | undefined) => void>();
-    const unexpected = (): never => {
-      throw new Error("Selected components reached the foreign binding.");
-    };
     const { MapProvider: ForeignProvider, useMap: useForeignMap } =
-      createNativeMapBinding(forwardRef<MapRef, NativeMapInputs>(unexpected), {
-        backend:
-          backend === "mapbox-native" ? "maplibre-native" : "mapbox-native",
-        Source: unexpected,
-        Layer: unexpected,
-        Images: unexpected,
-        Marker: unexpected,
-      });
+      createNativeMapBinding(
+        forwardRef<MapRef, NativeMapInputs>(rejectForeignRegistration),
+        {
+          backend:
+            backend === "mapbox-native" ? "maplibre-native" : "mapbox-native",
+          Source: rejectForeignRegistration,
+          Layer: rejectForeignRegistration,
+          Images: rejectForeignRegistration,
+          Marker: rejectForeignRegistration,
+        }
+      );
     const ForeignProbe = () => {
       const maps = useForeignMap();
       expect(maps.default).toBeUndefined();
       expect(maps.current).toBeUndefined();
       return <Text>Foreign lookup</Text>;
     };
-    const Probe = ({
-      observe,
-      id,
-    }: {
-      readonly observe: (handle: Handle | undefined) => void;
-      readonly id: string;
-    }) => {
-      const maps = useMap();
-      const map = maps[id];
-      useLayoutEffect(() => observe(map), [map, observe]);
-      expect(maps.current).toBeUndefined();
-      return null;
-    };
     const scene = (generation: number | null) => (
       <>
         <MapProvider>
-          <Probe observe={named} id="harbor" />
-          <Probe observe={defaultNamed} id="default" />
+          <NamedMapProbe observe={named} id="harbor" />
+          <NamedMapProbe observe={defaultNamed} id="default" />
           {generation !== null && (
             <NativeMap
               id="harbor"
@@ -346,7 +366,7 @@ export const testNativeEntryBinding = <Handle extends SelectedHandle>(
             initialViewState={initialViewState}
           />
           <MapProvider>
-            <Probe observe={innerNamed} id="harbor" />
+            <NamedMapProbe observe={innerNamed} id="harbor" />
             <NativeMap
               id="harbor"
               mapStyle={emptyStyle}
@@ -385,14 +405,6 @@ export const testNativeEntryBinding = <Handle extends SelectedHandle>(
 
   test("host shell applies style precedence, mounts trailing PortalHost, forwards layout, and isolates sibling portal names", async () => {
     const hostOnLayout = jest.fn();
-    const LayoutProbe = () => {
-      const layout = useNativeMapPresentation().nativeLayout;
-      return (
-        <Text testID="observed-layout">
-          {layout ? `${layout.width}x${layout.height}` : "unset"}
-        </Text>
-      );
-    };
     const mapStyle = { flex: 1, backgroundColor: "#111111" };
     const hostStyle = { backgroundColor: "#222222", marginTop: 12 };
     const view = await render(

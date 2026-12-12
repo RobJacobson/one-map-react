@@ -72,8 +72,9 @@ describe("application offline metadata discovery", () => {
       "backend:bad-json",
       "backend:bad-envelope",
       "backend:bad-user",
-    ])
+    ]) {
       expect(() => findOfflinePack(records, id)).toThrow("metadata issues");
+    }
     expect(records[2].metadata).toBe("{");
   });
 

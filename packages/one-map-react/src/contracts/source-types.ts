@@ -11,7 +11,7 @@ export interface GeoJsonGeometry {
   /** Position arrays for ordinary geometries. */
   readonly coordinates?: unknown;
   /** Member geometries of a `GeometryCollection`. */
-  readonly geometries?: readonly GeoJsonGeometry[];
+  readonly geometries?: ReadonlyArray<GeoJsonGeometry>;
 }
 
 /**
@@ -27,6 +27,7 @@ export interface GeoJsonFeature {
   /** Vector source-layer identifier when included by the renderer. */
   readonly sourceLayer?: string;
   /** Feature attributes available to expressions. */
+  // oxlint-disable-next-line quality/no-unsafe-dictionary-type -- Feature attributes are selected by the caller’s source schema.
   readonly properties?: Readonly<Record<string, unknown>> | null;
   /** Feature geometry. */
   readonly geometry: GeoJsonGeometry;
@@ -39,7 +40,7 @@ export interface GeoJsonFeatureCollection {
   /** Discriminates GeoJSON feature collections. */
   readonly type: "FeatureCollection";
   /** Features drawn by child layers. */
-  readonly features: readonly GeoJsonFeature[];
+  readonly features: ReadonlyArray<GeoJsonFeature>;
 }
 
 /**
@@ -98,7 +99,7 @@ export interface GeoJsonSourceProps extends SourceBaseProps {
    * Aggregated properties computed on generated clusters. Each value is a
    * `[reduceExpression, mapExpression]` pair kept structurally intact.
    */
-  readonly clusterProperties?: Readonly<Record<string, readonly unknown[]>>;
+  readonly clusterProperties?: Readonly<Record<string, ReadonlyArray<unknown>>>;
   /**
    * Generate ids for features that lack one.
    *
@@ -119,7 +120,7 @@ interface TileSourceBaseProps extends SourceBaseProps {
   /** URL of a TileJSON document. Supply only one of `url` and `tiles`. */
   readonly url?: string;
   /** Tile URL templates such as `https://…/{z}/{x}/{y}`. */
-  readonly tiles?: readonly string[];
+  readonly tiles?: ReadonlyArray<string>;
   /** Minimum zoom level at which tiles are displayed, 0–22. */
   readonly minzoom?: number;
   /** Maximum zoom level at which tiles are displayed, 0–22. */

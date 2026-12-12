@@ -31,6 +31,10 @@ const regressions = [
 
 for (const [command, file] of regressions) {
   const result = spawnSync(command, [file], { cwd: root, stdio: "inherit" });
-  if (result.error) throw result.error;
-  if (result.status !== 0) process.exit(result.status ?? 1);
+  if (result.error) {
+    throw result.error;
+  }
+  if (result.status !== 0) {
+    process.exit(result.status ?? 1);
+  }
 }

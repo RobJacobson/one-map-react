@@ -1,5 +1,37 @@
 import { useEffectEvent, useLayoutEffect } from "react";
 
+/** Command fields interpreted by the selected acceptance scene. */
+export interface RunnerCommandValue {
+  readonly accept?: unknown;
+  readonly clamp?: unknown;
+  readonly color?: unknown;
+  readonly connected?: unknown;
+  readonly dem?: unknown;
+  readonly enabled?: unknown;
+  readonly globe?: unknown;
+  readonly height?: unknown;
+  readonly id?: unknown;
+  readonly latitude?: unknown;
+  readonly longitude?: unknown;
+  readonly mapStyle?: unknown;
+  readonly mode?: unknown;
+  readonly moved?: unknown;
+  readonly operation?: unknown;
+  readonly output?: unknown;
+  readonly path?: unknown;
+  readonly preset?: unknown;
+  readonly shade?: unknown;
+  readonly shifted?: unknown;
+  readonly target?: unknown;
+  readonly terrain?: unknown;
+  readonly timeoutMs?: unknown;
+  readonly width?: unknown;
+  readonly zoom?: unknown;
+}
+
+/** Values that acceptance scenes send to the runner as JSON. */
+export type RunnerResult = string | number | boolean | object | null | void;
+
 /** A command read from the native acceptance runner. */
 export interface RunnerCommand {
   /** Identity used by the runner to match the reply. */
@@ -9,7 +41,7 @@ export interface RunnerCommand {
   /** Action name interpreted by the acceptance screen. */
   readonly action: string;
   /** Optional input for the action. */
-  readonly value?: Record<string, unknown>;
+  readonly value?: RunnerCommandValue;
 }
 
 /**
@@ -37,14 +69,19 @@ export const useRunnerCommands = (
     let pendingBody: string | undefined;
 
     const poll = async (): Promise<void> => {
-      if (signal.aborted || busy) return;
+      if (signal.aborted || busy) {
+        return;
+      }
       busy = true;
       try {
         if (pendingBody === undefined) {
           const response = await fetch(`${runnerUrl}/command`, { signal });
-          if (signal.aborted) return;
-          if (!response.ok)
+          if (signal.aborted) {
+            return;
+          }
+          if (!response.ok) {
             throw new Error(`Runner GET failed (${response.status}).`);
+          }
           const command = parseCommand(await response.json());
           if (
             signal.aborted ||
@@ -56,7 +93,9 @@ export const useRunnerCommands = (
           }
 
           const body = await executeCommand(command);
-          if (signal.aborted || body === undefined) return;
+          if (signal.aborted || body === undefined) {
+            return;
+          }
           lastExecutedId = command.id;
           pendingBody = body;
         }
@@ -67,11 +106,14 @@ export const useRunnerCommands = (
           body: pendingBody,
           signal,
         });
-        if (!response.ok)
+        if (!response.ok) {
           throw new Error(`Runner POST failed (${response.status}).`);
+        }
         pendingBody = undefined;
       } catch {
-        if (!signal.aborted) reportTransportError();
+        if (!signal.aborted) {
+          reportTransportError();
+        }
       } finally {
         busy = false;
       }
@@ -90,8 +132,14 @@ export const useRunnerCommands = (
 const runnerUrl = "http://127.0.0.1:8798";
 
 const parseCommand = (payload: unknown): RunnerCommand | undefined => {
-  if (!isRecord(payload)) return undefined;
-  const { id, environment, action, value } = payload;
+  if (!isRecord(payload)) {
+    return undefined;
+  }
+  const id = "id" in payload ? payload.id : undefined;
+  const environment =
+    "environment" in payload ? payload.environment : undefined;
+  const action = "action" in payload ? payload.action : undefined;
+  const value = "value" in payload ? payload.value : undefined;
   if (
     typeof id !== "string" ||
     !id.trim() ||
@@ -106,5 +154,5 @@ const parseCommand = (payload: unknown): RunnerCommand | undefined => {
   return { id, environment, action, value };
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+const isRecord = (value: unknown): value is object =>
   typeof value === "object" && value !== null && !Array.isArray(value);

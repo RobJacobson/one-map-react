@@ -90,7 +90,9 @@ const run = (command, args, cwd) => {
     env: { ...process.env, NODE_PATH: "" },
     maxBuffer: 64 * 1024 * 1024,
   });
-  if (result.error) throw result.error;
+  if (result.error) {
+    throw result.error;
+  }
   assert.equal(
     result.status,
     0,
@@ -209,22 +211,26 @@ const main = async () => {
       await checkConsumer(archive, scenario);
     }
 
-    console.log(
-      `PASS ${cases.length} isolated package selections: type-only root, native extensions, and selected export paths.`
+    process.stdout.write(
+      `PASS ${cases.length} isolated package selections: type-only root, native extensions, and selected export paths.` +
+        "\n"
     );
-    console.log(
-      `PACKAGE SHA-256: ${createHash("sha256").update(readFileSync(archive)).digest("hex")}`
+    process.stdout.write(
+      `PACKAGE SHA-256: ${createHash("sha256").update(readFileSync(archive)).digest("hex")}` +
+        "\n"
     );
-    console.log(
-      "SCOPE: packed publication, root declarations, native extensions, and selected-entry resolution without backend peers."
+    process.stdout.write(
+      "SCOPE: packed publication, root declarations, native extensions, and selected-entry resolution without backend peers." +
+        "\n"
     );
   } finally {
     rmSync(output, { recursive: true, force: true });
-    if (options.evidence)
+    if (options.evidence) {
       writeFileSync(
         options.evidence,
         JSON.stringify({ checks: evidence }, null, 2) + "\n"
       );
+    }
   }
 };
 
@@ -419,7 +425,9 @@ const invalid: Backend = "automatic";
   } else {
     const selectedEntry = ([entry, backend], index) => {
       const importEntry = `import type * as Selected${index} from "one-map-react/${entry}";`;
-      if (!backend.endsWith("-native")) return importEntry;
+      if (!backend.endsWith("-native")) {
+        return importEntry;
+      }
 
       return `${importEntry}
 type MapClusterMethods${index} = Extract<${retiredClusterMethods}, keyof Selected${index}.MapRef>;

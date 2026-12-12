@@ -1,16 +1,19 @@
-import type { FeatureCollection } from "geojson";
+import type { Feature, FeatureCollection, LineString, Point } from "geojson";
 import type { ViewState } from "one-map-react";
 
 import fixture from "./map.json" with { type: "json" };
 import type { SceneStyle } from "./scene-components.js";
 
 // These readers run while the module loads, so they stay above the exports.
+type FixtureLayer = Omit<
+  Extract<SceneStyle["layers"][number], { type: "background" }>,
+  "type"
+> & { readonly type: string };
+
 const styleDocument = (style: {
   readonly version: number;
   readonly sources: SceneStyle["sources"];
-  readonly layers: (Omit<SceneStyle["layers"][number], "type"> & {
-    readonly type: string;
-  })[];
+  readonly layers: Array<FixtureLayer>;
 }): SceneStyle => {
   if (style.version !== 8) {
     throw new Error("Fixture style version must be 8.");
@@ -19,26 +22,55 @@ const styleDocument = (style: {
   return {
     version: 8,
     sources: style.sources,
-    layers: style.layers as SceneStyle["layers"],
+    layers: style.layers.map(backgroundLayer),
   };
+};
+
+const backgroundLayer = (layer: FixtureLayer): SceneStyle["layers"][number] => {
+  if (layer.type !== "background") {
+    throw new Error("Fixture style layer must be a background.");
+  }
+  return { ...layer, type: layer.type };
+};
+
+interface FixtureFeature {
+  type: string;
+  geometry: { type: string; coordinates: Array<number> | Array<Array<number>> };
+  properties: Feature["properties"];
+}
+
+const fixtureFeature = (
+  feature: FixtureFeature
+): Feature<LineString | Point> => {
+  if (feature.type !== "Feature") {
+    throw new Error("Fixture route entries must be Features.");
+  }
+  const { type, coordinates } = feature.geometry;
+  if (
+    type === "Point" &&
+    coordinates.every((member) => typeof member === "number")
+  ) {
+    return { ...feature, type: "Feature", geometry: { type, coordinates } };
+  }
+  if (type === "LineString" && coordinates.every(Array.isArray)) {
+    return { ...feature, type: "Feature", geometry: { type, coordinates } };
+  }
+  throw new Error("Fixture entries must have Point or LineString geometry.");
 };
 
 const featureCollection = (data: {
   readonly type: string;
-  readonly features: { readonly type: string }[];
+  readonly features: Array<FixtureFeature>;
 }): FeatureCollection => {
   if (data.type !== "FeatureCollection") {
     throw new Error("Fixture routes must be a FeatureCollection.");
   }
 
-  for (const feature of data.features) {
-    if (feature.type !== "Feature") {
-      throw new Error("Fixture route entries must be Features.");
-    }
-  }
-
-  // JSON imports widen string literals; the checks above pin the shape.
-  return data as FeatureCollection;
+  return {
+    ...data,
+    type: "FeatureCollection",
+    features: data.features.map(fixtureFeature),
+  };
 };
 
 /** Local empty style from `map.json`, checked as a style document. */

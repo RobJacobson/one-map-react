@@ -1,5 +1,13 @@
 import { act, fireEvent, render } from "@testing-library/react";
-import * as nativeEntry from "one-map-react/mapbox-native";
+import type { GeolocationPosition } from "one-map-react";
+import {
+  Layer as NativeLayer,
+  Map as NativeMap,
+  MapProvider,
+  Marker as NativeMarker,
+  Source as NativeSource,
+  useMap,
+} from "one-map-react/mapbox-native";
 import type { ReactNode } from "react";
 import {
   Layer,
@@ -14,33 +22,44 @@ import { createNativeSceneComponents } from "../src/scenarios/native-scene-compo
 import type { NativeLocationButtonProps } from "../src/scenarios/NativeLocationButton.js";
 import type { WebSceneComponents } from "../src/scenarios/scene-components.js";
 import { Tf07Scene } from "../src/scenarios/Tf07Scene.js";
-import {
-  Tf08AcceptanceScene,
-  type Tf08AcceptanceProbe,
-} from "../src/scenarios/Tf08AcceptanceScene.js";
-import { Tf09Scene, type Tf09Probe } from "../src/scenarios/Tf09Scene.js";
+import { Tf08AcceptanceScene } from "../src/scenarios/Tf08AcceptanceScene.js";
+import type { Tf08AcceptanceProbe } from "../src/scenarios/Tf08AcceptanceScene.js";
+import { Tf09Scene } from "../src/scenarios/Tf09Scene.js";
+import type { Tf09Probe } from "../src/scenarios/Tf09Scene.js";
 
-const fixture = vi.hoisted(() => ({
-  markers: [] as Array<Record<string, unknown>>,
-  props: {} as {
-    children?: ReactNode;
-    mapStyle?: { name?: string; state?: Record<string, unknown> };
-    options?: Record<string, unknown>;
-    canvasContextAttributes?: Record<string, unknown>;
-    terrain?: unknown;
-    light?: { color: string; intensity: number };
-    onIdle?: () => void;
-    onClick?: (event: {
-      lngLat: readonly [number, number];
-      point: readonly [number, number];
-      features: readonly object[];
-    }) => void;
-  },
-}));
+interface MarkerProps {
+  readonly id?: string;
+  readonly draggable?: boolean;
+  readonly onClick?: (...args: Array<never>) => void;
+  readonly onDragStart?: (...args: Array<never>) => void;
+  readonly onDrag?: (...args: Array<never>) => void;
+  readonly onDragEnd?: (...args: Array<never>) => void;
+}
 
-const markerId = (marker: Record<string, unknown>): unknown => marker.id;
+interface FixtureMapProps {
+  children?: ReactNode;
+  mapStyle?: { name?: string; state?: object };
+  options?: object;
+  canvasContextAttributes?: object;
+  terrain?: unknown;
+  light?: { color: string; intensity: number };
+  onIdle?: () => void;
+  onClick?: (event: {
+    lngLat: readonly [number, number];
+    point: readonly [number, number];
+    features: ReadonlyArray<object>;
+  }) => void;
+}
 
-const isPopupCloseEvent = ([event]: unknown[]): boolean =>
+const fixture = vi.hoisted(() => {
+  const props: FixtureMapProps = {};
+  const markers: Array<MarkerProps> = [];
+  return { props, markers };
+});
+
+const markerId = (marker: MarkerProps): string | undefined => marker.id;
+
+const isPopupCloseEvent = ([event]: Array<unknown>): boolean =>
   event === "popup-close";
 
 const signalAborted = (signal: AbortSignal): boolean => signal.aborted;
@@ -61,7 +80,7 @@ vi.mock("one-map-react/native-extensions", () => ({
 vi.mock("one-map-react/mapbox-native", async () => {
   const react = await import("react");
   return {
-    Map: react.forwardRef((props: { children?: ReactNode }, ref) => {
+    Map: react.forwardRef((props: FixtureMapProps, ref) => {
       fixture.props = props;
       react.useImperativeHandle(ref, () => ({
         getWrapperMap: async () => ({
@@ -80,22 +99,26 @@ vi.mock("one-map-react/mapbox-native", async () => {
     useMap: () => ({}),
     Source: ({ children }: { children?: ReactNode }) => children,
     Layer: () => null,
-    Marker: (props: Record<string, unknown>) => {
+    Marker: (props: MarkerProps) => {
       fixture.markers.push(props);
       return null;
     },
   };
 });
 
-const nativeSceneComponents = createNativeSceneComponents(
-  "mapbox-native",
-  nativeEntry
-);
+const nativeSceneComponents = createNativeSceneComponents("mapbox-native", {
+  Layer: NativeLayer,
+  Map: NativeMap,
+  MapProvider,
+  Marker: NativeMarker,
+  Source: NativeSource,
+  useMap,
+});
 
 vi.mock("react-map-gl/maplibre", async () => {
   const react = await import("react");
   return {
-    Map: react.forwardRef((props: { children?: ReactNode }, ref) => {
+    Map: react.forwardRef((props: FixtureMapProps, ref) => {
       fixture.props = props;
       react.useImperativeHandle(ref, () => ({
         getCanvas: () => ({ toDataURL: () => "data:image/png;base64,fixture" }),
@@ -114,7 +137,7 @@ vi.mock("react-map-gl/maplibre", async () => {
     }: {
       id?: string;
       children?: ReactNode;
-      data?: { geometry?: { coordinates?: readonly number[] } };
+      data?: { geometry?: { coordinates?: ReadonlyArray<number> } };
     }) =>
       id === "fixture-location" ? (
         <output data-testid="supplied-location">
@@ -124,7 +147,7 @@ vi.mock("react-map-gl/maplibre", async () => {
         children
       ),
     Layer: () => null,
-    Marker: (props: Record<string, unknown>) => {
+    Marker: (props: MarkerProps) => {
       fixture.markers.push(props);
       return null;
     },
@@ -151,9 +174,14 @@ test("terrain and camera configuration preserve the style until explicit replace
       }}
     />
   );
-  const command = async (action: string, value?: Record<string, unknown>) => {
+  const command = async (
+    action: string,
+    value?: Parameters<Tf09Probe["command"]>[1]
+  ) => {
     const attached = probe;
-    if (!attached) throw new Error("Probe is not attached.");
+    if (!attached) {
+      throw new Error("Probe is not attached.");
+    }
     let result: unknown;
     await act(async () => {
       result = await attached.command(action, value);
@@ -173,7 +201,9 @@ test("terrain and camera configuration preserve the style until explicit replace
   expect(fixture.props.mapStyle).toBe(initialStyle);
   const read = async () => {
     const attached = probe;
-    if (!attached) throw new Error("Probe is not attached.");
+    if (!attached) {
+      throw new Error("Probe is not attached.");
+    }
     return attached.command("read");
   };
   expect(await read()).toMatchObject({
@@ -185,7 +215,9 @@ test("terrain and camera configuration preserve the style until explicit replace
       projection: "mercator",
     },
   });
-  if (!fixture.props.onIdle) throw new Error("Renderer idle is not observed.");
+  if (!fixture.props.onIdle) {
+    throw new Error("Renderer idle is not observed.");
+  }
   fixture.props.onIdle();
   expect(await read()).toMatchObject({ idle: 1 });
   await command("configure", { dem: true, terrain: false, shade: false });
@@ -213,7 +245,9 @@ test("global state starts from supported style defaults and replacement owns the
   });
 
   const probe = window.__oneMapTf09;
-  if (!probe) throw new Error("Global-state probe is not attached.");
+  if (!probe) {
+    throw new Error("Global-state probe is not attached.");
+  }
   expect(fixture.props.canvasContextAttributes).toEqual({
     preserveDrawingBuffer: true,
   });
@@ -245,9 +279,14 @@ test("light fixture changes supplied colors without replacing style and retains 
       }}
     />
   );
-  const command = async (action: string, value?: Record<string, unknown>) => {
+  const command = async (
+    action: string,
+    value?: Parameters<Tf09Probe["command"]>[1]
+  ) => {
     const attached = probe;
-    if (!attached) throw new Error("Light probe is not attached.");
+    if (!attached) {
+      throw new Error("Light probe is not attached.");
+    }
     let result: unknown;
     await act(async () => {
       result = await attached.command(action, value);
@@ -314,42 +353,52 @@ test.each([false, true])(
       );
       expect(fixture.props.options).toBe(nativeOrnaments);
       expect(scale).not.toHaveBeenCalled();
-    } else expect(scale).toHaveBeenCalledWith("metric");
+    } else {
+      expect(scale).toHaveBeenCalledWith("metric");
+    }
     for (const marker of markers) {
       expect(marker?.onClick).toBeTypeOf("function");
-      for (const name of ["draggable", "onDragStart", "onDrag", "onDragEnd"]) {
-        if (native) expect(marker).not.toHaveProperty(name);
-        else
+      for (const name of [
+        "draggable",
+        "onDragStart",
+        "onDrag",
+        "onDragEnd",
+      ] as const) {
+        if (native) {
+          expect(marker).not.toHaveProperty(name);
+        } else {
           expect(marker?.[name]).toEqual(
             name === "draggable" ? true : expect.any(Function)
           );
+        }
       }
     }
     view.unmount();
   }
 );
 
+const renderTestPopup = (
+  children: ReactNode,
+  _onOpen: () => void,
+  onClose: () => void
+) => (
+  <div>
+    <button type="button" onClick={onClose}>
+      Close application popup
+    </button>
+    {children}
+  </div>
+);
+
 test("TF07 application popup close removes its content and teardown stays silent", () => {
   const report = vi.fn();
-  const popup = (
-    children: ReactNode,
-    _onOpen: () => void,
-    onClose: () => void
-  ) => (
-    <div>
-      <button type="button" onClick={onClose}>
-        Close application popup
-      </button>
-      {children}
-    </div>
-  );
   const scene = () => (
     <Tf07Scene
       renderLocation={() => null}
       renderNavigation={() => null}
       components={nativeSceneComponents}
       style={{ width: 400, height: 300 }}
-      renderPopup={popup}
+      renderPopup={renderTestPopup}
       markerContent={(kind) =>
         kind === "popup" ? <span>Popup child</span> : null
       }
@@ -369,18 +418,19 @@ test("TF07 application popup close removes its content and teardown stays silent
   expect(report.mock.calls.filter(isPopupCloseEvent)).toHaveLength(closeCount);
 });
 
+const TestLocationButton = ({ onGeolocate }: NativeLocationButtonProps) => (
+  <button
+    type="button"
+    onClick={() => onGeolocate?.({ lngLat: [7, 8], accuracy: 12 })}
+  >
+    Deliver application fix
+  </button>
+);
+
 test.each(["mapbox-native", "maplibre-native", "mapbox-web", "maplibre-web"])(
   "TF08 %s configuration clears app display and native SDK puck coverage has one owner",
   async (backend) => {
     let probe: Tf08AcceptanceProbe | null = null;
-    const Location = ({ onGeolocate }: NativeLocationButtonProps) => (
-      <button
-        type="button"
-        onClick={() => onGeolocate?.({ lngLat: [7, 8], accuracy: 12 })}
-      >
-        Deliver application fix
-      </button>
-    );
     const mounted = render(
       <Tf08AcceptanceScene
         requestLocationPermission={async () => ({
@@ -397,7 +447,7 @@ test.each(["mapbox-native", "maplibre-native", "mapbox-web", "maplibre-web"])(
         style={{ width: 400, height: 300 }}
         overlay={null}
         renderCoveragePopup={() => null}
-        renderLocation={Location}
+        renderLocation={TestLocationButton}
         nativePuck={<span data-testid="raw-sdk-puck">SDK puck</span>}
         attach={(value) => {
           probe = value;
@@ -448,20 +498,19 @@ test.each(["mapbox-native", "maplibre-native", "mapbox-web", "maplibre-web"])(
 
 test("TF08 screen owns overlapping position and permission requests until each completes or the scene disposes", async () => {
   let probe: Tf08AcceptanceProbe | null = null;
-  const signals: AbortSignal[] = [];
-  const completions: (() => void)[] = [];
+  const signals: Array<AbortSignal> = [];
+  const completions: Array<() => void> = [];
   const getCurrentPosition = (signal?: AbortSignal) =>
-    new Promise<import("one-map-react").GeolocationPosition>(
-      (resolve, reject) => {
-        if (!signal)
-          throw new Error("Expected application-owned cancellation.");
-        signals.push(signal);
-        completions.push(() => resolve({ lngLat: [1, 2] }));
-        signal.addEventListener("abort", () => reject(new Error("cancelled")), {
-          once: true,
-        });
+    new Promise<GeolocationPosition>((resolve, reject) => {
+      if (!signal) {
+        throw new Error("Expected application-owned cancellation.");
       }
-    );
+      signals.push(signal);
+      completions.push(() => resolve({ lngLat: [1, 2] }));
+      signal.addEventListener("abort", () => reject(new Error("cancelled")), {
+        once: true,
+      });
+    });
   const mounted = render(
     <Tf08AcceptanceScene
       components={nativeSceneComponents}
@@ -479,7 +528,9 @@ test("TF08 screen owns overlapping position and permission requests until each c
     />
   );
   const command = (action: string) => {
-    if (!probe) throw new Error("Missing scene probe.");
+    if (!probe) {
+      throw new Error("Missing scene probe.");
+    }
     return probe.command(action);
   };
   const first = command("position");
@@ -502,7 +553,7 @@ test.each(["position", "permission"])(
     let probe: Tf08AcceptanceProbe | null = null;
     let complete: (() => void) | undefined;
     const acquire = () =>
-      new Promise<import("one-map-react").GeolocationPosition>((resolve) => {
+      new Promise<GeolocationPosition>((resolve) => {
         complete = () => resolve({ lngLat: [1, 2] });
       });
     const mounted = render(
@@ -521,7 +572,9 @@ test.each(["position", "permission"])(
         requestLocationPermission={acquire}
       />
     );
-    if (!probe) throw new Error("Missing scene probe.");
+    if (!probe) {
+      throw new Error("Missing scene probe.");
+    }
     const command = probe as Tf08AcceptanceProbe;
     const pending = command.command(action);
     const rejected = expect(pending).rejects.toThrow("owner disposed");

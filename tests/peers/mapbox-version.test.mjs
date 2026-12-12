@@ -14,7 +14,7 @@ const result = pinNativeMapboxVersion(podfile, buildGradle);
 assert.match(result.podfile, /^\$RNMapboxMapsVersion = '= 11\.33\.0'\n/);
 assert.match(
   result.buildGradle,
-  /ext \{\n        RNMapboxMapsVersion = '11\.33\.0'/
+  /ext \{\n {8}RNMapboxMapsVersion = '11\.33\.0'/
 );
 assert(result.podfile.endsWith(podfile));
 assert(result.buildGradle.includes("minSdkVersion = 24"));
@@ -53,6 +53,7 @@ assert.match(
   wrapperGradle,
   /safeExtGet\("RNMapboxMapsVersion", defaultMapboxMapsVersion\)/
 );
-console.log(
-  "PASS native Mapbox SDK pin: exact public settings, idempotence, replacement, malformed template and installed wrapper agreement; no native build"
+process.stdout.write(
+  "PASS native Mapbox SDK pin: exact public settings, idempotence, replacement, malformed template and installed wrapper agreement; no native build" +
+    "\n"
 );

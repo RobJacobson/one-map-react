@@ -4,13 +4,15 @@ import { expect, test, vi } from "vite-plus/test";
 import { useWebStyleImage } from "../src/scenarios/web-style-image.js";
 
 test("replaced and retired fixture loads cannot register on a reused style", () => {
-  const pending: (() => void)[] = [];
+  const pending: Array<() => void> = [];
   class FixtureImage {
     onload: (() => void) | null = null;
     onerror = null;
     crossOrigin = null;
     set src(_url: string) {
-      if (this.onload) pending.push(this.onload);
+      if (this.onload) {
+        pending.push(this.onload);
+      }
     }
   }
   vi.stubGlobal("Image", FixtureImage);

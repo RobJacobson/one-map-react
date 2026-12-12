@@ -4,8 +4,10 @@ import {
   acceptanceScenario,
   webAcceptanceScenarios,
   webAcceptanceUrl,
-  type AcceptanceScenario,
-  type AcceptanceSelection,
+} from "./acceptance-selection.js";
+import type {
+  AcceptanceScenario,
+  AcceptanceSelection,
 } from "./acceptance-selection.js";
 import { WebAcceptance } from "./acceptance.web.js";
 

@@ -20,7 +20,12 @@ export type {
   SymbolLayout,
 } from "./layer-types.js";
 export type { UserLocationProps } from "./location-types.js";
-export type { LegacyLight, MapProps } from "./map-types.js";
+export type {
+  LegacyLight,
+  MapProps,
+  StyleTransition,
+  Terrain,
+} from "./map-types.js";
 export type {
   NativeBounds,
   NativeBoundsLike,

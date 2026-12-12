@@ -197,5 +197,6 @@ const dispatchCameraStop = (
     );
   }
 
-  return camera.setCamera(stop);
+  // Keep the acknowledgement boundary for the synchronous RNMapbox setter.
+  return Promise.resolve(camera.setCamera(stop));
 };

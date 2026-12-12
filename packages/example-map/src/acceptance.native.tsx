@@ -38,8 +38,12 @@ const NativeScenario = ({
     let stop = () => {};
     const prepare = async () => {
       try {
-        if (backend === "mapbox") await prepareMapbox?.();
-        if (!active) return;
+        if (backend === "mapbox") {
+          await prepareMapbox?.();
+        }
+        if (!active) {
+          return;
+        }
         // Match the adapter's import condition to avoid duplicate SDK view registration.
         const cameras =
           scenario === "tf09"
@@ -50,12 +54,15 @@ const NativeScenario = ({
                 ).Camera,
               }
             : {};
-        if (!active) return;
+        if (!active) {
+          return;
+        }
         stop = observeAcceptanceCamera(scenario, backend, cameras);
         setPrepared(true);
       } catch (error) {
-        if (active)
+        if (active) {
           setFailure(error instanceof Error ? error : new Error(String(error)));
+        }
       }
     };
     void prepare();
@@ -64,12 +71,18 @@ const NativeScenario = ({
       stop();
     };
   }, [backend, scenario, prepareMapbox]);
-  if (failure) throw failure;
-  if (!prepared) return null;
-  if (scenario === "global-state" || scenario === "corrections")
+  if (failure) {
+    throw failure;
+  }
+  if (!prepared) {
+    return null;
+  }
+  if (scenario === "global-state" || scenario === "corrections") {
     throw new Error(`${scenario} is a web acceptance scenario.`);
-  if (scenario === "tf09-model" && backend !== "mapbox")
+  }
+  if (scenario === "tf09-model" && backend !== "mapbox") {
     throw new Error("The selected model fixture requires native Mapbox.");
+  }
   return (
     <Suspense fallback={<Text>Loading acceptance scenario…</Text>}>
       {backend === "mapbox" ? (

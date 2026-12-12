@@ -16,7 +16,9 @@ export const getKotlinRunner = (): KotlinRunner | undefined => {
       "true",
       "ONE_MAP_KOTLINC is required in CI"
     );
-    console.log("SKIP Kotlin regression: ONE_MAP_KOTLINC is unset.");
+    process.stdout.write(
+      "SKIP Kotlin regression: ONE_MAP_KOTLINC is unset." + "\n"
+    );
     return undefined;
   }
 
@@ -41,17 +43,23 @@ export const getKotlinRunner = (): KotlinRunner | undefined => {
  * @throws If compilation or execution fails.
  */
 type KotlinRunner = (
-  sources: readonly string[],
+  sources: ReadonlyArray<string>,
   jar: string,
-  args?: readonly string[]
+  args?: ReadonlyArray<string>
 ) => void;
 
-const run = (command: string, args: readonly string[], operation: string) => {
+const run = (
+  command: string,
+  args: ReadonlyArray<string>,
+  operation: string
+) => {
   const result = spawnSync(command, args, {
     encoding: "utf8",
     timeout: 60_000,
   });
-  if (result.error) throw result.error;
+  if (result.error) {
+    throw result.error;
+  }
   assert.equal(
     result.status,
     0,

@@ -1,8 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
-import type { MapRef } from "one-map-react";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 
 import { useLifecycleSmoke } from "../src/scenarios/lifecycle-smoke.js";
+
+const noop = (): void => {};
 
 const north = {
   viewState: {
@@ -24,14 +25,14 @@ const createMap = (center: readonly [number, number] = [0, 0]) => ({
 const startRemount = () => {
   const first = createMap();
   // The hook only exercises these public camera methods on the test map.
-  const mapRef = { current: first as unknown as MapRef | null };
+  const mapRef = { current: first };
   const mounted = renderHook(() =>
     useLifecycleSmoke({ mapRef, failureStyleUrl })
   );
   act(() => mounted.result.current.onLoad());
   act(() => mounted.result.current.onMove(north));
   const replacement = createMap();
-  mapRef.current = replacement as unknown as MapRef;
+  mapRef.current = replacement;
   act(() => mounted.result.current.onLoad());
   return { ...mounted, mapRef, first, replacement };
 };
@@ -76,7 +77,7 @@ test("transient movement cannot replace the style before the remounted map repor
 
 test("a late camera result from a replaced ref cannot complete remount", async () => {
   const fixture = startRemount();
-  let resolve: (center: readonly [number, number]) => void = () => {};
+  let resolve: (center: readonly [number, number]) => void = noop;
   fixture.replacement.getCenter.mockImplementation(
     () =>
       new Promise((done) => {
@@ -85,7 +86,7 @@ test("a late camera result from a replaced ref cannot complete remount", async (
   );
   await tick();
   const latest = createMap();
-  fixture.mapRef.current = latest as unknown as MapRef;
+  fixture.mapRef.current = latest;
   await act(async () => {
     resolve(initialCenter);
   });
@@ -101,7 +102,7 @@ test("a late camera result from a replaced ref cannot complete remount", async (
 
 test("remount times out without starting the deliberate bad style and stops camera reads", async () => {
   const fixture = startRemount();
-  await tick(30000);
+  await tick(30_000);
   expect(fixture.result.current.mapStyle).toBeUndefined();
   expect(fixture.result.current.status).toContain("error=remount-timeout");
   expect(fixture.result.current.status).toContain("phase=done");
@@ -113,7 +114,7 @@ test("remount times out without starting the deliberate bad style and stops came
 
 test("unmount ignores an outstanding camera result and schedules no more reads", async () => {
   const fixture = startRemount();
-  let resolve: (center: readonly [number, number]) => void = () => {};
+  let resolve: (center: readonly [number, number]) => void = noop;
   fixture.replacement.getCenter.mockImplementation(
     () =>
       new Promise((done) => {
@@ -126,21 +127,21 @@ test("unmount ignores an outstanding camera result and schedules no more reads",
   await act(async () => {
     resolve(initialCenter);
   });
-  await tick(30000);
+  await tick(30_000);
   expect(fixture.replacement.getCenter).toHaveBeenCalledTimes(1);
   expect(before.mapStyle).toBeUndefined();
 });
 
 test("a pending camera read remains bounded and cannot complete after timeout", async () => {
   const fixture = startRemount();
-  let resolve: (center: readonly [number, number]) => void = () => {};
+  let resolve: (center: readonly [number, number]) => void = noop;
   fixture.replacement.getCenter.mockImplementation(
     () =>
       new Promise((done) => {
         resolve = done;
       })
   );
-  await tick(30000);
+  await tick(30_000);
   expect(fixture.result.current.status).toContain("error=remount-timeout");
   await act(async () => {
     resolve(initialCenter);

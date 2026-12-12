@@ -1,28 +1,28 @@
-import {
-  type ComponentType,
-  useCallback,
-  type ForwardedRef,
-  type ReactElement,
-  type Ref,
-  type RefAttributes,
-  type RefObject,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type {
+  ComponentType,
+  ForwardedRef,
+  ReactElement,
+  Ref,
+  RefAttributes,
+  RefObject,
 } from "react";
 
 import { missingMapError } from "../adapters/index.js";
 import { useActiveCallback } from "../adapters/shared/index.js";
 import type { MapRef } from "../contracts/index.js";
-import type { NativeMapInputs, NativeMapRef } from "../contracts/index.js";
+import type {
+  NativeMapInputs,
+  NativeMapRef,
+  NativeMapRefWithWrapper,
+} from "../contracts/index.js";
 import type { MapRegistry } from "./map-registry.js";
-import {
-  type MapAttachment,
-  type MapSession,
-  MapSessionContext,
-  type NativeAdapterLoad,
-  type NativeComponents,
+import { MapSessionContext } from "./MapSessionContext.js";
+import type {
+  MapAttachment,
+  MapSession,
+  NativeAdapterLoad,
+  NativeComponents,
 } from "./MapSessionContext.js";
 import { useMapInteractions } from "./use-map-interactions.js";
 import { useStableOptions } from "./use-stable-options.js";
@@ -202,8 +202,20 @@ const nativeMapMethods = {
   resize: true,
 } satisfies Record<keyof NativeMapRef | "getWrapperMap", true>;
 
+const isForwardedMapMethod = (
+  key: string
+): key is keyof typeof nativeMapMethods => Object.hasOwn(nativeMapMethods, key);
+
 /** MapRef method names forwarded from the facade handle to the adapter. */
 export type ForwardedMapMethodKey = keyof typeof nativeMapMethods;
+
+type ForwardedMap = MapRef &
+  Partial<
+    Pick<
+      NativeMapRefWithWrapper<unknown>,
+      Exclude<ForwardedMapMethodKey, keyof MapRef>
+    >
+  >;
 
 /** Owns the forwarded ref and the forwarding handle retained by map access hooks. */
 const useMapAttachment = <
@@ -223,41 +235,63 @@ const useMapAttachment = <
     return loaded?.map === mapRef.current ? loaded : null;
   }, [mapRef]);
   const reportLoad = useActiveCallback((map: MapRef): void => {
-    if (mapRef.current !== map) return;
-    if (!lastLoaded.current) lastLoaded.current = { map };
+    if (mapRef.current !== map) {
+      return;
+    }
+    if (!lastLoaded.current) {
+      lastLoaded.current = { map };
+    }
     publishLoadedAttachment(lastLoaded.current);
     onLoad?.();
   });
   const [handle] = useState(() => {
-    const forwarding: Record<string, (...args: unknown[]) => unknown> = {};
-    // Object.keys erases the fixed method-name union proven by nativeMapMethods.
-    for (const key of Object.keys(
-      nativeMapMethods
-    ) as ForwardedMapMethodKey[]) {
-      forwarding[key] = (...args: unknown[]) => {
-        const map = mapRef.current;
+    const forwarding: Partial<
+      Record<
+        ForwardedMapMethodKey,
+        (
+          ...args: Array<never>
+        ) => ReturnType<NonNullable<ForwardedMap[ForwardedMapMethodKey]>>
+      >
+    > = {};
+    for (const key in nativeMapMethods) {
+      if (!isForwardedMapMethod(key)) {
+        continue;
+      }
+      forwarding[key] = (...args: Array<never>) => {
+        const map: ForwardedMap | null = mapRef.current;
         if (!map) {
-          if (key === "getSource") return undefined;
+          if (key === "getSource") {
+            return undefined;
+          }
           return Promise.reject(missingMapError());
         }
-        const method: unknown = Reflect.get(map, key);
+        const method = map[key];
         if (typeof method !== "function") {
-          if (key === "getSource") return undefined;
+          if (key === "getSource") {
+            return undefined;
+          }
           return Promise.reject(
             new Error(`Map method "${key}" is not available.`)
           );
         }
-        return Reflect.apply(method, map, args);
+        // The public handle passes each method only its own arguments, even for overloads.
+        const dispatch = method as (
+          this: ForwardedMap,
+          ...values: Array<never>
+        ) => ReturnType<NonNullable<ForwardedMap[ForwardedMapMethodKey]>>;
+        return dispatch.apply(map, args);
       };
     }
-    // Dynamic forwarding cannot prove each Handle method's argument tuple.
-    return Object.freeze(forwarding) as unknown as Handle;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The method table covers Handle and each forwarding closure dispatches by that same key.
+    return Object.freeze(forwarding) as Handle;
   });
   const updateAttachment = useCallback(
     (map: Handle | null): void => {
       mapRef.current = map;
       if (map) {
-        if (lastLoaded.current?.map !== map) lastLoaded.current = null;
+        if (lastLoaded.current?.map !== map) {
+          lastLoaded.current = null;
+        }
         syncAttachment();
         publishLoadedAttachment(lastLoaded.current);
         return;
@@ -265,10 +299,13 @@ const useMapAttachment = <
 
       // Ref changes can reattach the same adapter during this layout commit.
       void Promise.resolve().then(() => {
-        if (mapRef.current) return;
+        if (mapRef.current) {
+          return;
+        }
         // Keep load readiness for Suspense reveal but discard the old projection token.
-        if (lastLoaded.current)
+        if (lastLoaded.current) {
           lastLoaded.current = { map: lastLoaded.current.map };
+        }
         syncAttachment();
         publishLoadedAttachment(null);
       });
@@ -296,6 +333,10 @@ const assignMapRef = <Handle extends MapRef>(
   ref: Ref<Handle>,
   map: Handle | null
 ) => {
-  if (typeof ref === "function") return ref(map);
-  if (ref) ref.current = map;
+  if (typeof ref === "function") {
+    return ref(map);
+  }
+  if (ref) {
+    ref.current = map;
+  }
 };

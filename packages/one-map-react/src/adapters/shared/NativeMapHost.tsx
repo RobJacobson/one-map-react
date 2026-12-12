@@ -1,10 +1,6 @@
 import type { ReactElement, ReactNode } from "react";
-import {
-  type StyleProp,
-  View,
-  type ViewProps,
-  type ViewStyle,
-} from "react-native";
+import { View } from "react-native";
+import type { StyleProp, ViewProps, ViewStyle } from "react-native";
 import { PortalHost, PortalProvider } from "react-native-teleport";
 
 import type { MapProps } from "../../contracts/index.js";
@@ -40,6 +36,7 @@ export const NativeMapHost = ({
           hostProps?.onLayout?.(event);
         }}
         // Common width strings cross the native host dimension boundary here.
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Portable dimensions include CSS strings; the selected native host interprets them.
         style={[style as StyleProp<ViewStyle>, hostProps?.style]}
       >
         {children}
