@@ -8,14 +8,16 @@ import {
   webAcceptanceScenarios,
   webAcceptanceSelection,
   webAcceptanceUrl,
-  type AcceptanceScenario,
 } from "@one-map/example-map/acceptance-selection";
+import type { AcceptanceScenario } from "@one-map/example-map/acceptance-selection";
 import { WebAcceptanceWorkspace } from "@one-map/example-map/acceptance-web";
 import { maps, configureMapbox } from "@one-map/example-map/web";
 import type { ReactElement } from "react";
 
+const configuredToken: unknown = import.meta.env
+  .EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN;
 const token = publicMapboxToken(
-  import.meta.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN
+  typeof configuredToken === "string" ? configuredToken : undefined
 );
 configureMapbox(token);
 

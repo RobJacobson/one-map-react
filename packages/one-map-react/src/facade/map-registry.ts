@@ -3,11 +3,11 @@ import type { MapRef } from "../contracts/index.js";
 /** Registers mounted handles and publishes a new snapshot on attachment changes. */
 export interface MapRegistry<Handle extends MapRef> {
   /** Registers a handle by ID or by the default name and returns cleanup. */
-  register(id: string | undefined, map: Handle): () => void;
+  register(this: void, id: string | undefined, map: Handle): () => void;
   /** Reads the current attachment snapshot. */
-  getSnapshot(): ReadonlyMap<string, Handle>;
+  getSnapshot(this: void): ReadonlyMap<string, Handle>;
   /** Subscribes to attachment changes and returns the unsubscribe callback. */
-  subscribe(listener: () => void): () => void;
+  subscribe(this: void, listener: () => void): () => void;
 }
 
 /**
@@ -21,7 +21,9 @@ export const createMapRegistry = <
   let maps = new globalThis.Map<string, Handle>();
   const listeners = new Set<() => void>();
   const notify = () => {
-    for (const listener of listeners) listener();
+    for (const listener of listeners) {
+      listener();
+    }
   };
   return {
     getSnapshot: () => maps,
@@ -33,10 +35,11 @@ export const createMapRegistry = <
     },
     register: (requestedId, map) => {
       const id = requestedId ?? "default";
-      if (maps.has(id))
+      if (maps.has(id)) {
         throw new Error(
           `Map id "${id}" is already registered in this MapProvider.`
         );
+      }
       maps = new globalThis.Map(maps).set(id, map);
       notify();
       return () => {

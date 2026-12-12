@@ -7,10 +7,15 @@ import type {
   ViewState,
 } from "one-map-react";
 import type {
+  Layer,
+  MapProvider,
   MapRef as MapboxMapRef,
+  Marker,
   NativeMapProps as MapboxMapProps,
+  Source,
 } from "one-map-react/mapbox-native";
 import type { NativeMapProps as MaplibreMapProps } from "one-map-react/maplibre-native";
+import type { Images, UserLocation } from "one-map-react/native-extensions";
 import type {
   ComponentProps,
   ComponentType,
@@ -28,6 +33,7 @@ import type {
   SourceProps as LibreSourceProps,
 } from "react-map-gl/maplibre";
 
+import type { captureRendering } from "./capture-rendering.native.js";
 import type { BrowserStyleImageMap } from "./web-style-image.js";
 
 /** The renderer entries used by browser acceptance. */
@@ -62,21 +68,21 @@ export interface SceneMap {
     target: Partial<Omit<ViewState, "longitude" | "latitude">> & {
       readonly center?: [number, number];
     }
-  ): unknown;
+  ): object | Promise<void> | void;
   flyTo(target: {
     readonly center: [number, number];
     readonly duration?: number;
-  }): unknown;
+  }): object | Promise<void> | void;
   fitBounds(
     bounds: SceneBounds,
     options: { readonly duration: number }
-  ): unknown;
-  stop(): unknown;
+  ): object | Promise<void> | void;
+  stop(): object | Promise<void> | void;
   project(coordinate: [number, number]): MapPoint | Promise<MapPoint>;
   queryRenderedFeatures(
     point?: [number, number] | SceneBounds,
-    options?: { layers?: string[] }
-  ): readonly object[] | Promise<readonly object[]>;
+    options?: { layers?: Array<string> }
+  ): ReadonlyArray<object> | Promise<ReadonlyArray<object>>;
 }
 
 /** Camera fields used by scenario observations. */
@@ -89,15 +95,15 @@ export interface SceneMove {
 /** Click fields used by scenario observations. */
 export interface SceneClick {
   readonly lngLat: MapCoordinate;
-  readonly features?: readonly { readonly id?: string | number }[];
+  readonly features?: ReadonlyArray<{ readonly id?: string | number }>;
 }
 
 /** Stock browser handle used by the scenes that register images or capture canvases. */
 export interface WebSceneMap extends SceneMap, BrowserStyleImageMap {
   getCanvas(): HTMLCanvasElement;
   getMap(): {
-    getTerrain(): unknown;
-    setTerrain(terrain: null): unknown;
+    getTerrain(): object | null | undefined;
+    setTerrain(terrain: null): void;
     touchZoomRotate: { enableRotation(): void; disableRotation(): void };
   };
   isStyleLoaded(): boolean | void;
@@ -114,7 +120,7 @@ type SceneWebMapProps = {
   readonly style?: MapLayoutStyle;
   readonly gl?: WebGLRenderingContext;
   readonly reuseMaps?: boolean;
-  readonly interactiveLayerIds?: string[];
+  readonly interactiveLayerIds?: Array<string>;
   readonly onClick?: (event: SceneClick) => void;
   readonly onMove?: (event: SceneMove) => void;
   readonly onMoveStart?: () => void;
@@ -175,16 +181,14 @@ export interface NativeSceneComponents {
   readonly platform: "native";
   readonly backend: NativeBackend;
   readonly Map: ComponentType<NativeSceneMapProps>;
-  readonly Marker: ComponentType<
-    ComponentProps<typeof import("one-map-react/mapbox-native").Marker>
-  >;
-  readonly Source: typeof import("one-map-react/mapbox-native").Source;
-  readonly Layer: typeof import("one-map-react/mapbox-native").Layer;
-  readonly MapProvider: typeof import("one-map-react/mapbox-native").MapProvider;
+  readonly Marker: ComponentType<ComponentProps<typeof Marker>>;
+  readonly Source: typeof Source;
+  readonly Layer: typeof Layer;
+  readonly MapProvider: typeof MapProvider;
   readonly useMap: () => Readonly<Record<string, MapRef | undefined>>;
-  readonly Images: typeof import("one-map-react/native-extensions").Images;
-  readonly UserLocation: typeof import("one-map-react/native-extensions").UserLocation;
-  readonly captureRendering: typeof import("./capture-rendering.native.js").captureRendering;
+  readonly Images: typeof Images;
+  readonly UserLocation: typeof UserLocation;
+  readonly captureRendering: typeof captureRendering;
 }
 
 /** Renderer identity used by native command and observation receipts. */

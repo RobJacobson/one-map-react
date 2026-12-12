@@ -7,12 +7,12 @@
       "devDependencies": {
         "@babel/core": "7.25.2",
         "@babel/runtime": "7.25.0",
-        "@cloudflare/oxlint-config": "0.2.0",
         "@jest/globals": "29.7.0",
         "@maplibre/maplibre-react-native": "11.5.1",
         "@react-native/babel-preset": "0.86.3",
         "@react-native/jest-preset": "0.86.3",
         "@rnmapbox/maps": "10.3.19",
+        "@robjacobson/react-style-guide": "github:RobJacobson/react-style-guide#v0.2.0",
         "@testing-library/react": "16.3.3",
         "@testing-library/react-native": "14.1.0",
         "@types/geojson": "7946.0.16",
@@ -629,6 +629,8 @@
     "@react-native/virtualized-lists": ["@react-native/virtualized-lists@0.86.3", "", { "dependencies": { "invariant": "^2.2.4", "nullthrows": "^1.1.1" }, "peerDependencies": { "@types/react": "^19.2.0", "react": "*", "react-native": "0.86.3" }, "optionalPeers": ["@types/react"] }, "sha512-1j44NEyNn05Ut40vHAmoSWbsIcybFkMAOBTwQt1PrESyfSS+qBoyU1LGIogNva0VIa0rQyEC5PzbA7R4/7Nhyw=="],
 
     "@rnmapbox/maps": ["@rnmapbox/maps@10.3.19", "", { "dependencies": { "@turf/along": "6.5.0", "@turf/distance": "6.5.0", "@turf/helpers": "6.5.0", "@turf/length": "6.5.0", "@turf/nearest-point-on-line": "6.5.0", "@types/geojson": "^7946.0.7", "debounce": "^2.2.0" }, "peerDependencies": { "expo": ">=47.0.0", "mapbox-gl": "^2.9.0", "react": ">=17.0.0", "react-dom": ">= 17.0.0", "react-native": ">=0.79" }, "optionalPeers": ["expo", "mapbox-gl", "react-dom"] }, "sha512-LywiYOZnjJLiSuMmontbyk2TQnyaOMghrVj2Widglu2TOu3+W3Rsmj6z1Fdln5Jeb6XhC0i6kfJoDiUEw+8UBQ=="],
+
+    "@robjacobson/react-style-guide": ["@robjacobson/react-style-guide@github:RobJacobson/react-style-guide#cf3556f", { "dependencies": { "@cloudflare/oxlint-config": "0.2.0" }, "peerDependencies": { "vite-plus": "^1.10.0" } }, "RobJacobson-react-style-guide-cf3556f", "sha512-OTXd3zYNKVLB42TUCd5IYotN2NLA4sqOEOHjQZiylHyvK7WLh66ICC/QCKpTmU1QZurae75ssV4qKQDYX2Qvvg=="],
 
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.0.0-beta.38", "", {}, "sha512-N/ICGKleNhA5nc9XXQG/kkKHJ7S55u0x0XUJbbkmdCnFuoRkM1Il12q9q0eX19+M7KKUEPw/daUPIRnxhcxAIw=="],
 

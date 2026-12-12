@@ -6,7 +6,7 @@ const runPeer = (
   file: string,
   ci: string,
   compiler = "",
-  args: string[] = []
+  args: Array<string> = []
 ) =>
   spawnSync(process.execPath, [file, ...args], {
     env: { ...process.env, CI: ci, ONE_MAP_KOTLINC: compiler },
@@ -22,7 +22,9 @@ if (process.platform === "darwin") {
 
 for (const file of peerScripts) {
   const required = runPeer(file, "true");
-  if (required.error) throw required.error;
+  if (required.error) {
+    throw required.error;
+  }
   assert.equal(required.status, 1, required.stdout + required.stderr);
   assert.match(required.stderr, /ONE_MAP_KOTLINC is required in CI/);
 }
@@ -32,7 +34,9 @@ const optional = runPeer(sourceLifetime, "false", "", [
   "node_modules/@rnmapbox/maps",
   process.execPath,
 ]);
-if (optional.error) throw optional.error;
+if (optional.error) {
+  throw optional.error;
+}
 assert.equal(optional.status, 0, optional.stderr);
 assert.match(optional.stdout, /PASS native explicit-state/);
 assert.match(
@@ -41,6 +45,8 @@ assert.match(
 );
 
 const invalid = runPeer(sourceLifetime, "false", process.execPath);
-if (invalid.error) throw invalid.error;
+if (invalid.error) {
+  throw invalid.error;
+}
 assert.equal(invalid.status, 1, invalid.stdout + invalid.stderr);
 assert.match(invalid.stderr, /Kotlin compilation failed/);

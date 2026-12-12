@@ -1,22 +1,11 @@
-import { describe, expect, jest, test } from "@jest/globals";
+import { beforeEach, describe, expect, jest, test } from "@jest/globals";
+import type { Camera as WrapperCamera } from "@maplibre/maplibre-react-native";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
-import {
-  createRef,
-  Suspense,
-  type ComponentProps,
-  type ComponentRef,
-  type ReactNode,
-  type Ref,
-  useState,
-} from "react";
-import {
-  type LayoutChangeEvent,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import type ReactModule from "react";
+import { createRef, Suspense, useState } from "react";
+import type { ComponentProps, ComponentRef, ReactNode, Ref } from "react";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import type { LayoutChangeEvent } from "react-native";
 
 import {
   clusteredPoints,
@@ -27,13 +16,20 @@ import {
 } from "../../example-map/src/scenarios/map-fixture.js";
 import { NativeMapHost } from "../src/adapters/shared-native/index.js";
 import { NativeMapPresentationContext } from "../src/adapters/shared/index.js";
-import type { ViewState, ZoomToOptions } from "../src/contracts/index.js";
-import type { LayerProps, LayerType } from "../src/contracts/index.js";
+import type {
+  MoveEvent,
+  ViewState,
+  ZoomToOptions,
+} from "../src/contracts/index.js";
+import type { LayerProps, SymbolLayout } from "../src/contracts/index.js";
 import type { FeatureState } from "../src/contracts/index.js";
 import { testNativeCamera } from "./native-camera-cases.js";
 import { testNativeEntryBinding } from "./native-entry-binding.js";
 import { routeQueryFeature, testNativeQueries } from "./native-query-cases.js";
+import type { MockQueryPayload } from "./native-query-cases.js";
 import { testNativeRendering } from "./native-rendering-cases.js";
+
+const noop = (): void => {};
 
 const mockFlyTo = jest.fn(() => Promise.resolve());
 const mockJumpTo = jest.fn(() => Promise.resolve());
@@ -51,10 +47,10 @@ const queryFeatures = [routeQueryFeature, routeQueryFeature];
 const mockQueryRenderedFeatures = jest.fn(
   async (
     _input?: unknown,
-    _options?: { layers?: string[] }
-  ): Promise<unknown> => queryFeatures
+    _options?: { layers?: Array<string> }
+  ): Promise<MockQueryPayload> => queryFeatures
 );
-const mockQuerySourceFeatures = jest.fn(async (): Promise<unknown> =>
+const mockQuerySourceFeatures = jest.fn(async (): Promise<MockQueryPayload> =>
   queryFeatures.slice(0, 1)
 );
 interface NativeStateFeature {
@@ -63,13 +59,11 @@ interface NativeStateFeature {
 }
 
 const mockGeoJsonSetFeatureState = jest.fn(
-  async (
-    _feature: NativeStateFeature,
-    _state: Record<string, unknown>
-  ): Promise<void> => undefined
+  async (_feature: NativeStateFeature, _state: FeatureState): Promise<void> =>
+    undefined
 );
 const mockGeoJsonGetFeatureState = jest.fn(
-  async (_feature: NativeStateFeature): Promise<unknown> => ({
+  async (_feature: NativeStateFeature): Promise<MockQueryPayload> => ({
     selected: true,
   })
 );
@@ -77,10 +71,8 @@ const mockGeoJsonRemoveFeatureState = jest.fn(
   async (_feature: NativeStateFeature, _key?: string) => undefined
 );
 const mockVectorSetFeatureState = jest.fn(
-  async (
-    _feature: NativeStateFeature,
-    _state: Record<string, unknown>
-  ): Promise<void> => undefined
+  async (_feature: NativeStateFeature, _state: FeatureState): Promise<void> =>
+    undefined
 );
 const mockVectorGetFeatureState = jest.fn(
   async (_feature: NativeStateFeature): Promise<FeatureState | null> => null
@@ -91,24 +83,25 @@ const mockVectorRemoveFeatureState = jest.fn(
 const mockGeoJsonHandleData = jest.fn((_data: unknown) => undefined);
 const mockGetClusterExpansionZoom = jest.fn(async () => 13);
 const mockGetClusterLeaves = jest.fn(
-  async (): Promise<unknown> => queryFeatures
+  async (): Promise<MockQueryPayload> => queryFeatures
 );
-const mockGetClusterChildren = jest.fn(async (): Promise<unknown> =>
+const mockGetClusterChildren = jest.fn(async (): Promise<MockQueryPayload> =>
   queryFeatures.slice(0, 1)
 );
-const mockGetData = jest.fn(async (_filter?: unknown): Promise<unknown> =>
-  queryFeatures.slice(0, 1)
+const mockGetData = jest.fn(
+  async (_filter?: unknown): Promise<MockQueryPayload> =>
+    queryFeatures.slice(0, 1)
 );
 
 jest.mock("@maplibre/maplibre-react-native", () => {
-  const React = require("react");
+  const React = jest.requireActual<typeof ReactModule>("react");
   let mapSerial = 0;
 
   const withSourceProp =
     (id: string) =>
     (child: React.ReactNode): React.ReactNode =>
-      React.isValidElement(child)
-        ? React.cloneElement(child as React.ReactElement, { source: id })
+      React.isValidElement<{ source?: string }>(child)
+        ? React.cloneElement(child, { source: id })
         : child;
 
   const sourceComponent = (name: string) =>
@@ -120,7 +113,6 @@ jest.mock("@maplibre/maplibre-react-native", () => {
       }: {
         id: string;
         children?: React.ReactNode;
-        [key: string]: unknown;
       }) =>
         React.createElement(
           name,
@@ -129,10 +121,10 @@ jest.mock("@maplibre/maplibre-react-native", () => {
         )
     );
 
-  const withSource = (
+  const withSource = <Props extends object>(
     name: string,
     id: string,
-    props: Record<string, unknown>,
+    props: Props,
     children?: React.ReactNode
   ) =>
     React.createElement(
@@ -148,12 +140,21 @@ jest.mock("@maplibre/maplibre-react-native", () => {
       id,
       children,
       ref,
+      data,
       ...props
     }: {
       id: string;
       children?: React.ReactNode;
-      ref?: React.Ref<Record<string, unknown>>;
-      [key: string]: unknown;
+      data?: ComponentProps<typeof GeoJSONSource>["data"];
+      ref?: React.Ref<{
+        setFeatureState: typeof mockGeoJsonSetFeatureState;
+        getFeatureState: typeof mockGeoJsonGetFeatureState;
+        removeFeatureState: typeof mockGeoJsonRemoveFeatureState;
+        getClusterExpansionZoom: typeof mockGetClusterExpansionZoom;
+        getClusterLeaves: typeof mockGetClusterLeaves;
+        getClusterChildren: typeof mockGetClusterChildren;
+        getData: (filter?: unknown) => ReturnType<typeof mockGetData>;
+      }>;
     }) => {
       React.useImperativeHandle(ref, () => ({
         setFeatureState: mockGeoJsonSetFeatureState,
@@ -163,12 +164,12 @@ jest.mock("@maplibre/maplibre-react-native", () => {
         getClusterLeaves: mockGetClusterLeaves,
         getClusterChildren: mockGetClusterChildren,
         getData: (filter: unknown) => {
-          mockGeoJsonHandleData(props.data);
+          mockGeoJsonHandleData(data);
           return mockGetData(filter);
         },
       }));
 
-      return withSource("GeoJSONSource", id, props, children);
+      return withSource("GeoJSONSource", id, { data, ...props }, children);
     }
   );
 
@@ -181,8 +182,12 @@ jest.mock("@maplibre/maplibre-react-native", () => {
     }: {
       id: string;
       children?: React.ReactNode;
-      ref?: React.Ref<Record<string, unknown>>;
-      [key: string]: unknown;
+      ref?: React.Ref<{
+        setFeatureState: typeof mockVectorSetFeatureState;
+        getFeatureState: typeof mockVectorGetFeatureState;
+        removeFeatureState: typeof mockVectorRemoveFeatureState;
+        querySourceFeatures: typeof mockQuerySourceFeatures;
+      }>;
     }) => {
       React.useImperativeHandle(ref, () => ({
         setFeatureState: mockVectorSetFeatureState,
@@ -230,7 +235,7 @@ jest.mock("@maplibre/maplibre-react-native", () => {
     ),
     Camera: React.forwardRef(
       (
-        props: object,
+        props: ComponentProps<typeof WrapperCamera>,
         ref: React.Ref<{
           flyTo: typeof mockFlyTo;
           jumpTo: typeof mockJumpTo;
@@ -258,10 +263,10 @@ jest.mock("@maplibre/maplibre-react-native", () => {
     RasterSource: sourceComponent("RasterSource"),
     RasterDEMSource: sourceComponent("RasterDEMSource"),
     ImageSource: sourceComponent("ImageSource"),
-    Images: jest.fn((props: object) =>
+    Images: jest.fn(<Props extends object>(props: Props) =>
       React.createElement("Images", { ...props, testID: "wrapper-images" })
     ),
-    Layer: jest.fn((props: object) =>
+    Layer: jest.fn(<Props extends object>(props: Props) =>
       React.createElement("Layer", { ...props, testID: "Layer" })
     ),
   };
@@ -283,20 +288,32 @@ import {
   Marker,
   Source,
   useMap,
-  type MapProps,
-  type MapRef,
   Map as NativeMap,
-  type NativeAdvancedMapRef,
+  WrapperMap,
 } from "../src/maplibre-native.js";
-import * as nativeEntry from "../src/maplibre-native.js";
+import type {
+  MapProps,
+  MapRef,
+  NativeAdvancedMapRef,
+  LightSpecification,
+} from "../src/maplibre-native.js";
 
-const MapMock = MaplibreMap as unknown as jest.Mock;
-const LayerMock = MaplibreLayer as unknown as jest.Mock;
-const GeoJSONSourceMock = GeoJSONSource as unknown as jest.Mock;
-const VectorSourceMock = VectorSource as unknown as jest.Mock;
-const RasterSourceMock = RasterSource as unknown as jest.Mock;
-const RasterDEMSourceMock = RasterDEMSource as unknown as jest.Mock;
-const ImageSourceMock = ImageSource as unknown as jest.Mock;
+const nativeEntry = {
+  Layer,
+  Map: NativeMap,
+  MapProvider,
+  Marker,
+  Source,
+  useMap,
+};
+
+const MapMock = jest.mocked(MaplibreMap);
+const LayerMock = jest.mocked(MaplibreLayer);
+const GeoJSONSourceMock = jest.mocked(GeoJSONSource);
+const VectorSourceMock = jest.mocked(VectorSource);
+const RasterSourceMock = jest.mocked(RasterSource);
+const RasterDEMSourceMock = jest.mocked(RasterDEMSource);
+const ImageSourceMock = jest.mocked(ImageSource);
 
 const lastMapProps = <Props,>(): Props => {
   const lastCall = MapMock.mock.calls.at(-1);
@@ -305,7 +322,9 @@ const lastMapProps = <Props,>(): Props => {
     throw new Error("Map was not rendered");
   }
 
-  return lastCall[0] as Props;
+  const committed: unknown = lastCall[0];
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- These host-event fixtures use only the adapter’s committed prop subset.
+  return committed as Props;
 };
 
 const finishMapLoad = async (): Promise<void> => {
@@ -315,42 +334,53 @@ const finishMapLoad = async (): Promise<void> => {
     throw new Error("Map was not rendered");
   }
 
-  const onDidFinishLoadingMap = (
-    lastCall[0] as { onDidFinishLoadingMap?: () => void }
-  ).onDidFinishLoadingMap;
+  const onDidFinishLoadingMap = lastCall[0].onDidFinishLoadingMap;
 
   if (!onDidFinishLoadingMap) {
     throw new Error("Map did not receive onDidFinishLoadingMap");
   }
 
-  await act(async () => onDidFinishLoadingMap());
+  await act(async () => {
+    // @ts-expect-error The shim’s load handler does not read the native event.
+    onDidFinishLoadingMap();
+  });
 };
+
+const loadMaplibrePeerModule = <Exports,>(name: string): Exports =>
+  jest.requireActual<Exports>(
+    `../../../node_modules/@maplibre/maplibre-react-native/lib/commonjs/utils/${name}`
+  );
+
+interface WrapperStyleConverters {
+  mergeStyleProps<
+    Paint extends object,
+    Layout extends object,
+    Style extends object,
+  >(
+    paint: Paint | undefined,
+    layout: Layout | undefined,
+    style: Style | undefined
+  ): object | undefined;
+  convertToInternalStyle<Style extends object>(
+    style: Style | undefined
+  ): object | undefined;
+}
 
 /** Loads MapLibre React Native 11.5.1's style converter. Package exports hide it. */
 const pinnedMaplibreConverter = () => {
-  const peerModule = (name: string) =>
-    jest.requireActual(
-      `../../../node_modules/@maplibre/maplibre-react-native/lib/commonjs/utils/${name}`
-    );
-  const { transformStyle } = peerModule("StyleValue.js") as {
-    transformStyle: (style: object | undefined) => unknown;
-  };
-  const { mergeStyleProps, convertToInternalStyle } = peerModule(
-    "convertStyleSpec.js"
-  ) as {
-    mergeStyleProps: (
-      paint: object | undefined,
-      layout: object | undefined,
-      style: object | undefined
-    ) => object | undefined;
-    convertToInternalStyle: (style: object | undefined) => object | undefined;
-  };
+  const { transformStyle } = loadMaplibrePeerModule<{
+    transformStyle<Style extends object>(
+      style: Style | undefined
+    ): object | undefined;
+  }>("StyleValue.js");
+  const { mergeStyleProps, convertToInternalStyle } =
+    loadMaplibrePeerModule<WrapperStyleConverters>("convertStyleSpec.js");
   return { transformStyle, mergeStyleProps, convertToInternalStyle };
 };
 
 const example = (
   ref?: Ref<MapRef>,
-  onMove?: (event: object) => void,
+  onMove?: (event: MoveEvent) => void,
   extra?: Partial<MapProps>
 ) => (
   <NativeMap
@@ -390,7 +420,9 @@ test("a loaded MapLibre camera resumes after Suspense reveals the same map", asy
   const onLoad = jest.fn();
   const pending = new Promise<void>(() => {});
   const Pause = ({ hidden }: { readonly hidden: boolean }) => {
-    if (hidden) throw pending;
+    if (hidden) {
+      throw pending;
+    }
     return null;
   };
   const scene = (hidden: boolean) => (
@@ -402,7 +434,9 @@ test("a loaded MapLibre camera resumes after Suspense reveals the same map", asy
   const screen = await render(scene(false));
   await finishMapLoad();
   const map = ref.current;
-  if (!map) throw new Error("Expected an attached map.");
+  if (!map) {
+    throw new Error("Expected an attached map.");
+  }
   await screen.rerender(scene(true));
   expect(screen.getByText("Loading")).toBeTruthy();
   expect(ref.current).toBeNull();
@@ -413,22 +447,39 @@ test("a loaded MapLibre camera resumes after Suspense reveals the same map", asy
   expect(onLoad).toHaveBeenCalledTimes(1);
 });
 
+const attachedMaplibreMap = () =>
+  lastMapProps<{
+    ref: { current: ComponentRef<typeof MaplibreMap> | null };
+  }>().ref.current;
+
+const StatefulPin = () => {
+  const [count, setCount] = useState(0);
+  return (
+    <Pressable
+      testID="maplibre-pin-button"
+      onPress={() => setCount((current) => current + 1)}
+    >
+      <Text testID="maplibre-pin-count">{count}</Text>
+    </Pressable>
+  );
+};
+
 describe("maplibre-native adapter", () => {
   test.each(["selected", "enclosing", "named"] as const)(
     "%s wrapper access follows attachment before load and rejects after detach",
     async (access) => {
       const ref = createRef<NativeAdvancedMapRef>();
-      let observed: NativeAdvancedMapRef | undefined;
+      const observe =
+        jest.fn<(map: NativeAdvancedMapRef | undefined) => void>();
       const Probe = () => {
         const maps = useMap();
-        // eslint-disable-next-line react/globals -- Capture the handle for lifecycle assertions.
-        observed = access === "named" ? maps.borrowed : maps.current;
+        observe(access === "named" ? maps.borrowed : maps.current);
         return null;
       };
+      const selectedMap = () =>
+        access === "selected" ? ref.current : observe.mock.lastCall?.[0];
       const command = { center: [1, 2] as const, zoom: 3 };
-      const loaded = jest.fn(() =>
-        (access === "selected" ? ref.current : observed)?.flyTo(command)
-      );
+      const loaded = jest.fn(() => selectedMap()?.flyTo(command));
       const scene = (mapStyle: MapProps["mapStyle"]) => (
         <MapProvider>
           {access === "named" && <Probe />}
@@ -437,7 +488,9 @@ describe("maplibre-native adapter", () => {
             ref={ref}
             mapStyle={mapStyle}
             initialViewState={initialViewState}
-            onLoad={loaded}
+            onLoad={() => {
+              void loaded();
+            }}
           >
             {access === "enclosing" && <Probe />}
           </NativeMap>
@@ -445,22 +498,18 @@ describe("maplibre-native adapter", () => {
       );
       mockFlyTo.mockClear();
       const view = await render(scene(emptyStyle));
-      const retained = access === "selected" ? ref.current : observed;
-      if (!retained) throw new Error("Map ref was not attached.");
-      expect(
-        Reflect.get(ref.current ?? {}, "setSourceVisibility")
-      ).toBeUndefined();
-      expect(Reflect.get(ref.current ?? {}, "showAttribution")).toBeUndefined();
-      expect(Reflect.get(ref.current ?? {}, "getViewState")).toBeUndefined();
+      const retained = selectedMap();
+      if (!retained) {
+        throw new Error("Map ref was not attached.");
+      }
+      expect(retained).not.toHaveProperty("setSourceVisibility");
+      expect(retained).not.toHaveProperty("showAttribution");
+      expect(retained).not.toHaveProperty("getViewState");
       const getWrapperMap = retained.getWrapperMap;
       const first = getWrapperMap();
       expect(first).toBeInstanceOf(Promise);
       const original = await first;
-      const attachedMap = () =>
-        lastMapProps<{
-          ref: { current: ComponentRef<typeof MaplibreMap> | null };
-        }>().ref.current;
-      expect(original).toBe(attachedMap());
+      expect(original).toBe(attachedMaplibreMap());
       expect(original.getCenter).toBe(mockGetCenter);
       expect(loaded).not.toHaveBeenCalled();
       expect(mockFlyTo).not.toHaveBeenCalled();
@@ -469,7 +518,7 @@ describe("maplibre-native adapter", () => {
 
       await view.rerender(scene(replacementStyle));
       const replacement = await getWrapperMap();
-      expect(replacement).toBe(attachedMap());
+      expect(replacement).toBe(attachedMaplibreMap());
       expect(replacement).not.toBe(original);
       expect(view.getByTestId("wrapper-map").props.mapId).toBe(mapId);
       await expect(retained.getWrapperMap()).resolves.toBe(replacement);
@@ -518,7 +567,9 @@ describe("maplibre-native adapter", () => {
       );
       const view = await render(scene("surface"));
       const map = observed.mock.lastCall?.[0];
-      if (!map) throw new Error("Map reference was not attached.");
+      if (!map) {
+        throw new Error("Map reference was not attached.");
+      }
       const retiredLoad = lastMapProps<{
         onDidFinishLoadingMap: () => void;
       }>().onDidFinishLoadingMap;
@@ -700,7 +751,13 @@ describe("maplibre-native adapter", () => {
       pitch: 30,
       padding: 10,
       duration: 0,
-    } satisfies ZoomToOptions & Record<string, unknown>;
+    } satisfies ZoomToOptions & {
+      center: string;
+      zoom: number;
+      bearing: number;
+      pitch: number;
+      padding: number;
+    };
 
     await render(example(ref));
     await expect(ref.current?.zoomTo(9, options)).rejects.toThrow(
@@ -807,7 +864,7 @@ describe("maplibre-native adapter", () => {
 
     await render(example(undefined, onMove, { onMoveEnd }));
     const props = lastMapProps<{
-      onRegionDidChange: (event: object) => void;
+      onRegionDidChange: <Event extends object>(event: Event) => void;
     }>();
 
     await act(async () => {
@@ -831,7 +888,7 @@ describe("maplibre-native adapter", () => {
     async (outcome) => {
       const onClick = jest.fn();
       const onError = jest.fn();
-      let resolve!: (value: unknown) => void;
+      let resolve!: (value: MockQueryPayload) => void;
       let reject!: (error: Error) => void;
       mockQueryRenderedFeatures.mockImplementationOnce(
         () =>
@@ -847,8 +904,9 @@ describe("maplibre-native adapter", () => {
           onError,
         })
       );
-      const press = lastMapProps<{ onPress: (event: object) => void }>()
-        .onPress;
+      const press = lastMapProps<{
+        onPress: <Event extends object>(event: Event) => void;
+      }>().onPress;
       await act(async () =>
         press({
           nativeEvent: {
@@ -861,11 +919,16 @@ describe("maplibre-native adapter", () => {
       expect(mockQueryRenderedFeatures).toHaveBeenLastCalledWith([23, 41], {
         layers: ["upper", "lower"],
       });
-      if (outcome === "unmount") await view.unmount();
+      if (outcome === "unmount") {
+        await view.unmount();
+      }
       const error = new Error("native feature query failed");
       await act(async () => {
-        if (outcome === "failure") reject(error);
-        else resolve(queryFeatures);
+        if (outcome === "failure") {
+          reject(error);
+        } else {
+          resolve(queryFeatures);
+        }
       });
       if (outcome === "success") {
         expect(onClick).toHaveBeenCalledTimes(1);
@@ -874,10 +937,14 @@ describe("maplibre-native adapter", () => {
           point: [23, 41],
           features: queryFeatures,
         });
-      } else expect(onClick).not.toHaveBeenCalled();
-      if (outcome === "failure")
+      } else {
+        expect(onClick).not.toHaveBeenCalled();
+      }
+      if (outcome === "failure") {
         expect(onError).toHaveBeenCalledWith({ error });
-      else expect(onError).not.toHaveBeenCalled();
+      } else {
+        expect(onError).not.toHaveBeenCalled();
+      }
     }
   );
 
@@ -886,7 +953,7 @@ describe("maplibre-native adapter", () => {
     const features = [{ ...routeQueryFeature, id: "pier" }];
     const rendered = await render(example(undefined, undefined, { onClick }));
     const props = lastMapProps<{
-      onPress: (event: object) => void;
+      onPress: <Event extends object>(event: Event) => void;
     }>();
 
     props.onPress({
@@ -923,7 +990,7 @@ describe("maplibre-native adapter", () => {
       )
     ).rejects.toThrow("This component must render inside a native Map.");
 
-    const order: string[] = [];
+    const order: Array<string> = [];
     const setNativeLayout = jest.fn((width: number, height: number) => {
       order.push(`setNativeLayout:${width}x${height}`);
     });
@@ -943,7 +1010,7 @@ describe("maplibre-native adapter", () => {
     );
     const layoutEvent = {
       nativeEvent: { layout: { x: 0, y: 0, width: 320, height: 240 } },
-    } as LayoutChangeEvent;
+    };
 
     await fireEvent(view.getByTestId("direct-host"), "layout", layoutEvent);
 
@@ -954,17 +1021,6 @@ describe("maplibre-native adapter", () => {
   });
 
   test("host layout updates reproject mounted live markers and preserve child state without re-rendering MaplibreMap", async () => {
-    const StatefulPin = () => {
-      const [count, setCount] = useState(0);
-      return (
-        <Pressable
-          testID="maplibre-pin-button"
-          onPress={() => setCount((current) => current + 1)}
-        >
-          <Text testID="maplibre-pin-count">{count}</Text>
-        </Pressable>
-      );
-    };
     mockProject.mockClear();
     mockProject.mockResolvedValueOnce([12, 34]);
     const view = await render(
@@ -1138,29 +1194,36 @@ describe("maplibre-native source families", () => {
   });
 });
 
+const textField = (props: ComponentProps<typeof MaplibreLayer>) =>
+  props.layout && "text-field" in props.layout
+    ? props.layout["text-field"]
+    : undefined;
+
 describe("maplibre-native layers", () => {
-  const layerCases: ReadonlyArray<
-    readonly [LayerType, Record<string, unknown>]
-  > = [
-    ["background", { "background-color": "#ffffff" }],
-    ["fill", { "fill-color": "#111111" }],
-    ["line", { "line-color": "#222222" }],
-    ["circle", { "circle-radius": 4 }],
-    ["symbol", { "text-color": "#333333" }],
-    ["raster", { "raster-opacity": 0.5 }],
-    ["heatmap", { "heatmap-radius": 8 }],
-    ["fill-extrusion", { "fill-extrusion-height": 10 }],
-  ];
+  const layerCases = [
+    {
+      id: "l-background",
+      type: "background",
+      paint: { "background-color": "#ffffff" },
+    },
+    { id: "l-fill", type: "fill", paint: { "fill-color": "#111111" } },
+    { id: "l-line", type: "line", paint: { "line-color": "#222222" } },
+    { id: "l-circle", type: "circle", paint: { "circle-radius": 4 } },
+    { id: "l-symbol", type: "symbol", paint: { "text-color": "#333333" } },
+    { id: "l-raster", type: "raster", paint: { "raster-opacity": 0.5 } },
+    { id: "l-heatmap", type: "heatmap", paint: { "heatmap-radius": 8 } },
+    {
+      id: "l-fill-extrusion",
+      type: "fill-extrusion",
+      paint: { "fill-extrusion-height": 10 },
+    },
+  ] satisfies ReadonlyArray<LayerProps>;
 
   test.each(layerCases)(
-    "a %s layer forwards type and paint",
-    async (type, paint) => {
+    "a $type layer forwards type and paint",
+    async (layerProps) => {
+      const { id, type, paint } = layerProps;
       LayerMock.mockClear();
-      const layerProps = {
-        id: `l-${type}`,
-        type,
-        paint,
-      } as unknown as LayerProps;
 
       await render(
         tree(
@@ -1172,7 +1235,7 @@ describe("maplibre-native layers", () => {
 
       expect(LayerMock).toHaveBeenCalledWith(
         expect.objectContaining({
-          id: `l-${type}`,
+          id,
           type,
           paint,
         }),
@@ -1272,10 +1335,12 @@ describe("maplibre-native layers", () => {
       )
     );
 
-    const props = LayerMock.mock.calls.at(-1)?.[0] as { filter?: unknown };
+    const props = LayerMock.mock.lastCall?.[0];
 
-    expect(Object.hasOwn(props, "filter")).toBe(true);
-    expect(props.filter).toBeUndefined();
+    expect(props && Object.hasOwn(props, "filter")).toBe(true);
+    expect(
+      props && "filter" in props ? props.filter : undefined
+    ).toBeUndefined();
   });
 
   test.each(["icon-overlap", "text-overlap"] as const)(
@@ -1336,7 +1401,7 @@ describe("maplibre-native layers", () => {
 
   test("omitted expression modifiers reach the pinned style converter", async () => {
     const { transformStyle, mergeStyleProps } = pinnedMaplibreConverter();
-    const convert = (layout: object) =>
+    const convert = <Layout extends object>(layout: Layout) =>
       transformStyle(mergeStyleProps(undefined, layout, undefined));
     const cases = [
       {
@@ -1344,7 +1409,7 @@ describe("maplibre-native layers", () => {
           "number-format",
           1,
           Object.freeze({ unit: undefined }),
-        ]),
+        ] as const),
         forwarded: ["number-format", 1, {}],
       },
       {
@@ -1352,7 +1417,7 @@ describe("maplibre-native layers", () => {
           "format",
           "text",
           Object.freeze({ "vertical-align": undefined }),
-        ]),
+        ] as const),
         forwarded: ["format", "text", {}],
       },
       {
@@ -1360,7 +1425,7 @@ describe("maplibre-native layers", () => {
           "number-format",
           1,
           Object.freeze({ unit: undefined, currency: "USD" }),
-        ]),
+        ] as const),
         forwarded: ["number-format", 1, { currency: "USD" }],
       },
       {
@@ -1368,7 +1433,7 @@ describe("maplibre-native layers", () => {
           "format",
           "text",
           Object.freeze({ "vertical-align": undefined, "font-scale": 1 }),
-        ]),
+        ] as const),
         forwarded: ["format", "text", { "font-scale": 1 }],
       },
     ];
@@ -1380,17 +1445,12 @@ describe("maplibre-native layers", () => {
         "BridgeValue must be a primitive/array/object"
       );
       LayerMock.mockClear();
-      await render(
-        <Layer
-          id="labels"
-          type="symbol"
-          layout={layout as ComponentProps<typeof Layer>["layout"]}
-        />
-      );
+      await render(<Layer id="labels" type="symbol" layout={layout} />);
       const rendered = LayerMock.mock.calls.at(-1);
-      if (!rendered) throw new Error("Layer was not rendered");
-      const forwarded = (rendered[0] as { layout: { "text-field": unknown[] } })
-        .layout["text-field"];
+      if (!rendered) {
+        throw new Error("Layer was not rendered");
+      }
+      const forwarded = textField(rendered[0]);
       expect(forwarded).toEqual(expected);
       expect(expression[2]).toBe(callerModifier);
       expect(() => convert({ "text-field": forwarded })).not.toThrow();
@@ -1399,7 +1459,7 @@ describe("maplibre-native layers", () => {
 
   test("layout guards and the wrapper share one snapshot", async () => {
     const { transformStyle, mergeStyleProps } = pinnedMaplibreConverter();
-    const convert = (layout: object) =>
+    const convert = <Layout extends object>(layout: Layout) =>
       transformStyle(mergeStyleProps(undefined, layout, undefined));
     const currencyReads = ["USD", undefined];
     const modifier = {
@@ -1412,40 +1472,36 @@ describe("maplibre-native layers", () => {
       <Layer
         id="labels"
         type="symbol"
-        layout={
-          {
-            "text-field": ["number-format", 1, modifier],
-          } as ComponentProps<typeof Layer>["layout"]
-        }
+        layout={{
+          "text-field": ["number-format", 1, modifier],
+        }}
       />
     );
     const rendered = LayerMock.mock.calls.at(-1);
-    if (!rendered) throw new Error("Layer was not rendered");
-    const forwarded = (rendered[0] as { layout: { "text-field": unknown } })
-      .layout["text-field"];
+    if (!rendered) {
+      throw new Error("Layer was not rendered");
+    }
+    const forwarded = textField(rendered[0]);
     expect(forwarded).toEqual(["number-format", 1, { currency: "USD" }]);
-    expect(() => convert({ "text-field": forwarded as object })).not.toThrow();
+    expect(() => convert({ "text-field": forwarded })).not.toThrow();
     expect(modifier.currency).toBeUndefined();
 
-    const anchorReads: unknown[] = [undefined, ["top", [0, 1]]];
+    const anchorReads: Array<SymbolLayout["text-variable-anchor-offset"]> = [
+      undefined,
+      ["top", [0, 1]],
+    ];
     const layout = {
       get "text-variable-anchor-offset"() {
         return anchorReads.shift();
       },
     };
     LayerMock.mockClear();
-    await render(
-      <Layer
-        id="anchors"
-        type="symbol"
-        layout={layout as ComponentProps<typeof Layer>["layout"]}
-      />
-    );
+    await render(<Layer id="anchors" type="symbol" layout={layout} />);
     const anchors = LayerMock.mock.calls.at(-1);
-    if (!anchors) throw new Error("Layer was not rendered");
-    expect((anchors[0] as { layout: object }).layout).not.toHaveProperty(
-      "text-variable-anchor-offset"
-    );
+    if (!anchors) {
+      throw new Error("Layer was not rendered");
+    }
+    expect(anchors[0].layout).not.toHaveProperty("text-variable-anchor-offset");
     expect(layout["text-variable-anchor-offset"]).toEqual(["top", [0, 1]]);
   });
 
@@ -1603,7 +1659,9 @@ describe("maplibre-native queries and feature state", () => {
     await render(example(ref));
 
     const source = ref.current?.getSource("routes");
-    if (!source) throw new Error("Expected a mounted GeoJSON source.");
+    if (!source) {
+      throw new Error("Expected a mounted GeoJSON source.");
+    }
 
     await expect(source.getClusterExpansionZoom(7)).resolves.toBe(13);
     expect(mockGetClusterExpansionZoom).toHaveBeenCalledWith(7);
@@ -1626,7 +1684,9 @@ describe("maplibre-native queries and feature state", () => {
     await render(vectorTree(ref));
 
     const map = ref.current;
-    if (!map) throw new Error("Expected a mounted map.");
+    if (!map) {
+      throw new Error("Expected a mounted map.");
+    }
     expect(map.getSource("unknown")).toBeUndefined();
     expect(map.getSource("tiles")).toBeUndefined();
   });
@@ -1692,11 +1752,10 @@ describe("maplibre-native queries and feature state", () => {
         kind === "geojson"
           ? mockGeoJsonRemoveFeatureState
           : mockVectorRemoveFeatureState;
-      const cleared = {
-        source: kind === "geojson" ? "routes" : "tiles",
-        id: 1,
-        ...(kind === "vector" ? { sourceLayer: "way" } : {}),
-      };
+      const cleared =
+        kind === "vector"
+          ? { source: "tiles", id: 1, sourceLayer: "way" }
+          : { source: "routes", id: 1 };
       const partial = { ...cleared, id: 2 };
       await ref.current?.setFeatureState(cleared, { selected: true });
       await ref.current?.setFeatureState(partial, { selected: true, count: 1 });
@@ -1764,8 +1823,9 @@ describe("maplibre-native queries and feature state", () => {
       };
       for (const family of ["geojson", "vector"] as const) {
         methods[family].get.mockImplementation(async () => {
-          if (activeFamily !== family)
+          if (activeFamily !== family) {
             throw new Error("Inactive source handle");
+          }
           return states[family];
         });
       }
@@ -1824,7 +1884,7 @@ describe("maplibre-native queries and feature state", () => {
         geojson: mockGeoJsonSetFeatureState,
         vector: mockVectorSetFeatureState,
       };
-      let finish = () => {};
+      let finish = noop;
       const pending = new Promise<void>((resolve) => {
         finish = resolve;
       });
@@ -1876,7 +1936,9 @@ describe("maplibre-native queries and feature state", () => {
     const mounted = await render(scene(routes));
     const map = ref.current;
     const source = map?.getSource("routes");
-    if (!map || !source) throw new Error("Expected a mounted GeoJSON source.");
+    if (!map || !source) {
+      throw new Error("Expected a mounted GeoJSON source.");
+    }
 
     await map.querySourceFeatures("routes");
     expect(mockGeoJsonHandleData).toHaveBeenLastCalledWith(routes);
@@ -1892,13 +1954,11 @@ describe("maplibre-native queries and feature state", () => {
   test("style replacement and load preserve renderer state and callback writes", async () => {
     const ref = createRef<MapRef>();
     const target = { source: "routes", id: 1 };
-    let backendState: Record<string, unknown> = {};
+    let backendState: FeatureState = {};
     mockGeoJsonSetFeatureState.mockImplementation(async (_feature, state) => {
       backendState = { ...backendState, ...state };
     });
-    mockGeoJsonGetFeatureState.mockImplementation(
-      async () => backendState as FeatureState
-    );
+    mockGeoJsonGetFeatureState.mockImplementation(async () => backendState);
     let callbackWrite: Promise<void> | undefined;
     const onStyleLoad = jest.fn(() => {
       callbackWrite = ref.current?.setFeatureState(target, { callback: true });
@@ -1908,10 +1968,12 @@ describe("maplibre-native queries and feature state", () => {
     await mounted.rerender(
       example(ref, undefined, { mapStyle: replacementStyle, onStyleLoad })
     );
-    const props = MapMock.mock.calls.at(-1)?.[0] as {
-      onDidFinishLoadingStyle: () => void;
-    };
-    props.onDidFinishLoadingStyle();
+    const styleLoad = MapMock.mock.lastCall?.[0].onDidFinishLoadingStyle;
+    if (!styleLoad) {
+      throw new Error("Expected the style load handler.");
+    }
+    // @ts-expect-error The shim’s style load handler does not read the native event.
+    styleLoad();
     await callbackWrite;
     await expect(ref.current?.getFeatureState(target)).resolves.toEqual({
       selected: true,
@@ -1935,11 +1997,10 @@ describe("maplibre-native queries and feature state", () => {
         code: "source_not_attached",
       });
       remove.mockRejectedValueOnce(failure);
-      const target = {
-        source: kind === "vector" ? "tiles" : "routes",
-        id: 1,
-        ...(kind === "vector" ? { sourceLayer: "way" } : {}),
-      };
+      const target =
+        kind === "vector"
+          ? { source: "tiles", id: 1, sourceLayer: "way" }
+          : { source: "routes", id: 1 };
       await expect(ref.current?.removeFeatureState(target)).rejects.toBe(
         failure
       );
@@ -1953,7 +2014,7 @@ describe("maplibre-native queries and feature state", () => {
   test("explicit state writes preserve validated identifiers and values", async () => {
     const ref = createRef<MapRef>();
     await render(vectorTree(ref));
-    let finishWrite: () => void = () => undefined;
+    let finishWrite: () => void = noop;
     mockVectorSetFeatureState.mockImplementationOnce(
       () =>
         new Promise<void>((resolve) => {
@@ -2064,7 +2125,10 @@ test("MapLibre Native forwards legacy light and rejects unsupported terrain/glob
 test("a changing light position is snapshotted on its first read", async () => {
   const { transformStyle, convertToInternalStyle } = pinnedMaplibreConverter();
   const supplied = [1, 2, 3] as const;
-  const reads: unknown[] = [supplied, undefined];
+  const reads: Array<NonNullable<MapProps["light"]>["position"]> = [
+    supplied,
+    undefined,
+  ];
   const light = {
     intensity: 0,
     get position() {
@@ -2075,11 +2139,11 @@ test("a changing light position is snapshotted on its first read", async () => {
     <NativeMap
       mapStyle={emptyStyle}
       initialViewState={initialViewState}
-      light={light as MapProps["light"]}
+      light={light}
     />
   );
   const forwarded = lastMapProps<{
-    light: { position?: readonly number[] };
+    light: { position?: ReadonlyArray<number> };
   }>().light;
   expect(forwarded.position).toEqual([1, 2, 3]);
   expect(forwarded.position).not.toBe(supplied);
@@ -2087,7 +2151,7 @@ test("a changing light position is snapshotted on its first read", async () => {
   expect(light.position).toBeUndefined();
 });
 
-const unsupportedLight: nativeEntry.LightSpecification = {
+const unsupportedLight: LightSpecification = {
   intensity: [
     "case",
     ["==", ["number-format", 1, { unit: "meter" }], "1 m"],
@@ -2100,7 +2164,7 @@ test("selected MapLibre Native light options reject unsupported expressions befo
   const light = {
     intensity: 0.5,
     position: undefined,
-  } satisfies nativeEntry.LightSpecification;
+  } satisfies LightSpecification;
   const view = await render(
     <NativeMap mapStyle={emptyStyle} options={{ light }} />
   );
@@ -2132,9 +2196,9 @@ test("selected MapLibre Native light options reject unsupported expressions befo
 });
 
 test("MapLibre Native WrapperMap validates a fresh light snapshot on every render", async () => {
-  let intensity: nativeEntry.LightSpecification["intensity"] = 0.5;
+  let intensity: LightSpecification["intensity"] = 0.5;
   let reads = 0;
-  const light: nativeEntry.LightSpecification = {
+  const light: LightSpecification = {
     position: undefined,
     get intensity() {
       reads += 1;
@@ -2142,11 +2206,7 @@ test("MapLibre Native WrapperMap validates a fresh light snapshot on every rende
     },
   };
   const scene = (testID: string) => (
-    <nativeEntry.WrapperMap
-      mapStyle={emptyStyle}
-      light={light}
-      testID={testID}
-    />
+    <WrapperMap mapStyle={emptyStyle} light={light} testID={testID} />
   );
   const view = await render(scene("before"));
   const forwarded = lastMapProps<{ light: object }>().light;
@@ -2178,32 +2238,35 @@ test("selected native location follow rejects a simultaneous viewState target", 
   ).rejects.toThrow("Selected location follow conflicts with viewState.");
 });
 
+const cameraMovePayload = (
+  { longitude, latitude, zoom, bearing, pitch }: ViewState,
+  userInteraction: boolean,
+  bounds?: readonly [number, number, number, number]
+) => ({
+  nativeEvent: {
+    center: [longitude, latitude],
+    zoom,
+    bearing,
+    pitch,
+    bounds,
+    userInteraction,
+  },
+});
+
 describe("maplibre-native entry binding", () => {
-  testNativeCamera(nativeEntry.Map, {
+  testNativeCamera(NativeMap, {
     captureEvents: () => {
       const { onRegionIsChanging, onRegionDidChange } = lastMapProps<{
-        onRegionIsChanging(event: object): void;
-        onRegionDidChange(event: object): void;
+        onRegionIsChanging(event: ReturnType<typeof cameraMovePayload>): void;
+        onRegionDidChange(event: ReturnType<typeof cameraMovePayload>): void;
       }>();
-      const payload = (
-        { longitude, latitude, zoom, bearing, pitch }: ViewState,
-        userInteraction: boolean,
-        bounds?: readonly [number, number, number, number]
-      ) => ({
-        nativeEvent: {
-          center: [longitude, latitude],
-          zoom,
-          bearing,
-          pitch,
-          bounds,
-          userInteraction,
-        },
-      });
       return {
         move: (viewState, userInteraction, bounds) =>
-          onRegionIsChanging(payload(viewState, userInteraction, bounds)),
+          onRegionIsChanging(
+            cameraMovePayload(viewState, userInteraction, bounds)
+          ),
         settle: (viewState, bounds) =>
-          onRegionDidChange(payload(viewState, false, bounds)),
+          onRegionDidChange(cameraMovePayload(viewState, false, bounds)),
       };
     },
     jump: mockJumpTo,
@@ -2225,7 +2288,7 @@ describe("maplibre-native entry binding", () => {
 
   test("forwards wrapper-only options on the selected Layer", async () => {
     await render(
-      <nativeEntry.Layer
+      <Layer
         type="raster"
         afterId="water"
         layerIndex={2}
@@ -2243,7 +2306,7 @@ describe("maplibre-native entry binding", () => {
     // The wrapper merges both forms at runtime when JavaScript callers pass both.
     const legacyProps = { style: { fillColor: "#2563eb", fillSortKey: 1 } };
     const view = await render(
-      <nativeEntry.Layer
+      <Layer
         id="water"
         type="fill"
         {...legacyProps}
@@ -2253,13 +2316,11 @@ describe("maplibre-native entry binding", () => {
     );
     const original = view.getByTestId("Layer");
 
-    await view.rerender(
-      <nativeEntry.Layer id="water" type="fill" {...legacyProps} />
-    );
+    await view.rerender(<Layer id="water" type="fill" {...legacyProps} />);
     expect(view.getByTestId("Layer")).toBe(original);
 
     await view.rerender(
-      <nativeEntry.Layer
+      <Layer
         id="water"
         type="fill"
         paint={{ "fill-color": "#2563eb" }}
@@ -2269,7 +2330,7 @@ describe("maplibre-native entry binding", () => {
     expect(view.getByTestId("Layer")).toBe(original);
 
     await view.rerender(
-      <nativeEntry.Layer
+      <Layer
         id="water"
         type="fill"
         paint={{ "fill-color": "#2563eb" }}
@@ -2304,30 +2365,33 @@ describe("maplibre-native entry binding", () => {
   });
 });
 
+type ObjectStyleFixture = Omit<
+  Extract<ComponentProps<typeof WrapperMap>["mapStyle"], { version: 8 }>,
+  "sky"
+> & {
+  readonly sky?: unknown;
+};
+
 test.each([
   [
     "selected map",
-    (mapStyle: object) => (
-      <NativeMap
-        mapStyle={mapStyle as MapProps["mapStyle"]}
-        initialViewState={initialViewState}
-      />
+    (mapStyle: ObjectStyleFixture) => (
+      <NativeMap mapStyle={mapStyle} initialViewState={initialViewState} />
     ),
   ],
   [
     "wrapper map",
-    (mapStyle: object) => (
-      <nativeEntry.WrapperMap
-        mapStyle={
-          mapStyle as ComponentProps<typeof nativeEntry.WrapperMap>["mapStyle"]
-        }
+    (mapStyle: ObjectStyleFixture) => (
+      <WrapperMap
+        // @ts-expect-error The fixture injects a raw style root to test rejection.
+        mapStyle={mapStyle}
       />
     ),
   ],
 ])("%s validates the serialized style it forwards", async (_label, scene) => {
-  const reads: unknown[] = [undefined, {}];
+  const reads: Array<unknown> = [undefined, {}];
   const style = {
-    version: 8,
+    version: 8 as const,
     sources: {},
     layers: [],
     get sky() {
@@ -2361,7 +2425,7 @@ test.each([
 test("a stable object style is validated once across an unrelated update", async () => {
   const reads = [undefined, "later"];
   const style = {
-    version: 8,
+    version: 8 as const,
     sources: {},
     layers: [],
     get sky() {
@@ -2370,7 +2434,7 @@ test("a stable object style is validated once across an unrelated update", async
   };
   const scene = (interactive: boolean) => (
     <NativeMap
-      mapStyle={style as MapProps["mapStyle"]}
+      mapStyle={style}
       initialViewState={initialViewState}
       interactive={interactive}
     />
@@ -2386,19 +2450,20 @@ test("a stable object style is validated once across an unrelated update", async
   expect(style.sky).toBe("later");
 });
 
+const renderSizedMaplibreMarker = (width?: number) => (
+  <NativeMap mapStyle={emptyStyle}>
+    <Layer
+      type="line"
+      id="route"
+      source="routes"
+      style={{ lineWidth: width }}
+    />
+  </NativeMap>
+);
+
 test("removes an undefined legacy style value before native bridge conversion", async () => {
-  const scene = (width?: number) => (
-    <nativeEntry.Map mapStyle={emptyStyle}>
-      <nativeEntry.Layer
-        type="line"
-        id="route"
-        source="routes"
-        style={{ lineWidth: width }}
-      />
-    </nativeEntry.Map>
-  );
-  const view = await render(scene(2));
-  await view.rerender(scene());
+  const view = await render(renderSizedMaplibreMarker(2));
+  await view.rerender(renderSizedMaplibreMarker());
   expect(view.getByTestId("Layer").props.style).not.toHaveProperty("lineWidth");
 });
 

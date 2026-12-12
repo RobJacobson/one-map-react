@@ -60,7 +60,9 @@ const verifyPeerPatch = (peerRoot, filename) => {
         cwd: temporary,
         encoding: "utf8",
       });
-      if (result.error) throw result.error;
+      if (result.error) {
+        throw result.error;
+      }
       assert.equal(result.status, 0, `${filename}: ${result.stderr}`);
     }
     for (const file of files) {
@@ -88,15 +90,17 @@ for (const file of [
   runInNewContext(compiled, {
     exports,
     require: (name) => {
-      if (name.startsWith("@babel/runtime/helpers/"))
+      if (name.startsWith("@babel/runtime/helpers/")) {
         return requireHelper(name);
-      if (name === "react-native")
+      }
+      if (name === "react-native") {
         return {
           NativeModules: {
             RNMBXModule: { StyleURL: { Street: "fixture://style" } },
           },
         };
-      if (/geoUtils(?:\.js)?$/.test(name))
+      }
+      if (/geoUtils(?:\.js)?$/.test(name)) {
         return {
           makePoint: (coordinates) => ({ type: "Point", coordinates }),
           makeFeatureCollection: (features) => ({
@@ -104,8 +108,10 @@ for (const file of [
             features,
           }),
         };
-      if (/utils(?:\/index\.js)?$/.test(name))
+      }
+      if (/utils(?:\/index\.js)?$/.test(name)) {
         return { toJSONString: JSON.stringify };
+      }
       throw new Error(`Unexpected snapshot dependency: ${name}`);
     },
   });
@@ -361,9 +367,11 @@ for (const [peerRoot, name, version] of [
   assert.equal(installed.version, version, name);
   verifyPeerPatch(peerRoot, `${name}-${version}.patch`);
 }
-console.log(
-  "PASS peer patches: clean application round trips, RNMapbox zero-zoom constructor execution from source and compiled JavaScript, and native source assertions for image cleanup/scale and offline download ownership."
+process.stdout.write(
+  "PASS peer patches: clean application round trips, RNMapbox zero-zoom constructor execution from source and compiled JavaScript, and native source assertions for image cleanup/scale and offline download ownership." +
+    "\n"
 );
-console.log(
-  "SCOPE: mocked JavaScript execution and native source checks only; no native compilation, SDK rendering, or device/service acceptance."
+process.stdout.write(
+  "SCOPE: mocked JavaScript execution and native source checks only; no native compilation, SDK rendering, or device/service acceptance." +
+    "\n"
 );

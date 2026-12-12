@@ -7,6 +7,24 @@ import { createContext } from "react";
 
 import { NativeSourceRegistry } from "../shared/index.js";
 
+type GeoJsonRef = Pick<
+  ComponentRef<typeof GeoJSONSource>,
+  | "getClusterExpansionZoom"
+  | "getClusterLeaves"
+  | "getClusterChildren"
+  | "getData"
+  | "getFeatureState"
+  | "setFeatureState"
+  | "removeFeatureState"
+>;
+type VectorRef = Pick<
+  ComponentRef<typeof VectorSource>,
+  | "querySourceFeatures"
+  | "getFeatureState"
+  | "setFeatureState"
+  | "removeFeatureState"
+>;
+
 /**
  * A registered MapLibre React Native source ref.
  *
@@ -17,16 +35,16 @@ import { NativeSourceRegistry } from "../shared/index.js";
 export type MaplibreNativeSourceRef =
   | {
       readonly kind: "geojson";
-      readonly ref: ComponentRef<typeof GeoJSONSource>;
+      readonly ref: GeoJsonRef;
     }
   | {
       readonly kind: "vector";
-      readonly ref: ComponentRef<typeof VectorSource>;
+      readonly ref: VectorRef;
     };
 
 export type MaplibreSourceRegistry = NativeSourceRegistry<
   MaplibreNativeSourceRef,
-  ComponentRef<typeof GeoJSONSource>
+  GeoJsonRef
 >;
 
 /** Creates the source registry for one MapLibre map. */

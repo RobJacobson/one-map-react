@@ -1,5 +1,6 @@
 import type { Map as MaplibreMap } from "@maplibre/maplibre-react-native";
-import { type ComponentProps, useMemo } from "react";
+import { useMemo } from "react";
+import type { ComponentProps } from "react";
 
 import type { NativeMapProps } from "../../maplibre-native.js";
 import { maplibreStyleForNative } from "./style-roots.js";
@@ -17,6 +18,6 @@ export const useMaplibreMapStyle = (
 ): WrapperMapStyle =>
   useMemo(
     // The validator serializes object styles and preserves the input strings.
-    () => maplibreStyleForNative(mapStyle) as WrapperMapStyle,
+    () => maplibreStyleForNative(mapStyle),
     [mapStyle]
   );

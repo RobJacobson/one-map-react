@@ -7,6 +7,11 @@ import type {
 } from "../../contracts/index.js";
 import { requireSourceLayerName } from "../shared/index.js";
 
+interface WrapperSourceQueryOptions {
+  sourceLayer: string;
+  filter?: FilterSpecification;
+}
+
 /**
  * Converts a query filter into MapLibre React Native's filter value.
  *
@@ -19,6 +24,7 @@ import { requireSourceLayerName } from "../shared/index.js";
 export const toMaplibreFilter = (
   filter: FilterExpression | undefined
 ): FilterSpecification | undefined =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- MapLibre React Native delegates the expression grammar to the renderer.
   filter === undefined ? undefined : ([...filter] as FilterSpecification);
 
 /**
@@ -30,14 +36,14 @@ export const toMaplibreFilter = (
  */
 export const toMaplibreRenderedQueryOptions = (
   options: Pick<QueryRenderedFeaturesOptions, "filter"> | undefined,
-  layers: string[] | undefined
-): { layers?: string[]; filter?: FilterSpecification } | undefined => {
-  if (options === undefined) return undefined;
+  layers: Array<string> | undefined
+): { layers?: Array<string>; filter?: FilterSpecification } | undefined => {
+  if (options === undefined) {
+    return undefined;
+  }
 
-  return {
-    ...(layers === undefined ? {} : { layers }),
-    ...filterOption(options.filter),
-  };
+  const filter = filterOption(options.filter);
+  return layers === undefined ? filter : { layers, ...filter };
 };
 
 /**
@@ -50,7 +56,7 @@ export const toMaplibreRenderedQueryOptions = (
  */
 export const toMaplibreSourceQueryOptions = (
   options?: QuerySourceFeaturesOptions
-): { sourceLayer: string; filter?: FilterSpecification } => {
+): WrapperSourceQueryOptions => {
   const sourceLayer = options?.sourceLayer;
   if (sourceLayer === undefined) {
     throw new Error(

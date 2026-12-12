@@ -195,8 +195,9 @@ export default defineConfig({
       scope:
         "Direct stock and packed alias TypeScript and Vite builds, with selected-engine isolation; no browser renderer",
     });
-    console.log(
-      `PASS ${engine} shared example: frozen package, selected install and bundle isolation.`
+    process.stdout.write(
+      `PASS ${engine} shared example: frozen package, selected install and bundle isolation.` +
+        "\n"
     );
   }
   // Include development routes, where native imports in a shared scene can
@@ -230,14 +231,16 @@ export default defineConfig({
       },
     ],
   });
-  console.log(
-    "PASS maintained Vite basemap and development routes load stock browser components without the native shim."
+  process.stdout.write(
+    "PASS maintained Vite basemap and development routes load stock browser components without the native shim." +
+      "\n"
   );
 } finally {
-  if (options.evidence)
+  if (options.evidence) {
     writeFileSync(
       options.evidence,
       JSON.stringify({ checks: evidence }, null, 2) + "\n"
     );
+  }
   rmSync(output, { recursive: true, force: true });
 }

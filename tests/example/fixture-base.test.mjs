@@ -13,8 +13,11 @@ for (const [variable, file, exportName] of [
   const previous = process.env[variable];
   try {
     for (const value of [undefined, "http://192.0.2.1:12798"]) {
-      if (value === undefined) delete process.env[variable];
-      else process.env[variable] = value;
+      if (value === undefined) {
+        delete process.env[variable];
+      } else {
+        process.env[variable] = value;
+      }
       const filename = new URL(
         `../../packages/example-map/src/scenarios/${file}`,
         import.meta.url
@@ -31,10 +34,14 @@ for (const [variable, file, exportName] of [
       assert.equal(exports[exportName], value ?? "http://127.0.0.1:8798");
     }
   } finally {
-    if (previous === undefined) delete process.env[variable];
-    else process.env[variable] = previous;
+    if (previous === undefined) {
+      delete process.env[variable];
+    } else {
+      process.env[variable] = previous;
+    }
   }
 }
-console.log(
-  "PASS native fixture bases: default and assigned ports compile into both shared fixtures without a device shell environment."
+process.stdout.write(
+  "PASS native fixture bases: default and assigned ports compile into both shared fixtures without a device shell environment." +
+    "\n"
 );

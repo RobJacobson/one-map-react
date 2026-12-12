@@ -4,7 +4,7 @@ import type {
 } from "@maplibre/maplibre-gl-style-spec";
 
 /** Style-spec filter expression selecting the features a layer draws. */
-export type FilterExpression = readonly unknown[];
+export type FilterExpression = ReadonlyArray<unknown>;
 
 /** Layer families supported by both selected native entries. */
 export type LayerType =
@@ -25,7 +25,7 @@ type Specification<Type extends LayerType> = Extract<
 
 // Keep expression operators so unsupported constant values fail type checking.
 type ReadonlyValue<Value> = Value extends ExpressionSpecification
-  ? readonly [ExpressionSpecification[0], ...unknown[]]
+  ? readonly [ExpressionSpecification[0], ...Array<unknown>]
   : Value extends object
     ? { readonly [Key in keyof Value]: ReadonlyValue<Value[Key]> }
     : Value;

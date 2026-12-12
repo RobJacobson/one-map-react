@@ -23,10 +23,11 @@ export const pinNativeMapboxVersion = (podfile, buildGradle) => {
     );
   } else {
     const extBlock = /(buildscript\s*\{\s*ext\s*\{)/;
-    if (!extBlock.test(buildGradle))
+    if (!extBlock.test(buildGradle)) {
       throw new Error(
         "Generated Android build.gradle has no buildscript.ext block."
       );
+    }
     nextBuildGradle = buildGradle.replace(
       extBlock,
       `$1\n        ${androidSetting}`

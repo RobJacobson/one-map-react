@@ -19,7 +19,7 @@ export interface QueryRenderedFeaturesOptions {
    * Style layer ids the query inspects. Omitted queries every layer.
    * An explicit empty list matches no native layers.
    */
-  readonly layers?: readonly string[];
+  readonly layers?: ReadonlyArray<string>;
   /**
    * Filter expression limiting the query results.
    *
@@ -75,7 +75,7 @@ export type FeatureStateValue =
   | boolean
   | number
   | string
-  | readonly FeatureStateValue[]
+  | ReadonlyArray<FeatureStateValue>
   | { readonly [key: string]: FeatureStateValue };
 
 /**
@@ -107,7 +107,7 @@ export interface FeatureQueryMethods {
   queryRenderedFeatures: (
     target: Point | ScreenBounds | undefined,
     options?: QueryRenderedFeaturesOptions
-  ) => Promise<readonly GeoJsonFeature[]>;
+  ) => Promise<ReadonlyArray<GeoJsonFeature>>;
   /**
    * Queries features in the tiles a source loaded.
    *
@@ -127,7 +127,7 @@ export interface FeatureQueryMethods {
   querySourceFeatures: (
     sourceId: string,
     options?: QuerySourceFeaturesOptions
-  ) => Promise<readonly GeoJsonFeature[]>;
+  ) => Promise<ReadonlyArray<GeoJsonFeature>>;
 }
 
 /**

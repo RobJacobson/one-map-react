@@ -3,12 +3,11 @@ import { forwardRef, useImperativeHandle } from "react";
 import { expect, test, vi } from "vite-plus/test";
 
 import { useCameraSmoke } from "../../example-map/src/scenarios/camera-smoke.js";
-import {
-  Tf09Scene,
-  type Tf09Probe,
-} from "../../example-map/src/scenarios/Tf09Scene.js";
+import { Tf09Scene } from "../../example-map/src/scenarios/Tf09Scene.js";
+import type { Tf09Probe } from "../../example-map/src/scenarios/Tf09Scene.js";
 import type { MapRef } from "../src/contracts/index.js";
 import type { NativeMapInputs } from "../src/contracts/index.js";
+import { mockMapRef } from "./map-ref-fixture.js";
 import { createNativeSceneFixture } from "./native-scene-fixture.js";
 
 const recordProps = vi.fn<(props: NativeMapInputs) => void>();
@@ -16,17 +15,16 @@ const latestProps = () => recordProps.mock.lastCall?.[0];
 const jumpTo = vi.fn(async () => undefined);
 const Camera = forwardRef<MapRef, NativeMapInputs>((props, ref) => {
   recordProps(props);
-  useImperativeHandle(
-    ref,
-    () =>
-      ({
-        jumpTo,
-        getCenter: async () => [0, 0],
-        getZoom: async () => 2,
-      }) as unknown as MapRef
+  useImperativeHandle(ref, () =>
+    mockMapRef({
+      jumpTo,
+      getCenter: async () => [0, 0],
+      getZoom: async () => 2,
+    })
   );
   return <div>{props.children}</div>;
 });
+Camera.displayName = "Camera";
 const components = createNativeSceneFixture(Camera);
 
 test("release camera probe tracks targets, accepts movement, reports commands and releases targets", async () => {
@@ -41,8 +39,13 @@ test("release camera probe tracks targets, accepts movement, reports commands an
       }}
     />
   );
-  const command = async (action: string, value?: Record<string, unknown>) => {
-    if (!probe) throw new Error("Probe is not attached.");
+  const command = async (
+    action: string,
+    value?: Parameters<Tf09Probe["command"]>[1]
+  ) => {
+    if (!probe) {
+      throw new Error("Probe is not attached.");
+    }
     return probe.command(action, value);
   };
   await act(async () => {
@@ -120,18 +123,23 @@ test.each(["web", "native"] as const)(
     vi.useFakeTimers();
     let center: readonly [number, number] = [-122.32, 47.64];
     const jumpTo = vi.fn(async () => {
-      if (platform === "native") center = [-120, 45];
+      if (platform === "native") {
+        center = [-120, 45];
+      }
     });
     const mapRef = {
       current: {
         fitBounds: vi.fn(async () => undefined),
         stop: vi.fn(async () => {
-          if (platform === "native") throw new Error("unsupported");
+          if (platform === "native") {
+            throw new Error("unsupported");
+          }
         }),
         flyTo: vi.fn(async () => undefined),
         jumpTo,
         getCenter: vi.fn(async () => center),
-      } as unknown as MapRef,
+        getZoom: vi.fn(async () => 2),
+      },
     };
     const hook = renderHook(() =>
       useCameraSmoke({ mapRef, platform, doubleTap: false })
@@ -146,11 +154,10 @@ test.each(["web", "native"] as const)(
         pitch: 0,
       };
       act(() => hook.result.current.onMoveEnd({ viewState: fitted }));
-      await act(async () =>
-        hook.result.current.onClick({ lngLat: center } as never)
-      );
-      if (platform === "web")
+      await act(async () => hook.result.current.onClick({ lngLat: center }));
+      if (platform === "web") {
         await act(async () => vi.advanceTimersByTimeAsync(9000));
+      }
       expect(hook.result.current.phase).toBe("await-hold");
       await act(async () => vi.advanceTimersByTimeAsync(2500));
       expect(jumpTo).toHaveBeenCalledWith({ center: [-120, 45] });

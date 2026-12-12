@@ -27,10 +27,11 @@ export const readNativeOrientation = async (
       !observed ||
       !Number.isFinite(observed.bearing) ||
       !Number.isFinite(observed.pitch)
-    )
+    ) {
       throw new Error(
         "A native camera event is required for Mapbox orientation."
       );
+    }
     return {
       bearing: observed.bearing,
       pitch: observed.pitch,

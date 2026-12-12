@@ -1,6 +1,7 @@
 import type { GeolocationPosition, MapRef, MarkerRef } from "one-map-react";
 import type { NativeMapProps as MapboxMapProps } from "one-map-react/mapbox-native";
 import type { NativeMapProps as MaplibreMapProps } from "one-map-react/maplibre-native";
+import type { RefObject } from "react";
 import {
   createContext,
   useCallback,
@@ -31,9 +32,8 @@ import { useNativeMapRef } from "./use-native-map-ref.js";
 
 type FocusControl = readonly [string, () => void];
 
-const renderFocusControl =
-  (landscape: boolean) =>
-  ([title, onPress]: FocusControl) => (
+const renderFocusControl = (landscape: boolean) => {
+  const renderControl = ([title, onPress]: FocusControl) => (
     <View
       key={title}
       style={{
@@ -45,6 +45,8 @@ const renderFocusControl =
       <Button title={title} onPress={onPress} />
     </View>
   );
+  return renderControl;
+};
 
 const firstOrnaments = {
   compassPosition: { top: 64, right: 8 },
@@ -83,7 +85,7 @@ const Child = ({
   record,
   mapRef,
 }: {
-  readonly mapRef: import("react").RefObject<MapRef | null>;
+  readonly mapRef: RefObject<MapRef | null>;
   readonly name: string;
   readonly record: (name: string) => void;
 }) => {
@@ -139,7 +141,9 @@ export const NativeTf07FocusedScreen = ({ components }: FocusProps) => {
   const counts = useRef<Counts>({});
   const [status, setStatus] = useState("Focused waiting");
   const record = useCallback((name: string) => {
-    if (!active.current) return;
+    if (!active.current) {
+      return;
+    }
     counts.current[name] = (counts.current[name] ?? 0) + 1;
     setStatus(name);
   }, []);
@@ -153,7 +157,9 @@ export const NativeTf07FocusedScreen = ({ components }: FocusProps) => {
   const [readback, setReadback] = useState("");
   const position = useCallback(async () => {
     record("provider-call");
-    if (mode === "reject") throw new Error("Expected test rejection");
+    if (mode === "reject") {
+      throw new Error("Expected test rejection");
+    }
     return await new Promise<{ lngLat: readonly [number, number] }>(
       (resolve) => {
         release.current = () => resolve({ lngLat: [-122.33, 47.62] });
@@ -163,7 +169,9 @@ export const NativeTf07FocusedScreen = ({ components }: FocusProps) => {
   const read = async (focusedComplete = false) => {
     const a = first.current,
       b = second.current;
-    if (!a || !b) return;
+    if (!a || !b) {
+      return;
+    }
     const [
       aCenter,
       aZoom,
@@ -189,7 +197,9 @@ export const NativeTf07FocusedScreen = ({ components }: FocusProps) => {
       measureNativeViewport(firstHost.current),
       measureNativeViewport(secondHost.current),
     ]);
-    if (!active.current) return;
+    if (!active.current) {
+      return;
+    }
     const observation = {
       readSequence: ++readSequence.current,
       aViewport,
@@ -295,8 +305,12 @@ export const NativeTf07FocusedScreen = ({ components }: FocusProps) => {
                   (event.features?.[0] as { id?: string | number } | undefined)
                     ?.id
                 );
-                if (id === "708") record("high-click");
-                if (id === "707") record("low-click");
+                if (id === "708") {
+                  record("high-click");
+                }
+                if (id === "707") {
+                  record("low-click");
+                }
                 record("a-map-click");
               }}
               onError={() => record("a-error")}
@@ -389,7 +403,9 @@ export const NativeTf07FocusedScreen = ({ components }: FocusProps) => {
                 });
               }}
               onClick={(event) => {
-                if (event.features?.length) record("vector-click");
+                if (event.features?.length) {
+                  record("vector-click");
+                }
                 record("b-map-click");
               }}
               onError={() => record("b-error")}

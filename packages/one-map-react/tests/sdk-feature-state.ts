@@ -6,6 +6,24 @@ import type { FeatureState } from "../src/contracts/index.js";
 
 const require = createRequire(import.meta.url);
 
+interface BabelCompiler {
+  transformSync(
+    source: string,
+    options: {
+      filename: string;
+      configFile: false;
+      babelrc: false;
+      presets: Array<string>;
+    }
+  ): { code?: string | null } | null;
+}
+
+const isBabelCompiler = (value: unknown): value is BabelCompiler =>
+  typeof value === "object" &&
+  value !== null &&
+  "transformSync" in value &&
+  typeof value.transformSync === "function";
+
 interface SourceState {
   updateState: (
     layer: string,
@@ -18,9 +36,40 @@ interface SourceState {
     key?: string
   ) => void;
   getState: (layer: string, id: number | string) => FeatureState;
-  initializeTileState: (tile: object, style: object) => void;
-  coalesceChanges: (tiles: object, style: object) => void;
+  initializeTileState: (tile: StateTile, style: StateStyle) => void;
+  coalesceChanges: (tiles: StateTileMap, style: StateStyle) => void;
 }
+
+interface StateTile {
+  refreshFeatureState?(): void;
+  setFeatureState?(): void;
+}
+interface StateStyle {
+  readonly sourceCaches?: object;
+}
+type StateTileMap = Record<string, StateTile> | StateTile;
+
+interface StateModule {
+  default?: new () => SourceState;
+  SourceFeatureState?: new () => SourceState;
+}
+
+const readSourceMap = (input: unknown) => {
+  if (
+    !input ||
+    typeof input !== "object" ||
+    !("sources" in input) ||
+    !Array.isArray(input.sources) ||
+    !("sourcesContent" in input) ||
+    !Array.isArray(input.sourcesContent)
+  ) {
+    throw new Error("Installed Mapbox GL JS source map is malformed.");
+  }
+  return {
+    sources: input.sources as Array<unknown>,
+    sourcesContent: input.sourcesContent as Array<unknown>,
+  };
+};
 
 /**
  * Runs the installed SDK state queue without constructing a map or renderer.
@@ -31,14 +80,20 @@ interface SourceState {
 export const sdkFeatureState = (backend: "mapbox" | "maplibre") => {
   const mapbox = backend === "mapbox";
   const sourceMap = mapbox
-    ? (JSON.parse(
-        readFileSync(require.resolve("mapbox-gl/dist/mapbox-gl.js.map"), "utf8")
-      ) as { sources: string[]; sourcesContent: string[] })
+    ? readSourceMap(
+        JSON.parse(
+          readFileSync(
+            require.resolve("mapbox-gl/dist/mapbox-gl.js.map"),
+            "utf8"
+          )
+        )
+      )
     : undefined;
   const source = sourceMap
     ? sourceMap.sourcesContent[
-        sourceMap.sources.findIndex((name) =>
-          name.endsWith("/source/source_state.ts")
+        sourceMap.sources.findIndex(
+          (name) =>
+            typeof name === "string" && name.endsWith("/source/source_state.ts")
         )
       ]
     : readFileSync(
@@ -54,24 +109,50 @@ export const sdkFeatureState = (backend: "mapbox" | "maplibre") => {
   ) {
     throw new Error("Installed SDK source-state implementation is missing.");
   }
-  const { transformSync } = require("@babel/core");
-  const compiled = transformSync(source, {
+  const babel: unknown = require("@babel/core");
+  if (!isBabelCompiler(babel)) {
+    throw new Error("SDK state compiler is unavailable.");
+  }
+  const compiled = babel.transformSync(source, {
     filename: "source_state.ts",
     configFile: false,
     babelrc: false,
     presets: ["module:@react-native/babel-preset"],
   });
-  if (!compiled?.code) throw new Error("SDK state compilation failed.");
-  const exports: {
-    default?: new () => SourceState;
-    SourceFeatureState?: new () => SourceState;
-  } = {};
+  if (typeof compiled?.code !== "string" || compiled.code.length === 0) {
+    throw new Error("SDK state compilation failed.");
+  }
+  const exports: StateModule = {};
   // Keep SDK errors in this realm so the smoke's normal Error handling sees them.
-  new Function("exports", "require", compiled.code)(exports, (name: string) =>
-    name.includes("util/util") ? { extend: Object.assign } : require(name)
-  );
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The compiled CommonJS function receives the two bindings declared here.
+  const load = new Function("exports", "require", compiled.code) as (
+    moduleExports: StateModule,
+    resolveDependency: (
+      name: string
+    ) => object | string | number | boolean | null | undefined
+  ) => void;
+  load(exports, (name) => {
+    if (name.includes("util/util")) {
+      return { extend: Object.assign };
+    }
+    const dependency: unknown = require(name);
+    if (
+      dependency === null ||
+      dependency === undefined ||
+      typeof dependency === "object" ||
+      typeof dependency === "string" ||
+      typeof dependency === "number" ||
+      typeof dependency === "boolean" ||
+      typeof dependency === "function"
+    ) {
+      return dependency;
+    }
+    throw new Error(`Unexpected SDK test dependency export: ${name}`);
+  });
   const State = exports.default ?? exports.SourceFeatureState;
-  if (!State) throw new Error("SDK SourceFeatureState is missing.");
+  if (!State) {
+    throw new Error("SDK SourceFeatureState is missing.");
+  }
   const state = new State();
   state.initializeTileState(
     { refreshFeatureState: () => {}, setFeatureState: () => {} },

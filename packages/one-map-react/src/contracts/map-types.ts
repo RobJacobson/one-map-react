@@ -48,7 +48,7 @@ export interface MapProps {
   /** Optional provider-local ID for useMap()[id]. Changing it requires remounting. */
   readonly id?: string;
   /** Layer ids whose rendered feature hits are included with map clicks. */
-  readonly interactiveLayerIds?: readonly string[];
+  readonly interactiveLayerIds?: ReadonlyArray<string>;
   /** Style URL or a local style document. */
   readonly mapStyle: MapStyle;
   /**

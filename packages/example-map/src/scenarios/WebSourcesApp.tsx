@@ -22,6 +22,7 @@ export const WebSourcesApp = ({ components }: WebSourcesAppProps) => {
   const smoke = useSourcesSmoke({});
 
   useEffect(() => {
+    // oxlint-disable-next-line eslint/no-console -- Preserve the acceptance scenario’s console output.
     console.log(smoke.status);
   }, [smoke.status]);
 

@@ -11,15 +11,30 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 
+import type { Acceptance, acceptanceRequested } from "./Acceptance";
 // Metro selects the platform setup before bundling either renderer family.
 import { maps, native, configureMapbox } from "./backends";
 
-const developmentAcceptance = __DEV__
-  ? (require("./Acceptance") as typeof import("./Acceptance"))
-  : undefined;
+interface DevelopmentAcceptance {
+  readonly Acceptance: typeof Acceptance;
+  readonly acceptanceRequested: typeof acceptanceRequested;
+}
 
-const token = publicMapboxToken(process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN);
-if (!native) void configureMapbox(token);
+const loadDevelopmentAcceptance = (): DevelopmentAcceptance => {
+  // oxlint-disable-next-line typescript/no-require-imports, typescript/no-unsafe-assignment -- Metro drops this dependency from production builds.
+  const entry: DevelopmentAcceptance = require("./Acceptance");
+  return entry;
+};
+
+const developmentAcceptance = __DEV__ ? loadDevelopmentAcceptance() : undefined;
+
+const configuredToken: unknown = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN;
+const token = publicMapboxToken(
+  typeof configuredToken === "string" ? configuredToken : undefined
+);
+if (!native) {
+  void configureMapbox(token);
+}
 
 const prepareMapbox = async (): Promise<void> => configureMapbox(token);
 

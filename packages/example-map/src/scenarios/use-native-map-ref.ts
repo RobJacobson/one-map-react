@@ -1,4 +1,5 @@
-import { type RefCallback, type RefObject, useCallback, useRef } from "react";
+import { useCallback, useRef } from "react";
+import type { RefCallback, RefObject } from "react";
 
 import type { NativeSceneMap } from "./scene-components.js";
 

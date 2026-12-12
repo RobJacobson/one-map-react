@@ -1,3 +1,5 @@
+import type { Feature, FeatureCollection } from "geojson";
+
 import type { NativeGeoJsonSource } from "../../contracts/index.js";
 import { featuresFromWrapper } from "./feature-values.js";
 import { finiteNumber } from "./wrapper-values.js";
@@ -21,9 +23,13 @@ export const createNativeClusterLookup = <ClusterArgument>(
   >();
   return (id) => {
     const owner = findOwner(id);
-    if (!owner) return undefined;
+    if (!owner) {
+      return undefined;
+    }
     const existing = handles.get(owner);
-    if (existing) return existing;
+    if (existing) {
+      return existing;
+    }
     const handle = createNativeClusterSource(owner, toClusterArgument);
     handles.set(owner, handle);
     return handle;
@@ -33,13 +39,15 @@ export const createNativeClusterLookup = <ClusterArgument>(
 interface WrapperClusterSource<ClusterArgument> {
   readonly getClusterExpansionZoom: (
     cluster: ClusterArgument
-  ) => Promise<unknown>;
-  readonly getClusterChildren: (cluster: ClusterArgument) => Promise<unknown>;
+  ) => Promise<number>;
+  readonly getClusterChildren: (
+    cluster: ClusterArgument
+  ) => Promise<Array<Feature> | FeatureCollection>;
   readonly getClusterLeaves: (
     cluster: ClusterArgument,
     limit: number,
     offset: number
-  ) => Promise<unknown>;
+  ) => Promise<Array<Feature> | FeatureCollection>;
 }
 
 type ClusterArguments = {
@@ -71,7 +79,9 @@ const createNativeClusterSource = <ClusterArgument>(
       // Start the query before a source replacement can invalidate the registration.
       const result = query(args);
       const callback = args[callbackIndex];
-      if (typeof callback !== "function") return result;
+      if (typeof callback !== "function") {
+        return result;
+      }
       void result.then(
         (value) => callback(null, value),
         (error: unknown) =>

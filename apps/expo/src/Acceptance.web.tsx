@@ -14,10 +14,11 @@ export const Acceptance = ({
   readonly token: string;
   readonly close: () => void;
 }) => {
-  if (selection.backend === "mapbox" && !token)
+  if (selection.backend === "mapbox" && !token) {
     throw new Error(
       "Configure a public Mapbox token before running Mapbox acceptance."
     );
+  }
   return (
     <WebAcceptanceWorkspace
       backend={selection.backend}

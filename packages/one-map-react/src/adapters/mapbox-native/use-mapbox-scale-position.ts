@@ -1,5 +1,6 @@
 import type { MapView } from "@rnmapbox/maps";
-import { type ComponentProps, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { ComponentProps } from "react";
 import { Platform } from "react-native";
 
 /**
@@ -38,7 +39,9 @@ export const useMapboxScalePosition = (
   const refreshScalePosition =
     isIos && appliedScalePosition !== scalePositionKey && enabled !== false;
   useEffect(() => {
-    if (!isIos) return;
+    if (!isIos) {
+      return;
+    }
     if (!refreshScalePosition) {
       // eslint-disable-next-line react/set-state-in-effect -- Keep the RNMapbox iOS scale hide/restore commits separate; synchronizing this key preserves the native dirty notification.
       setAppliedScalePosition(scalePositionKey);

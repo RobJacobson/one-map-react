@@ -1,3 +1,4 @@
+// oxlint-disable-next-line typescript/no-require-imports -- The framework loads this CommonJS configuration.
 const path = require("node:path");
 
 const reactNativeRoot = path.dirname(require.resolve("react-native"));

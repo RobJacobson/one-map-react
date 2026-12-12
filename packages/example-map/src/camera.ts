@@ -18,7 +18,7 @@ export interface CameraMap {
     zoom: number;
     bearing: number;
     pitch: number;
-  }): unknown;
+  }): object | Promise<void> | void;
 }
 
 /** Seattle starting view shared by both apps and all four adapters. */
@@ -55,8 +55,9 @@ export const readCamera = async (
     bearing,
     pitch,
   };
-  if (!Object.values(camera).every(Number.isFinite))
+  if (!Object.values(camera).every(Number.isFinite)) {
     throw new Error("The renderer returned an invalid camera.");
+  }
   return camera;
 };
 

@@ -25,6 +25,7 @@ export const WebCameraApp = ({ components }: WebCameraAppProps) => {
   });
 
   useEffect(() => {
+    // oxlint-disable-next-line eslint/no-console -- Preserve the acceptance scenario’s console output.
     console.log(smoke.status);
   }, [smoke.status]);
 
@@ -65,11 +66,8 @@ export const WebCameraApp = ({ components }: WebCameraAppProps) => {
 };
 
 const clickCanvasCenter = () => {
-  const canvas = document.querySelector(
-    ".mapboxgl-canvas, .maplibregl-canvas, canvas"
-  );
-
-  if (!(canvas instanceof HTMLCanvasElement)) {
+  const canvas = document.querySelector("canvas");
+  if (!canvas) {
     return;
   }
 

@@ -1,7 +1,6 @@
 import { render } from "@testing-library/react";
 import { expect, test, vi } from "vite-plus/test";
 
-import type { NativeMapInputs } from "../src/contracts/index.js";
 import { createNativeMapBinding } from "../src/facade/native-map.js";
 
 const renderer = vi.fn(() => null);
@@ -26,11 +25,8 @@ test.each([
   renderer.mockClear();
   expect(() =>
     render(
-      <NativeMap
-        {...(props as unknown as Partial<NativeMapInputs>)}
-        mapStyle={style}
-        initialViewState={camera}
-      />
+      // @ts-expect-error Exercise malformed JavaScript inputs at the public facade.
+      <NativeMap {...props} mapStyle={style} initialViewState={camera} />
     )
   ).toThrow(RangeError);
   expect(renderer).not.toHaveBeenCalled();

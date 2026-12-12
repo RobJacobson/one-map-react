@@ -1,11 +1,6 @@
-import {
-  type ReactElement,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import type { GeolocationPosition } from "one-map-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReactElement, ReactNode } from "react";
 import {
   AppState,
   Dimensions,
@@ -18,13 +13,13 @@ import {
 
 import { NativeLocationButton } from "./NativeLocationButton.js";
 import type { NativeSceneComponents } from "./scene-components.js";
-import {
-  type Tf08AcceptanceProbe,
-  Tf08AcceptanceScene,
-} from "./Tf08AcceptanceScene.js";
-import {
-  type RunnerCommand,
-  useRunnerCommands,
+import { Tf08AcceptanceScene } from "./Tf08AcceptanceScene.js";
+import type { Tf08AcceptanceProbe } from "./Tf08AcceptanceScene.js";
+import { useRunnerCommands } from "./use-runner-commands.js";
+import type {
+  RunnerCommand,
+  RunnerCommandValue,
+  RunnerResult,
 } from "./use-runner-commands.js";
 
 /** Explicit application test commands; no portable offline service is exposed. */
@@ -32,8 +27,8 @@ export interface Tf08OfflineCommands {
   /** Performs an explicitly requested test action with raw selected SDK output. */
   readonly command: (
     action: string,
-    value?: Record<string, unknown>
-  ) => Promise<unknown>;
+    value?: RunnerCommandValue
+  ) => Promise<RunnerResult>;
   /** Releases only this screen's observer, including pending setup. */
   readonly dispose: () => void;
 }
@@ -59,19 +54,22 @@ export const NativeTf08Screen = ({
   readonly components: NativeSceneComponents;
   readonly requestLocationPermission: (
     signal?: AbortSignal
-  ) => Promise<unknown>;
+  ) => Promise<RunnerResult>;
   readonly getCurrentPosition: (
     signal?: AbortSignal,
     timeoutMs?: number
-  ) => Promise<import("one-map-react").GeolocationPosition>;
-  readonly getLocationDiagnostic?: () => Promise<unknown>;
+  ) => Promise<GeolocationPosition>;
+  readonly getLocationDiagnostic?: () => Promise<RunnerResult>;
   readonly setNetworkConnected?: (connected: boolean) => Promise<boolean>;
   readonly offlineOperations?: Readonly<
-    Record<string, (value: Record<string, unknown>) => unknown>
+    Record<
+      string,
+      (value: RunnerCommandValue) => RunnerResult | Promise<RunnerResult>
+    >
   >;
   readonly createOfflineCommands?: () => Tf08OfflineCommands;
   readonly createSnapshot?: (
-    value: Record<string, unknown>
+    value: RunnerCommandValue
   ) => Promise<{ uri: string }>;
   readonly startDetached?: boolean;
   readonly nativePuck?: ReactNode;
@@ -96,7 +94,9 @@ export const NativeTf08Screen = ({
   }, []);
   const readDevice = async () => {
     const host = mapHost.current;
-    if (!host) throw new Error("Acceptance viewport is not mounted.");
+    if (!host) {
+      throw new Error("Acceptance viewport is not mounted.");
+    }
     const mapFrame = await new Promise<{
       x: number;
       y: number;
@@ -114,7 +114,10 @@ export const NativeTf08Screen = ({
     };
   };
 
-  const runAction = ({ action, value }: RunnerCommand): unknown => {
+  const runAction = ({
+    action,
+    value,
+  }: RunnerCommand): RunnerResult | Promise<RunnerResult> => {
     const scene = probe.current;
     switch (action) {
       case "device-info":
@@ -163,7 +166,9 @@ export const NativeTf08Screen = ({
         ok: false,
         ...describeCommandError(error),
       };
-      if (action !== "position") return JSON.stringify(failure);
+      if (action !== "position") {
+        return JSON.stringify(failure);
+      }
 
       const appState = AppState.currentState;
       try {
@@ -221,8 +226,11 @@ const describeCommandError = (error: unknown) => {
       return {
         error: name,
         message: message
-          .replace(/\b(?:pk|sk)\.[A-Za-z0-9._-]+/g, "[redacted]")
-          .replace(/([?&](?:access_token|sku|key)=)[^&\s]+/gi, "$1[redacted]")
+          .replaceAll(/\b(?:pk|sk)\.[A-Za-z0-9._-]+/g, "[redacted]")
+          .replaceAll(
+            /([?&](?:access_token|sku|key)=)[^&\s]+/gi,
+            "$1[redacted]"
+          )
           .slice(0, 500),
       };
     }
@@ -230,18 +238,31 @@ const describeCommandError = (error: unknown) => {
   return { error: "OperationError", message: "Operation failed." };
 };
 
+interface OfflineOperationReceipt {
+  readonly value: RunnerResult;
+  readonly warnings: Array<string>;
+}
+
 const runOfflineOperation = async (
   operations:
-    | Readonly<Record<string, (value: Record<string, unknown>) => unknown>>
+    | Readonly<
+        Record<
+          string,
+          (value: RunnerCommandValue) => RunnerResult | Promise<RunnerResult>
+        >
+      >
     | undefined,
   operation: string,
-  input: Record<string, unknown>
-): Promise<unknown> => {
-  if (!operations || !Object.hasOwn(operations, operation))
+  input: RunnerCommandValue
+): Promise<OfflineOperationReceipt> => {
+  if (!operations || !Object.hasOwn(operations, operation)) {
     throw new Error("Unknown named offline operation.");
-  const warnings: string[] = [];
+  }
+  const warnings: Array<string> = [];
+  // oxlint-disable-next-line eslint/no-console -- Capture and restore the native warning probe.
   const warn = console.warn;
-  console.warn = (...values: unknown[]) =>
+  // oxlint-disable-next-line eslint/no-console -- Capture and restore the native warning probe.
+  console.warn = (...values: Array<unknown>) =>
     warnings.push(values.map(String).join(" "));
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -250,13 +271,14 @@ const runOfflineOperation = async (
       new Promise<never>((_resolve, reject) => {
         timer = setTimeout(
           () => reject(new Error("Named offline operation timed out.")),
-          10000
+          10_000
         );
       }),
     ]);
     return { value: value ?? null, warnings };
   } finally {
     clearTimeout(timer);
+    // oxlint-disable-next-line eslint/no-console -- Capture and restore the native warning probe.
     console.warn = warn;
   }
 };

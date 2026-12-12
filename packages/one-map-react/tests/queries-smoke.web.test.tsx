@@ -1,11 +1,13 @@
 import { act, fireEvent, render, renderHook } from "@testing-library/react";
 import {
+  createElement,
   startTransition,
   Suspense,
   use,
   useLayoutEffect,
   useState,
 } from "react";
+import type { MapRef as MapboxMapRef } from "react-map-gl/mapbox";
 import { afterEach, beforeEach, expect, vi, test } from "vite-plus/test";
 
 import { useQueriesSmoke } from "../../../packages/example-map/src/scenarios/queries-smoke.js";
@@ -14,9 +16,14 @@ import {
   replacementStyle,
 } from "../../example-map/src/scenarios/map-fixture.js";
 import type { NativeSceneMap } from "../../example-map/src/scenarios/scene-components.js";
-import type { FeatureState } from "../src/contracts/index.js";
+import type {
+  FeatureIdentifier,
+  FeatureState,
+} from "../src/contracts/index.js";
 import type { GeoJsonFeature } from "../src/contracts/index.js";
 import { sdkFeatureState } from "./sdk-feature-state.js";
+
+const noop = (): void => {};
 
 const scene = (removalReads = 2, stringIds = false) => {
   let state: FeatureState = {};
@@ -46,13 +53,13 @@ const scene = (removalReads = 2, stringIds = false) => {
   const project = vi.fn(async () => [600, 400]);
   const queryRenderedFeatures = vi.fn(
     async (
-      target?: readonly number[],
-      options?: { layers?: readonly string[]; filter?: unknown }
+      target?: ReadonlyArray<number>,
+      options?: { layers?: ReadonlyArray<string>; filter?: unknown }
     ) => {
       if (renderedLayerUnavailable && options?.layers?.length) {
         throw new Error('Rendered query layer "queries-line" is not present.');
       }
-      if (options?.layers?.[0] === "queries-cluster-circles")
+      if (options?.layers?.[0] === "queries-cluster-circles") {
         return [
           {
             type: "Feature",
@@ -60,7 +67,10 @@ const scene = (removalReads = 2, stringIds = false) => {
             geometry: { type: "Point", coordinates: [-122.34, 47.61] },
           } satisfies GeoJsonFeature,
         ];
-      if (target?.[0] === 2) return [];
+      }
+      if (target?.[0] === 2) {
+        return [];
+      }
       return options?.filter
         ? [route(1, renderedRevision)]
         : [route(1, renderedRevision), route(2, renderedRevision)];
@@ -74,8 +84,9 @@ const scene = (removalReads = 2, stringIds = false) => {
     if (remaining > 0) {
       remaining -= 1;
       if (remaining === 0) {
-        if (removeWhole) state = {};
-        else {
+        if (removeWhole) {
+          state = {};
+        } else {
           const { selected: _selected, ...rest } = state;
           state = rest;
         }
@@ -84,20 +95,20 @@ const scene = (removalReads = 2, stringIds = false) => {
     return state;
   });
   const removeFeatureState = vi.fn(
-    async (_identifier: object, key?: string) => {
+    async (_identifier: FeatureIdentifier, key?: string) => {
       remaining = removalReads;
       removeWhole = key === undefined;
     }
   );
   const setFeatureState = vi.fn(
-    async (_identifier: object, value: FeatureState) => {
+    async (_identifier: FeatureIdentifier, value: FeatureState) => {
       state = { ...state, ...value };
     }
   );
   // These partial handles exercise only the smoke's public operations.
   const map = {
     jumpTo: vi.fn(async () => undefined),
-    getCenter: vi.fn(async () => [-122.34, 47.61]),
+    getCenter: vi.fn(async () => [-122.34, 47.61] as const),
     getZoom: vi.fn(async () => 11),
     project,
     queryRenderedFeatures,
@@ -106,8 +117,19 @@ const scene = (removalReads = 2, stringIds = false) => {
     setFeatureState,
     removeFeatureState,
     getSource,
-  } as unknown as NativeSceneMap;
-  const mapRef = { current: map };
+  };
+  const nativeHandle: Pick<
+    NativeSceneMap,
+    | "jumpTo"
+    | "getCenter"
+    | "getZoom"
+    | "querySourceFeatures"
+    | "getFeatureState"
+    | "setFeatureState"
+    | "removeFeatureState"
+  > = map;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The scene exercises only these query, camera and state methods of the mocked native handle.
+  const mapRef = { current: nativeHandle as NativeSceneMap };
   return {
     mapRef,
     getSource,
@@ -173,19 +195,24 @@ test.each(["mapbox", "maplibre"] as const)(
   async (backend) => {
     const fixture = scene();
     type Hit = { id: number };
-    const leaves: Hit[] = [{ id: 1 }, { id: 2 }];
+    const leaves: Array<Hit> = [{ id: 1 }, { id: 2 }];
     type Done<T> = (error: null, result: T) => void;
     const source = {
       getClusterExpansionZoom: vi.fn((_id: number, done?: Done<number>) =>
         done ? done(null, 13) : Promise.resolve(13)
       ),
       getClusterLeaves: vi.fn(
-        (_id: number, limit: number, offset: number, done?: Done<Hit[]>) => {
+        (
+          _id: number,
+          limit: number,
+          offset: number,
+          done?: Done<Array<Hit>>
+        ) => {
           const page = leaves.slice(offset, offset + limit);
           return done ? done(null, page) : Promise.resolve(page);
         }
       ),
-      getClusterChildren: vi.fn((_id: number, done?: Done<Hit[]>) =>
+      getClusterChildren: vi.fn((_id: number, done?: Done<Array<Hit>>) =>
         done ? done(null, leaves) : Promise.resolve(leaves)
       ),
     };
@@ -200,15 +227,20 @@ test.each(["mapbox", "maplibre"] as const)(
       getCenter: () => ({ lng: -122.34, lat: 47.61 }),
       project: () => ({ x: 600, y: 400 }),
       queryRenderedFeatures: (
-        target?: number[] | { layers?: string[] },
-        options?: { layers?: string[] }
+        target?: Array<number> | { layers?: Array<string> },
+        options?: { layers?: Array<string> }
       ) =>
         Array.isArray(target)
           ? fixture.queryRenderedFeatures(target, options)
           : fixture.queryRenderedFeatures(undefined, target),
     };
+    const browserHandle: Pick<MapboxMapRef, "getZoom"> = {
+      ...map,
+      getZoom: () => 11,
+    };
     const mapRef = {
-      current: map as unknown as import("react-map-gl/mapbox").MapRef,
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The fixture exposes only the smoke’s Mapbox GL JS methods.
+      current: browserHandle as MapboxMapRef,
     };
     const hook = renderHook(() => useQueriesSmoke({ mapRef }));
     act(() => hook.result.current.onLoad());
@@ -238,7 +270,7 @@ test("a detached native cluster source ends the query phase", async () => {
 
 test("query dispatch is single-flight and late completion after unmount is ignored", async () => {
   const fixture = scene();
-  let resolve: (point: number[]) => void = () => {};
+  let resolve: (point: Array<number>) => void = noop;
   fixture.project.mockImplementationOnce(
     () =>
       new Promise((done) => {
@@ -266,8 +298,9 @@ test.each([false, true])(
     const hook = renderHook(() => {
       const smoke = useQueriesSmoke({ mapRef: fixture.mapRef });
       useLayoutEffect(() => {
-        if (smoke.sourceRevision > 0)
+        if (smoke.sourceRevision > 0) {
           fixture.commitSourceRevision(smoke.sourceRevision);
+        }
       }, [smoke.sourceRevision]);
       const { mapStyle, onStyleLoad } = smoke;
       useLayoutEffect(() => {
@@ -283,8 +316,9 @@ test.each([false, true])(
       let step = 0;
       step < 12 && hook.result.current.phase !== "done";
       step += 1
-    )
+    ) {
       await tick(250);
+    }
     expect(hook.result.current.status).toContain(
       "cluster-zoom=ok leaves=ok children=ok"
     );
@@ -324,8 +358,11 @@ test("the query scene pins portable numeric route ids to known geometry", () => 
 test("recreation waits for the loaded source generation before reading state", async () => {
   const fixture = scene(1);
   let readsBeforeNativeCommit = 0;
-  const renders: { phase: string; sourceRevision: number; reset: boolean }[] =
-    [];
+  const renders: Array<{
+    phase: string;
+    sourceRevision: number;
+    reset: boolean;
+  }> = [];
   const hook = renderHook(() => {
     const smoke = useQueriesSmoke({ mapRef: fixture.mapRef });
     renders.push({
@@ -334,7 +371,9 @@ test("recreation waits for the loaded source generation before reading state", a
       reset: smoke.mapStyle === replacementStyle,
     });
     useLayoutEffect(() => {
-      if (smoke.sourceRevision === 0) return;
+      if (smoke.sourceRevision === 0) {
+        return;
+      }
       readsBeforeNativeCommit = fixture.getFeatureState.mock.calls.length;
       fixture.setRenderedLayerUnavailable(true);
       // Old tiles and their state survive until the simulated native commit.
@@ -355,7 +394,9 @@ test("recreation waits for the loaded source generation before reading state", a
   });
   act(() => hook.result.current.onLoad());
   for (let step = 0; step < 10; step += 1) {
-    if (hook.result.current.phase === "recreate") break;
+    if (hook.result.current.phase === "recreate") {
+      break;
+    }
     await tick(50);
   }
   expect(hook.result.current.phase).toBe("recreate");
@@ -407,7 +448,7 @@ test("the old source generation cannot satisfy remount readiness", async () => {
   await tick(250);
   expect(hook.result.current.phase).toBe("recreate");
   const readsBeforeWait = fixture.getFeatureState.mock.calls.length;
-  await tick(10500);
+  await tick(10_500);
   expect(hook.result.current.phase).toBe("done");
   expect(hook.result.current.status).toContain(
     "source-readiness-timed-out-after-10000-ms"
@@ -420,16 +461,21 @@ test("an attaching native source tag is not queried before its generation render
   let attached = true;
   let queriesBeforeNativeCommit = 0;
   const sourceQuery = fixture.querySourceFeatures.getMockImplementation();
-  if (!sourceQuery) throw new Error("Missing source query fixture.");
+  if (!sourceQuery) {
+    throw new Error("Missing source query fixture.");
+  }
   fixture.querySourceFeatures.mockImplementation(async (...args) => {
-    if (!attached)
+    if (!attached) {
       throw new Error("reactTag resolved to view null before native commit");
+    }
     return sourceQuery(...args);
   });
   const hook = renderHook(() => {
     const smoke = useQueriesSmoke({ mapRef: fixture.mapRef });
     useLayoutEffect(() => {
-      if (smoke.sourceRevision === 0) return;
+      if (smoke.sourceRevision === 0) {
+        return;
+      }
       attached = false;
       queriesBeforeNativeCommit = fixture.querySourceFeatures.mock.calls.length;
       const timer = setTimeout(() => {
@@ -449,7 +495,9 @@ test("an attaching native source tag is not queried before its generation render
   });
   act(() => hook.result.current.onLoad());
   for (let step = 0; step < 10; step += 1) {
-    if (hook.result.current.phase === "recreate") break;
+    if (hook.result.current.phase === "recreate") {
+      break;
+    }
     await tick(50);
   }
   expect(hook.result.current.phase).toBe("recreate");
@@ -475,7 +523,9 @@ test("a native tag failure during remount readiness propagates immediately", asy
   const hook = renderHook(() => {
     const smoke = useQueriesSmoke({ mapRef: fixture.mapRef });
     useLayoutEffect(() => {
-      if (smoke.sourceRevision === 0) return;
+      if (smoke.sourceRevision === 0) {
+        return;
+      }
       fixture.commitRenderedRevision(smoke.sourceRevision);
       queriesBeforeRemount = fixture.querySourceFeatures.mock.calls.length;
       fixture.querySourceFeatures.mockRejectedValueOnce(
@@ -498,8 +548,9 @@ test("the application explicitly clears retained whole state after recreation", 
   const hook = renderHook(() => {
     const smoke = useQueriesSmoke({ mapRef: fixture.mapRef });
     useLayoutEffect(() => {
-      if (smoke.sourceRevision > 0)
+      if (smoke.sourceRevision > 0) {
         fixture.commitSourceRevision(smoke.sourceRevision, { count: 2 });
+      }
     }, [smoke.sourceRevision]);
     return smoke;
   });
@@ -546,7 +597,7 @@ test("an operational removal read failure ends observation immediately", async (
 
 test("pending removal reads do not overlap and cleanup ignores their completion", async () => {
   const fixture = scene();
-  let resolve: (state: FeatureState) => void = () => {};
+  let resolve: (state: FeatureState) => void = noop;
   fixture.removeFeatureState.mockImplementationOnce(async () => {
     fixture.getFeatureState.mockImplementationOnce(
       () =>
@@ -580,7 +631,9 @@ test("a suspended render cannot redirect a committed smoke callback to a new sta
       mapRef,
       statusUrl: pending ? "/pending" : "/committed",
     });
-    if (pending) use(wait);
+    if (pending) {
+      use(wait);
+    }
     return (
       <button
         type="button"
@@ -600,9 +653,7 @@ test("a suspended render cannot redirect a committed smoke callback to a new sta
         >
           suspend
         </button>
-        <Suspense fallback={null}>
-          <Probe pending={pending} />
-        </Suspense>
+        <Suspense fallback={null}>{createElement(Probe, { pending })}</Suspense>
       </>
     );
   };
@@ -622,7 +673,7 @@ test.each(["mapbox", "maplibre"] as const)(
     for (const retained of [false, true]) {
       const fixture = scene(1);
       let source = sdkFeatureState(backend);
-      const trace: string[] = [];
+      const trace: Array<string> = [];
       fixture.setFeatureState.mockImplementation(async (_target, value) => {
         trace.push("set");
         source.setFeatureState(1, value);
@@ -649,15 +700,18 @@ test.each(["mapbox", "maplibre"] as const)(
       const hook = renderHook(() => {
         const smoke = useQueriesSmoke({ mapRef: fixture.mapRef });
         useLayoutEffect(() => {
-          if (smoke.sourceRevision === 0) return;
+          if (smoke.sourceRevision === 0) {
+            return;
+          }
           trace.push("recreate");
           fixture.commitSourceRevision(smoke.sourceRevision);
           attach();
         }, [smoke.sourceRevision]);
         const { mapStyle, onStyleLoad } = smoke;
         useLayoutEffect(() => {
-          if (mapStyle !== replacementStyle || trace.includes("replacement"))
+          if (mapStyle !== replacementStyle || trace.includes("replacement")) {
             return;
+          }
           trace.push("replacement");
           attach();
           onStyleLoad();
@@ -692,15 +746,21 @@ test.each(["read", "remove"] as const)(
     const hook = renderHook(() => {
       const smoke = useQueriesSmoke({ mapRef: fixture.mapRef });
       useLayoutEffect(() => {
-        if (smoke.sourceRevision === 0) return;
+        if (smoke.sourceRevision === 0) {
+          return;
+        }
         fixture.commitSourceRevision(smoke.sourceRevision, { retained: true });
         const failure = new Error(`recreation ${operation} failed`);
-        if (operation === "read")
+        if (operation === "read") {
           fixture.getFeatureState.mockRejectedValueOnce(failure);
-        else fixture.removeFeatureState.mockRejectedValueOnce(failure);
+        } else {
+          fixture.removeFeatureState.mockRejectedValueOnce(failure);
+        }
       }, [smoke.sourceRevision]);
       useLayoutEffect(() => {
-        if (smoke.mapStyle === replacementStyle) replaced = true;
+        if (smoke.mapStyle === replacementStyle) {
+          replaced = true;
+        }
       }, [smoke.mapStyle]);
       return smoke;
     });
@@ -723,11 +783,13 @@ test.each(["read", "remove"] as const)(
 
 test("a pending recreation state read cannot remove state after unmount", async () => {
   const fixture = scene(1);
-  let resolve: (state: FeatureState) => void = () => {};
+  let resolve: (state: FeatureState) => void = noop;
   const hook = renderHook(() => {
     const smoke = useQueriesSmoke({ mapRef: fixture.mapRef });
     useLayoutEffect(() => {
-      if (smoke.sourceRevision === 0) return;
+      if (smoke.sourceRevision === 0) {
+        return;
+      }
       fixture.commitSourceRevision(smoke.sourceRevision, { retained: true });
       fixture.getFeatureState.mockImplementationOnce(
         () =>

@@ -153,11 +153,15 @@ export const useSourcesSmoke = ({
   }, [phase]);
 
   useEffect(() => {
-    if (phase === "await-load" || phase === "done") return;
+    if (phase === "await-load" || phase === "done") {
+      return;
+    }
 
     const timer = setTimeout(
       () => {
-        if (phaseRef.current !== phase) return;
+        if (phaseRef.current !== phase) {
+          return;
+        }
         switch (phase) {
           case "await-reset":
             fields.current.reset = "ok";
@@ -178,7 +182,7 @@ export const useSourcesSmoke = ({
             enterRef.current("done");
         }
       },
-      phase === "await-style" ? 15_000 : 2_000
+      phase === "await-style" ? 15_000 : 2000
     );
     return () => clearTimeout(timer);
   }, [phase]);
@@ -195,7 +199,7 @@ export const useSourcesSmoke = ({
 
       fields.current.note = "phase-timeout";
       enterRef.current("done");
-    }, 30000);
+    }, 30_000);
 
     return () => {
       clearTimeout(timer);

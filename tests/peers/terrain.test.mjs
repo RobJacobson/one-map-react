@@ -8,7 +8,7 @@ const module = readFileSync(
   "utf8"
 );
 const method = module.match(
-  /async queryTerrainElevation\(coordinate\) \{[\s\S]*?\n  \}/
+  /async queryTerrainElevation\(coordinate\) \{[\s\S]*?\n {2}\}/
 )?.[0];
 assert(method, "Installed public queryTerrainElevation method is missing.");
 const query = runInNewContext(`({ ${method} }).queryTerrainElevation`);
@@ -52,8 +52,8 @@ const section = android.slice(
   android.indexOf("fun queryTerrainElevation"),
   android.indexOf("fun clearData", android.indexOf("fun queryTerrainElevation"))
 );
-assert(section.includes('putNull("data")'));
-assert(!section.includes('response.error("no elevation data")'));
+assert.match(section, /putNull\("data"\)/);
+assert.doesNotMatch(section, /response\.error\("no elevation data"\)/);
 for (const [path, token] of [
   ["ios/RNMBX/RNMBXTerrain.swift", "guard sourceID != nil"],
   [
@@ -64,8 +64,9 @@ for (const [path, token] of [
     "android/src/main/java/com/rnmapbox/rnmbx/components/styles/terrain/RNMBXTerrainManager.kt",
     "sourceID.isNull",
   ],
-])
+]) {
   assert(readFileSync(new URL(path, root), "utf8").includes(token));
-console.log(
-  "PASS terrain peer boundary: executed shipped public query with null/zero/failure; native no-data/disable transport assertions. Native compilation/rendering remain acceptance work."
+}
+process.stdout.write(
+  "PASS terrain peer boundary: executed shipped public query with null/zero/failure; native no-data/disable transport assertions. Native compilation/rendering remain acceptance work.\n"
 );

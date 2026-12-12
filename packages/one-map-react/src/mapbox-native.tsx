@@ -1,7 +1,5 @@
-import {
-  type Camera as WrapperCamera,
-  MapView as WrapperMapView,
-} from "@rnmapbox/maps";
+import { MapView as WrapperMapView } from "@rnmapbox/maps";
+import type { Camera as WrapperCamera } from "@rnmapbox/maps";
 import type { ComponentProps } from "react";
 import type { ViewProps } from "react-native";
 
@@ -10,7 +8,12 @@ import {
   MapboxNativeMap,
 } from "./adapters/mapbox-native/index.js";
 import type { NativeAdvancedMapRef } from "./adapters/mapbox-native/index.js";
-import type { LayerProps } from "./contracts/index.js";
+import type {
+  LayerProps,
+  LegacyLight,
+  StyleTransition,
+  Terrain,
+} from "./contracts/index.js";
 import type { NativeMapInputs } from "./contracts/index.js";
 export type {
   NativeBounds,
@@ -204,15 +207,15 @@ export interface NativeStyleDocument extends StyleDocument {
   /** Sprite URL. */
   readonly sprite?: string;
   /** Terrain definition. */
-  readonly terrain?: import("./contracts/map-types.js").Terrain;
+  readonly terrain?: Terrain;
   /** Legacy light. */
-  readonly light?: import("./contracts/map-types.js").LegacyLight;
+  readonly light?: LegacyLight;
   /** Native projection. */
   readonly projection?: { readonly name: "mercator" | "globe" };
   /** Modern light definitions. */
-  readonly lights?: readonly object[];
+  readonly lights?: ReadonlyArray<object>;
   /** Style imports and their configurations. */
-  readonly imports?: readonly object[];
+  readonly imports?: ReadonlyArray<object>;
   /** Model URLs keyed by id. */
   readonly models?: Readonly<Record<string, string>>;
   /** Atmosphere properties. */
@@ -230,7 +233,7 @@ export interface NativeStyleDocument extends StyleDocument {
   /** Indoor sources. */
   readonly indoor?: object;
   /** Default property transition. */
-  readonly transition?: import("./contracts/map-types.js").StyleTransition;
+  readonly transition?: StyleTransition;
 }
 
 export { WrapperMapView };

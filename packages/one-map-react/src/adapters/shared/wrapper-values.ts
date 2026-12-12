@@ -137,7 +137,9 @@ export const lngLatFromWrapper = (
   InvalidCoordinateError: new (message: string) => Error = Error
 ): MutableCorner => {
   const tuple = readFinitePair(value);
-  if (tuple) return tuple;
+  if (tuple) {
+    return tuple;
+  }
 
   if (isRecord(value)) {
     const longitude = finiteField(value, "lng") ?? finiteField(value, "lon");
@@ -166,7 +168,9 @@ export const pointFromWrapper = (
   tupleX?: number
 ): [x: number, y: number] => {
   const tuple = readFinitePair(value, tupleX);
-  if (tuple) return tuple;
+  if (tuple) {
+    return tuple;
+  }
 
   if (isRecord(value)) {
     const x = finiteField(value, "x");
@@ -221,8 +225,11 @@ export const rejectNativeEasing = (easing: CameraEasing | undefined): void => {
  * @returns A new array for the wrapper to own.
  * @throws TypeError when a JavaScript caller passes a non-array value.
  */
-export const copyNativeStringArray = (values: readonly string[]): string[] => {
-  if (!Array.isArray(values)) {
+export const copyNativeStringArray = (
+  values: ReadonlyArray<string>
+): Array<string> => {
+  const isArray: boolean = Array.isArray(values);
+  if (!isArray) {
     throw new TypeError("Expected an array for the native wrapper.");
   }
 
@@ -252,9 +259,11 @@ export const copyNativeImageCorners = (
  * @throws TypeError when a JavaScript caller passes a non-array value.
  */
 export const copyOptionalNativeTiles = (
-  tiles: readonly string[] | null | undefined
-): string[] | undefined =>
-  tiles == null ? undefined : copyNativeStringArray(tiles);
+  tiles: ReadonlyArray<string> | null | undefined
+): Array<string> | undefined =>
+  tiles === null || tiles === undefined
+    ? undefined
+    : copyNativeStringArray(tiles);
 
 type MutableCorner = [number, number];
 
@@ -266,6 +275,7 @@ const copyCorner = (corner: LngLat): MutableCorner => [corner[0], corner[1]];
  * @param value - Value received from the wrapper.
  * @returns Whether the input is a non-null object.
  */
+// oxlint-disable-next-line quality/no-unsafe-dictionary-type -- Wrapper objects enter here before individual fields are interpreted.
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
@@ -280,17 +290,23 @@ export const readFinitePair = (
   value: unknown,
   firstCoordinate?: number
 ): [number, number] | undefined => {
-  if (!Array.isArray(value) || value.length !== 2) return undefined;
+  if (!Array.isArray(value) || value.length !== 2) {
+    return undefined;
+  }
 
   const first: unknown = firstCoordinate ?? value[0];
-  if (!isFiniteNumber(first)) return undefined;
+  if (!isFiniteNumber(first)) {
+    return undefined;
+  }
 
   const second: unknown = value[1];
   return isFiniteNumber(second) ? [first, second] : undefined;
 };
 
 const parseFlatBounds = (flat: unknown): NativeBoundsSnapshot | undefined => {
-  if (!Array.isArray(flat) || flat.length !== 4) return undefined;
+  if (!Array.isArray(flat) || flat.length !== 4) {
+    return undefined;
+  }
 
   return snapshotBounds(flat[0], flat[1], flat[2], flat[3]);
 };
@@ -298,10 +314,14 @@ const parseFlatBounds = (flat: unknown): NativeBoundsSnapshot | undefined => {
 const boundsFromCornerMethods = (
   value: unknown
 ): NativeBoundsSnapshot | undefined => {
-  if (!isRecord(value)) return undefined;
-  const read = (name: string): unknown => {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const read = (name: string): number | undefined => {
     const method = value[name];
-    return typeof method === "function" ? method.call(value) : undefined;
+    const result: unknown =
+      typeof method === "function" ? method.call(value) : undefined;
+    return isFiniteNumber(result) ? result : undefined;
   };
   return snapshotBounds(
     read("getWest"),
@@ -332,11 +352,8 @@ const snapshotBounds = (
   ];
 };
 
-const finiteField = (
-  value: Record<string, unknown>,
-  name: string
-): number | undefined => {
-  const field = value[name];
+const finiteField = (value: unknown, name: string): number | undefined => {
+  const field = isRecord(value) ? value[name] : undefined;
 
   return isFiniteNumber(field) ? field : undefined;
 };

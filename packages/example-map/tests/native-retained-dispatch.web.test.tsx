@@ -12,10 +12,11 @@ vi.mock("../src/scenarios/MaplibreWeb.js", () => ({
 }));
 
 test("native retained mode cannot silently dispatch a browser fallback", () => {
-  for (const backend of ["mapbox", "maplibre"] as const)
+  for (const backend of ["mapbox", "maplibre"] as const) {
     expect(() => WebAcceptance({ backend, scenario: "tf07-retained" })).toThrow(
       "requires a native acceptance host"
     );
+  }
 });
 
 test("browser scenario controls omit only the new native retained mode", () => {

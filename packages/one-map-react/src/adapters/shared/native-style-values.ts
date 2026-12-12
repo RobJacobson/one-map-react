@@ -1,4 +1,14 @@
-import { isRecord } from "./wrapper-values.js";
+type NativeStyleSnapshot =
+  | string
+  | number
+  | boolean
+  | bigint
+  | symbol
+  | null
+  | undefined
+  | CallableFunction
+  | ReadonlyArray<NativeStyleSnapshot>
+  | { [key: string]: NativeStyleSnapshot };
 
 /**
  * Copies arrays and objects, dropping object fields whose values are undefined.
@@ -6,7 +16,7 @@ import { isRecord } from "./wrapper-values.js";
  * @param value - Expression, style object, or other field forwarded to the wrapper.
  * @returns A snapshot with undefined object fields removed.
  */
-export const omitUndefinedFields = (value: unknown): unknown =>
+export const omitUndefinedFields = (value: unknown): NativeStyleSnapshot =>
   snapshotNativeStyleValue(value, true);
 
 /**
@@ -20,18 +30,32 @@ export const omitUndefinedFields = (value: unknown): unknown =>
 export const snapshotNativeStyleValue = (
   value: unknown,
   skipUndefinedFields = false
-): unknown => {
+): NativeStyleSnapshot => {
   if (Array.isArray(value)) {
-    const copy: unknown[] = [];
-    for (const member of value)
+    const copy: Array<NativeStyleSnapshot> = [];
+    for (const member of value) {
       copy.push(snapshotNativeStyleValue(member, skipUndefinedFields));
+    }
     return copy;
   }
-  if (!isRecord(value)) return value;
+  if (
+    value === undefined ||
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean" ||
+    typeof value === "symbol" ||
+    typeof value === "bigint" ||
+    typeof value === "function"
+  ) {
+    return value;
+  }
 
-  const entries: [string, unknown][] = [];
+  const entries: Array<[string, NativeStyleSnapshot]> = [];
   for (const [key, member] of Object.entries(value)) {
-    if (skipUndefinedFields && member === undefined) continue;
+    if (skipUndefinedFields && member === undefined) {
+      continue;
+    }
     entries.push([key, snapshotNativeStyleValue(member, skipUndefinedFields)]);
   }
   return Object.fromEntries(entries);

@@ -107,6 +107,7 @@ const MaplibreNativeGeoJsonSource = (props: GeoJsonSourceProps) => {
       id={props.id}
       // The facade's readonly GeoJSON contracts cross into the wrapper's
       // mutable @types/geojson shapes here; values are not modified.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The wrapper serializes the readonly GeoJSON object through a mutable declaration.
       data={props.data as ComponentProps<typeof GeoJSONSource>["data"]}
       cluster={props.cluster}
       clusterRadius={props.clusterRadius}

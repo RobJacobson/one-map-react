@@ -56,7 +56,7 @@ export type NativeBoundsLike =
 export interface NativeClickEvent {
   readonly lngLat: NativeLngLat;
   readonly point: NativePoint;
-  readonly features?: readonly GeoJsonFeature[];
+  readonly features?: ReadonlyArray<GeoJsonFeature>;
 }
 
 /** Marker selection payload for native annotation hosts. */
@@ -115,7 +115,7 @@ export type NativeCameraCommand = Omit<
 };
 
 type ClusterCallback<Result> = (error: Error | null, result?: Result) => void;
-type ClusterFeatures = readonly GeoJsonFeature[];
+type ClusterFeatures = ReadonlyArray<GeoJsonFeature>;
 
 /**
  * Cluster operations on a mounted declarative GeoJSON source.
@@ -207,7 +207,7 @@ export interface NativeMapRef extends MapRef {
   /** {@inheritDoc MapRef.easeTo} */
   easeTo(options: NativeCameraCommand): Promise<void>;
   /** {@inheritDoc MapRef.flyTo} */
-  flyTo(options: NativeCameraCommand): Promise<void>;
+  flyTo: (options: NativeCameraCommand) => Promise<void>;
   /** {@inheritDoc MapRef.fitBounds} */
   fitBounds(
     bounds: NativeBoundsLike,

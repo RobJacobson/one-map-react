@@ -1,13 +1,14 @@
 import { act, render } from "@testing-library/react";
 import {
+  createElement,
   createContext,
   forwardRef,
-  type ReactNode,
   StrictMode,
   useContext,
   useImperativeHandle,
   useLayoutEffect,
 } from "react";
+import type { ReactNode } from "react";
 import { describe, expect, expectTypeOf, vi, test } from "vite-plus/test";
 
 import {
@@ -22,15 +23,14 @@ import type {
   NativeMapInputs,
 } from "../src/contracts/index.js";
 import type { GeoJsonFeature } from "../src/contracts/index.js";
-import {
-  type MapSession,
-  type NativeAdapterLoad,
-  useMapSession,
-} from "../src/facade/index.js";
-import { MountedMap, type ForwardedMapMethodKey } from "../src/facade/index.js";
+import { useMapSession } from "../src/facade/index.js";
+import type { MapSession, NativeAdapterLoad } from "../src/facade/index.js";
+import { MountedMap } from "../src/facade/index.js";
+import type { ForwardedMapMethodKey } from "../src/facade/index.js";
 import { createNativeMapBinding } from "../src/facade/native-map.js";
 import type { MapRef as MapboxMapRef } from "../src/mapbox-native.js";
 import type { MapRef as MaplibreMapRef } from "../src/maplibre-native.js";
+import { mockMapRef } from "./map-ref-fixture.js";
 
 const hit: NativeClickEvent = {
   lngLat: nativeLngLat([1, 2]),
@@ -47,7 +47,7 @@ const RendererContext = createContext<{
 const createFixture = () => {
   let mapProps: RendererProps | undefined;
   const query = vi.fn<MapRef["queryRenderedFeatures"]>();
-  const features: (GeoJsonFeature & { source: string })[] = [
+  const features: Array<GeoJsonFeature & { source: string }> = [
     {
       type: "Feature",
       source: "places",
@@ -56,12 +56,14 @@ const createFixture = () => {
     },
   ];
   query.mockResolvedValue(features);
-  const map = {
+  const map = mockMapRef({
     queryRenderedFeatures: query,
     getZoom: vi.fn<MapRef["getZoom"]>().mockResolvedValue(3),
-  } as unknown as MapRef;
+  });
+  // Simulate an adapter that omitted the optional runtime method.
+  Object.defineProperty(map, "flyTo", { value: undefined });
   const recordProps = (props: RendererProps) => {
-    // eslint-disable-next-line react/globals -- Test-only readback captures the mocked render for assertions and event dispatch.
+    // Test-only readback captures the mocked render for assertions and event dispatch.
     mapProps = props;
   };
   const FakeMap = forwardRef<MapRef, RendererProps>((props, ref) => {
@@ -72,6 +74,7 @@ const createFixture = () => {
     useImperativeHandle(ref, () => attached, [attached]);
     return <div>{props.children}</div>;
   });
+  FakeMap.displayName = "FakeMap";
   const components = {
     backend: "mapbox-native" as const,
     Source: ({ children }: { children?: ReactNode }) => <>{children}</>,
@@ -118,7 +121,7 @@ test.each(
     const { Map: NativeMap, MapProvider, useMap } = fixture.binding;
     const Capture = () => {
       const maps = useMap();
-      // eslint-disable-next-line react/globals -- Test readback captures the map reference returned by the public hook.
+      // Test readback captures the map reference returned by the public hook.
       observed = access === "named" ? maps["promise-map"] : maps.current;
       return null;
     };
@@ -130,7 +133,9 @@ test.each(
         </NativeMap>
       </MapProvider>
     );
-    if (!observed) throw new Error("Map reference was not attached.");
+    if (!observed) {
+      throw new Error("Map reference was not attached.");
+    }
     const retained = observed;
     const returning = async () => retained;
     const transferred =
@@ -145,6 +150,12 @@ test.each(
   }
 );
 
+interface InspectedMapRef extends MapRef {
+  readonly getSource?: MapboxMapRef["getSource"];
+  readonly getMap?: unknown;
+  readonly then?: unknown;
+}
+
 test.each(["enclosing", "named"] as const)(
   "%s map handles expose only known stable methods and serialize safely",
   async (access) => {
@@ -156,7 +167,7 @@ test.each(["enclosing", "named"] as const)(
       vi.fn<
         (entry: {
           readonly label: string;
-          readonly map: MapRef | undefined;
+          readonly map: InspectedMapRef | undefined;
         }) => void
       >();
     const Probe = ({ label }: { readonly label: string }) => {
@@ -181,16 +192,10 @@ test.each(["enclosing", "named"] as const)(
     const view = render(scene("first"));
     const first = observe.mock.calls.at(-1)?.[0];
     expect(first?.label).toBe("first");
-    const map = first?.map as
-      | (MapRef & {
-          getSource?: (id: string) => unknown;
-          getWrapperMap?: () => Promise<unknown>;
-          getMap?: unknown;
-          getLayer?: unknown;
-          then?: unknown;
-        })
-      | undefined;
-    if (!map) throw new Error("Map reference was not attached.");
+    const map = first?.map;
+    if (!map) {
+      throw new Error("Map reference was not attached.");
+    }
 
     expect(Object.isFrozen(map)).toBe(true);
     expect("flyTo" in map).toBe(true);
@@ -278,7 +283,7 @@ describe("TF07 map-local UI lifetime", () => {
     const { Map: NativeMap, useMap } = fixture.binding;
     const Probe = () => {
       const { current } = useMap();
-      // eslint-disable-next-line react/globals -- Capture the handle for lifecycle assertions.
+      // Capture the handle for lifecycle assertions.
       observed = current;
       return null;
     };
@@ -294,7 +299,9 @@ describe("TF07 map-local UI lifetime", () => {
 
   test("late query completion does not dispatch map callbacks after teardown", async () => {
     const fixture = createFixture();
-    let resolve: ((features: readonly GeoJsonFeature[]) => void) | undefined;
+    let resolve:
+      | ((features: ReadonlyArray<GeoJsonFeature>) => void)
+      | undefined;
     fixture.query.mockImplementation(
       () =>
         new Promise((done) => {
@@ -430,14 +437,14 @@ describe("TF07 map-local UI lifetime", () => {
     const NamedProbe = () => {
       const map = useMap().named;
       expectTypeOf(map).toEqualTypeOf<MapRef | undefined>();
-      // eslint-disable-next-line react/globals -- Test-only readback captures the mocked render for assertions and event dispatch.
+      // Test-only readback captures the mocked render for assertions and event dispatch.
       named = map;
       return null;
     };
     const tree = (attached: boolean) => (
       <StrictMode>
         <MapProvider>
-          <NamedProbe />
+          {createElement(NamedProbe, null)}
           {attached && (
             <NativeMap id="named" mapStyle={style} initialViewState={camera} />
           )}
@@ -466,7 +473,9 @@ describe("TF07 map-local UI lifetime", () => {
     const first = createFixture();
     const second = createFixture();
     const { Map: NativeMap, useMap } = first.binding;
-    let resolve: ((features: readonly GeoJsonFeature[]) => void) | undefined;
+    let resolve:
+      | ((features: ReadonlyArray<GeoJsonFeature>) => void)
+      | undefined;
     first.query.mockImplementation(
       () =>
         new Promise((done) => {
@@ -496,7 +505,9 @@ describe("TF07 map-local UI lifetime", () => {
     );
     const rendered = render(tree(false));
     const initial = observed.mock.lastCall;
-    if (!initial?.[1]) throw new Error("Map reference was not attached.");
+    if (!initial?.[1]) {
+      throw new Error("Map reference was not attached.");
+    }
     const [, map] = initial;
     const loadedAttachment = () => observed.mock.lastCall?.[0].loadedAttachment;
     const firstLoad = first.props()?.onMapLoad;
@@ -564,6 +575,7 @@ test("native camera observations and controls leave unrelated contexts unchanged
     rendererRendered();
     return <FakeMap {...props} ref={ref} />;
   });
+  ObservedMap.displayName = "ObservedMap";
   const { Map: NativeMap } = createNativeMapBinding(
     withNativeMapPresentation(ObservedMap),
     components
@@ -637,7 +649,10 @@ test("native presentation retains viewport layout and stable setters", async () 
     withNativeMapPresentation(fixture.FakeMap),
     fixture.components
   );
-  const observe = vi.fn();
+  const observe =
+    vi.fn<
+      (presentation: ReturnType<typeof useNativeMapPresentation>) => void
+    >();
   const Probe = () => {
     observe(useNativeMapPresentation());
     return null;
@@ -648,10 +663,16 @@ test("native presentation retains viewport layout and stable setters", async () 
     </NativeMap>
   );
   const initial = observe.mock.calls.at(-1)?.[0];
+  if (!initial) {
+    throw new Error("Expected an initial native map presentation.");
+  }
   await act(async () => {
     initial.setNativeLayout(400, 300);
   });
   const updated = observe.mock.calls.at(-1)?.[0];
+  if (!updated) {
+    throw new Error("Expected an updated native map presentation.");
+  }
   expect(updated).toMatchObject({
     nativeLayout: { width: 400, height: 300 },
   });

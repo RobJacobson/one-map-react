@@ -2,18 +2,35 @@ import { expect, test, vi } from "vite-plus/test";
 
 import { createMapboxFeatureStateMethods } from "../src/adapters/mapbox-native/feature-state-methods.js";
 import { createMaplibreFeatureStateMethods } from "../src/adapters/maplibre-native/feature-state-methods.js";
-import {
-  createMaplibreSourceRegistry,
-  type MaplibreNativeSourceRef,
-} from "../src/adapters/maplibre-native/source-registry.js";
-import type { FeatureState } from "../src/contracts/index.js";
+import { createMaplibreSourceRegistry } from "../src/adapters/maplibre-native/source-registry.js";
+import type { FeatureIdentifier } from "../src/contracts/index.js";
+
+const noop = (): void => {};
+
+const unused = (): never => {
+  throw new Error("Unexpected source query in feature state fixture.");
+};
 
 const wrapper = () => ({
-  setFeatureState: vi.fn(async (..._args: unknown[]): Promise<void> => {}),
-  getFeatureState: vi.fn(async (..._args: unknown[]): Promise<unknown> => ({
-    selected: true,
-  })),
-  removeFeatureState: vi.fn(async (..._args: unknown[]): Promise<void> => {}),
+  setFeatureState: vi.fn(async (..._args: Array<unknown>): Promise<void> => {}),
+  getFeatureState: vi.fn(
+    async (
+      ..._args: Array<unknown>
+    ): Promise<
+      Awaited<
+        ReturnType<
+          ReturnType<
+            Parameters<typeof createMapboxFeatureStateMethods>[0]
+          >["getFeatureState"]
+        >
+      >
+    > => ({
+      selected: true,
+    })
+  ),
+  removeFeatureState: vi.fn(
+    async (..._args: Array<unknown>): Promise<void> => {}
+  ),
 });
 
 const fixture = (
@@ -24,25 +41,51 @@ const fixture = (
   let current: typeof handle | null = handle;
   let attached = true;
   const requireMap = () => {
-    if (!attached || !current) throw new Error("Map is detached");
+    if (!attached || !current) {
+      throw new Error("Map is detached");
+    }
     return current;
   };
   const sources = createMaplibreSourceRegistry();
-  const registerSource = (id: string) =>
-    sources.register(id, () =>
-      current
-        ? ({ kind: family, ref: current } as unknown as MaplibreNativeSourceRef)
-        : undefined
-    );
+  const registerCurrent = () => {
+    if (!current) {
+      return undefined;
+    }
+    const getFeatureState = current.getFeatureState;
+    const ref = {
+      ...current,
+      getFeatureState: async (...args: Array<unknown>) =>
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Fixtures deliberately send invalid state across the SDK declaration.
+        (await getFeatureState(...args)) as Awaited<
+          ReturnType<
+            Extract<
+              NonNullable<ReturnType<typeof sources.get>>,
+              { kind: "geojson" }
+            >["ref"]["getFeatureState"]
+          >
+        >,
+    };
+    return family === "geojson"
+      ? {
+          kind: "geojson" as const,
+          ref: {
+            ...ref,
+            getData: unused,
+            getClusterChildren: unused,
+            getClusterExpansionZoom: unused,
+            getClusterLeaves: unused,
+          },
+        }
+      : {
+          kind: "vector" as const,
+          ref: { ...ref, querySourceFeatures: unused },
+        };
+  };
+  const registerSource = (id: string) => sources.register(id, registerCurrent);
   const cleanups = ["source-a", "source-b"].map(registerSource);
   const methods =
     backend === "mapbox"
-      ? createMapboxFeatureStateMethods(
-          () =>
-            requireMap() as unknown as ReturnType<
-              Parameters<typeof createMapboxFeatureStateMethods>[0]
-            >
-        )
+      ? createMapboxFeatureStateMethods(requireMap)
       : createMaplibreFeatureStateMethods(sources, requireMap);
   return {
     methods,
@@ -65,7 +108,7 @@ test.each(["mapbox", "maplibre"] as const)(
   "%s dispatches independent explicit calls without waiting for a pending write",
   async (backend) => {
     const { methods, set, get, remove } = fixture(backend);
-    let finish = () => {};
+    let finish = noop;
     const pending = new Promise<void>((resolve) => {
       finish = resolve;
     });
@@ -91,7 +134,7 @@ test.each(["mapbox", "maplibre"] as const)(
   "%s uses fresh refs while already dispatched writes may settle",
   async (backend) => {
     const renderer = fixture(backend);
-    let finish = () => {};
+    let finish = noop;
     const pending = new Promise<void>((resolve) => {
       finish = resolve;
     });
@@ -159,7 +202,20 @@ test.each(["mapbox", "maplibre"] as const)(
             { count: 2, nested: { enabled: true }, values: [1, 2] },
           ]
     );
-    const sdkState = args?.[1] as typeof state;
+    const sdkState = args?.[1];
+    if (
+      !sdkState ||
+      typeof sdkState !== "object" ||
+      !("count" in sdkState) ||
+      !("nested" in sdkState) ||
+      !sdkState.nested ||
+      typeof sdkState.nested !== "object" ||
+      !("enabled" in sdkState.nested) ||
+      !("values" in sdkState) ||
+      !Array.isArray(sdkState.values)
+    ) {
+      throw new Error("Expected state copied to the SDK.");
+    }
     sdkState.count = 8;
     sdkState.nested.enabled = true;
     sdkState.values[1] = 8;
@@ -169,7 +225,10 @@ test.each(["mapbox", "maplibre"] as const)(
       values: [99, 2],
     });
     if (backend === "maplibre") {
-      const sdkTarget = args?.[0] as typeof target;
+      const sdkTarget = args?.[0];
+      if (!sdkTarget || typeof sdkTarget !== "object" || !("id" in sdkTarget)) {
+        throw new Error("Expected feature identifier copied to the SDK.");
+      }
       sdkTarget.id = 77;
       expect(target.id).toBe(99);
     }
@@ -181,12 +240,11 @@ test.each(["mapbox", "maplibre"] as const)(
   async (backend) => {
     const renderer = fixture(backend, "vector");
     const target = { source: "source-a", id: 2, sourceLayer: "way" };
-    let key = "selected";
+    const key = "selected";
     const read = renderer.methods.getFeatureState(target);
     const removal = renderer.methods.removeFeatureState(target, key);
     target.id = 99;
     target.sourceLayer = "place";
-    key = "other";
     await Promise.all([read, removal]);
     expect(renderer.get).toHaveBeenCalledWith(
       ...(backend === "mapbox"
@@ -351,28 +409,33 @@ test.each(["mapbox", "maplibre"] as const)(
   }
 );
 
+const makeIdentifier = () => {
+  const counts = { source: 0, id: 0, sourceLayer: 0 };
+  const identifier = {
+    get source() {
+      counts.source += 1;
+      return counts.source === 1 ? "source-a" : "";
+    },
+    get id(): FeatureIdentifier["id"] {
+      counts.id += 1;
+      if (counts.id === 1) {
+        return 7;
+      }
+      // @ts-expect-error Deliberately changes type on a second read.
+      return undefined;
+    },
+    get sourceLayer() {
+      counts.sourceLayer += 1;
+      return counts.sourceLayer === 1 ? "way" : undefined;
+    },
+  };
+  return { identifier, counts };
+};
+
 test.each(["mapbox", "maplibre"] as const)(
   "%s reads identifier getters once across set, get, and remove",
   async (backend) => {
     const renderer = fixture(backend, "vector");
-    const makeIdentifier = () => {
-      const counts = { source: 0, id: 0, sourceLayer: 0 };
-      const identifier = {
-        get source() {
-          counts.source += 1;
-          return counts.source === 1 ? "source-a" : "";
-        },
-        get id() {
-          counts.id += 1;
-          return counts.id === 1 ? 7 : (undefined as unknown as number);
-        },
-        get sourceLayer() {
-          counts.sourceLayer += 1;
-          return counts.sourceLayer === 1 ? "way" : undefined;
-        },
-      };
-      return { identifier, counts };
-    };
 
     const forSet = makeIdentifier();
     await renderer.methods.setFeatureState(forSet.identifier, {
@@ -413,7 +476,8 @@ test.each(["mapbox", "maplibre"] as const)(
     await expect(
       renderer.methods.setFeatureState(
         { source: "source-a", id: 1 },
-        [] as unknown as FeatureState
+        // @ts-expect-error Deliberate malformed state from JavaScript.
+        []
       )
     ).rejects.toThrow("must be an object");
     expect(renderer.set).not.toHaveBeenCalled();

@@ -66,7 +66,7 @@ export const NativeTf07RetainedScreen = ({
     undefined
   );
   const imageSequence = useRef(0);
-  const history = useRef<object[]>([]);
+  const history = useRef<Array<object>>([]);
   const childReads = useRef<Partial<Record<MapName, ChildRead>>>({});
   const events = useRef<Record<string, number>>({});
   const [theme, setTheme] = useState("initial");
@@ -92,14 +92,18 @@ export const NativeTf07RetainedScreen = ({
   }, [window.width, window.height, window.scale, short, theme, target]);
 
   const record = useCallback((event: string) => {
-    if (!active.current) return;
+    if (!active.current) {
+      return;
+    }
     events.current[event] = (events.current[event] ?? 0) + 1;
     setStatus(event);
   }, []);
 
   const childRead = useCallback(
     (name: MapName, value: ChildRead) => {
-      if (!active.current) return;
+      if (!active.current) {
+        return;
+      }
       childReads.current[name] = value;
       record(`${name}-child`);
     },
@@ -111,7 +115,9 @@ export const NativeTf07RetainedScreen = ({
     const secondMap = second.current;
     const firstView = firstHost.current;
     const secondView = secondHost.current;
-    if (!firstMap || !secondMap) throw new Error("Focused maps are detached.");
+    if (!firstMap || !secondMap) {
+      throw new Error("Focused maps are detached.");
+    }
     const sequence = ++readSequence.current;
     const isCurrent = (): boolean =>
       active.current &&
@@ -124,11 +130,15 @@ export const NativeTf07RetainedScreen = ({
       readMap(firstMap, firstView, "a"),
       readMap(secondMap, secondView, "b"),
     ]).catch((error: unknown) => {
-      if (isCurrent()) throw error;
+      if (isCurrent()) {
+        throw error;
+      }
       return undefined;
     });
     // A later read or replacement attachment must not publish retired geometry.
-    if (!result || !isCurrent()) return;
+    if (!result || !isCurrent()) {
+      return;
+    }
     const [a, b] = result;
     const observation = {
       sequence,
@@ -147,7 +157,9 @@ export const NativeTf07RetainedScreen = ({
       observations: history.current,
     };
     await publishTf07Readback(payload, setReadback).catch((error: unknown) => {
-      if (isCurrent()) throw error;
+      if (isCurrent()) {
+        throw error;
+      }
     });
   };
 
@@ -158,13 +170,16 @@ export const NativeTf07RetainedScreen = ({
     setImageGeneration(sequence);
     setShowImage(false);
     imageTimer.current = setTimeout(() => {
-      if (active.current && imageSequence.current === sequence)
+      if (active.current && imageSequence.current === sequence) {
         setShowImage(true);
+      }
     }, 200);
   };
 
   const refreshImage = (sequence: number): void => {
-    if (!active.current || sequence !== imageSequence.current) return;
+    if (!active.current || sequence !== imageSequence.current) {
+      return;
+    }
     const marker = annotation.current;
     if (!marker) {
       record("image-error");
@@ -176,8 +191,9 @@ export const NativeTf07RetainedScreen = ({
         active.current &&
         imageSequence.current === sequence &&
         annotation.current === marker
-      )
+      ) {
         record(event);
+      }
     };
     void marker.refresh().then(
       () => recordCurrent("image-refresh"),
@@ -228,19 +244,21 @@ export const NativeTf07RetainedScreen = ({
               if (
                 active.current &&
                 (name === "a" ? first.current : second.current) === map
-              )
+              ) {
                 record(`${name}-error`);
+              }
             });
         }}
         onClick={(event) => {
           if (
             event.features?.some(
               (feature) =>
-                String((feature as { id?: number }).id) ===
-                (name === "a" ? "1707" : "2707")
+                "id" in feature &&
+                String(feature.id) === (name === "a" ? "1707" : "2707")
             )
-          )
+          ) {
             record(`${name}-feature-touch`);
+          }
         }}
         onError={() => record(`${name}-error`)}
       >
@@ -297,8 +315,9 @@ export const NativeTf07RetainedScreen = ({
                   }}
                   onLoad={() => refreshImage(imageGeneration)}
                   onError={() => {
-                    if (imageGeneration === imageSequence.current)
+                    if (imageGeneration === imageSequence.current) {
                       record("image-error");
+                    }
                   }}
                 />
               )}
@@ -396,16 +415,18 @@ const FocusedChild = ({
           mounted.current &&
           request === sequence.current &&
           currentMap.current === map
-        )
+        ) {
           report(name, { theme, count: next, center, zoom });
+        }
       },
       () => {
         if (
           mounted.current &&
           request === sequence.current &&
           currentMap.current === map
-        )
+        ) {
           fail();
+        }
       }
     );
   };
@@ -440,9 +461,11 @@ const readMap = async (map: MapRef, host: View | null, name: MapName) => {
           y < 0 ||
           width <= 0 ||
           height <= 0
-        )
+        ) {
           reject(new Error("Focused host has invalid bounds."));
-        else resolve([x, y, width, height]);
+        } else {
+          resolve([x, y, width, height]);
+        }
       });
     }),
   ]);

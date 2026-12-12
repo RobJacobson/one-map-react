@@ -6,8 +6,8 @@ import { join, resolve } from "node:path";
 
 // Compile the actual patched observer implementation with only SDK value types stubbed.
 if (process.platform !== "darwin") {
-  console.log(
-    "SKIP Swift observer regression: requires the macOS Swift compiler."
+  process.stdout.write(
+    "SKIP Swift observer regression: requires the macOS Swift compiler." + "\n"
   );
 } else {
   const source = readFileSync(
@@ -63,11 +63,13 @@ print("PASS actual Swift custom location/heading observers: initial replay, upda
     const result = spawnSync(
       "xcrun",
       ["swift", "-module-cache-path", join(temporary, "cache"), file],
-      { encoding: "utf8", timeout: 60000 }
+      { encoding: "utf8", timeout: 60_000 }
     );
-    if (result.error) throw result.error;
+    if (result.error) {
+      throw result.error;
+    }
     assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
-    console.log(result.stdout.trim());
+    process.stdout.write(result.stdout.trim() + "\n");
   } finally {
     rmSync(temporary, { recursive: true, force: true });
   }

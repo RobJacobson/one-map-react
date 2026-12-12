@@ -92,6 +92,7 @@ const MapboxNativeGeoJsonSource = (props: GeoJsonSourceProps) => {
     typeof props.data === "string"
       ? { url: props.data }
       : // RNMapbox expects mutable GeoJSON types but only reads the supplied value.
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- RNMapbox reads the readonly GeoJSON object through its mutable declaration.
         { shape: props.data as ComponentProps<typeof ShapeSource>["shape"] };
   return (
     <ShapeSource

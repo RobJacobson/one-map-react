@@ -1,3 +1,4 @@
+import { isRecord } from "../adapters/shared/index.js";
 import type { NativeBackend } from "../contracts/index.js";
 import { useStableOptions } from "./use-stable-options.js";
 
@@ -12,23 +13,31 @@ export const useLayerOptions = (
   props: LayerOptions,
   backend: NativeBackend
 ): void => {
-  useStableOptions(`Layer "${props.id ?? props.type}"`, {
+  const name = `Layer "${props.id ?? props.type}"`;
+  const options: Partial<
+    Record<"id" | "type" | "source-layer" | "source" | "sourceID", string>
+  > = {
     id: props.id,
     type: props.type,
-    ...("source-layer" in props
-      ? { "source-layer": props["source-layer"] }
-      : {}),
-    ...(props.source === undefined ? {} : { source: props.source }),
-    ...(props.sourceID === undefined ? {} : { sourceID: props.sourceID }),
-  });
+  };
+  if ("source-layer" in props) {
+    options["source-layer"] = props["source-layer"];
+  }
+  if (props.source !== undefined) {
+    options.source = props.source;
+  }
+  if (props.sourceID !== undefined) {
+    options.sourceID = props.sourceID;
+  }
+  useStableOptions(name, options);
 
-  if (props.type !== "symbol" || props.layout === undefined) {
+  if (props.type !== "symbol" || !isRecord(props.layout)) {
     return;
   }
   const { layout } = props;
 
   for (const key of WRAPPER_UNSUPPORTED_SYMBOL_LAYOUT[backend]) {
-    if (key in layout && Reflect.get(layout, key) !== undefined) {
+    if (key in layout && layout[key] !== undefined) {
       throw new Error(
         `${key} is not available on ${backend}. The pinned native wrapper ` +
           "style map has no entry for it."
@@ -55,4 +64,4 @@ const WRAPPER_UNSUPPORTED_SYMBOL_LAYOUT = {
     "text-variable-anchor-offset",
   ],
   "maplibre-native": ["text-variable-anchor-offset"],
-} as const satisfies Record<NativeBackend, readonly string[]>;
+} as const satisfies Record<NativeBackend, ReadonlyArray<string>>;

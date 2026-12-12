@@ -1,5 +1,5 @@
 import type { MapErrorEvent, MapLayoutStyle, MapStyle } from "one-map-react";
-import { type ReactNode, type RefCallback } from "react";
+import type { ReactNode, RefCallback } from "react";
 
 import { initialViewState } from "./map-fixture.js";
 import { QuerySources } from "./QuerySources.js";

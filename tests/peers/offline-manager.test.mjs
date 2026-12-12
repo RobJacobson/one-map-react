@@ -39,7 +39,9 @@ for (const file of [
   const native = {
     getPacks: async () => packs,
     resetDatabase: async () => {
-      if (resetFails) throw new Error("Storage error");
+      if (resetFails) {
+        throw new Error("Storage error");
+      }
       packs = [];
     },
     setPackObserver: async () => true,
@@ -52,9 +54,10 @@ for (const file of [
     "@maplibre/maplibre-react-native",
     file,
     (name) => {
-      if (name.includes("NativeOfflineModule"))
+      if (name.includes("NativeOfflineModule")) {
         return { __esModule: true, default: native };
-      if (name.includes("OfflinePack"))
+      }
+      if (name.includes("OfflinePack")) {
         return {
           OfflinePack: class {
             constructor(pack) {
@@ -62,6 +65,7 @@ for (const file of [
             }
           },
         };
+      }
       throw new Error(`Unexpected dependency: ${name}`);
     }
   );
@@ -91,22 +95,28 @@ for (const file of [
   let clearFails = false;
   const native = {
     clearAmbientCache: async () => {
-      if (clearFails) throw new Error("Cache storage error");
+      if (clearFails) {
+        throw new Error("Cache storage error");
+      }
       clears += 1;
     },
   };
   const { default: manager } = loadManager("@rnmapbox/maps", file, (name) => {
-    if (name === "react-native")
+    if (name === "react-native") {
       return {
         NativeModules: { RNMBXModule: {}, RNMBXOfflineModule: native },
         NativeEventEmitter: class {},
       };
-    if (name.includes("utils")) return {};
+    }
+    if (name.includes("utils")) {
+      return {};
+    }
     if (
       name.includes("OfflinePack") ||
       name.includes("OfflineCreatePackOptions")
-    )
+    ) {
       return { __esModule: true, default: class {} };
+    }
     throw new Error(`Unexpected dependency: ${name}`);
   });
   await manager.clearAmbientCache();
@@ -130,7 +140,7 @@ for (const file of [
   let packs = [{ metadata: JSON.stringify({ name: "existing" }) }];
   let reads = 0;
   const { default: manager } = loadManager("@rnmapbox/maps", file, (name) => {
-    if (name === "react-native")
+    if (name === "react-native") {
       return {
         NativeModules: {
           RNMBXOfflineModuleLegacy: {
@@ -141,7 +151,8 @@ for (const file of [
           },
         },
       };
-    if (name.includes("OfflinePackLegacy"))
+    }
+    if (name.includes("OfflinePackLegacy")) {
       return {
         __esModule: true,
         default: class {
@@ -150,7 +161,10 @@ for (const file of [
           }
         },
       };
-    if (name.includes("OfflineCreatePackOptions")) return {};
+    }
+    if (name.includes("OfflineCreatePackOptions")) {
+      return {};
+    }
     throw new Error(`Unexpected dependency: ${name}`);
   });
   assert.equal((await manager.getPacks()).length, 1);
@@ -163,4 +177,6 @@ for (const file of [
   );
 }
 
-console.log("PASS offline manager peers: source and published JavaScript.");
+process.stdout.write(
+  "PASS offline manager peers: source and published JavaScript." + "\n"
+);

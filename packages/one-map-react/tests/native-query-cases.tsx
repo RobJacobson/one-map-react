@@ -1,6 +1,7 @@
 import { expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render } from "@testing-library/react-native";
-import { type ComponentType, createRef, type RefAttributes } from "react";
+import { createRef } from "react";
+import type { ComponentType, RefAttributes } from "react";
 
 import {
   emptyStyle,
@@ -15,6 +16,7 @@ import type {
   NativeMapRef,
 } from "../src/contracts/index.js";
 import type { GeoJsonFeature, SourceProps } from "../src/contracts/index.js";
+import { readNativeTestCallback } from "./native-test-events.js";
 
 interface NativeQueryEntry<Handle extends NativeMapRef> {
   readonly Map: ComponentType<NativeMapInputs & RefAttributes<Handle>>;
@@ -22,7 +24,18 @@ interface NativeQueryEntry<Handle extends NativeMapRef> {
   readonly Layer: ComponentType<LayerProps>;
 }
 
-type MockQueryResult = jest.Mock<(...args: never[]) => Promise<unknown>>;
+/** Results sent by the SDK mocks, including malformed bridge payloads. */
+export type MockQueryPayload =
+  | object
+  | string
+  | number
+  | boolean
+  | null
+  | undefined;
+
+type MockQueryResult = jest.Mock<
+  (...args: Array<never>) => Promise<MockQueryPayload>
+>;
 
 interface NativeQueryFixture {
   readonly rendered: MockQueryResult;
@@ -30,12 +43,10 @@ interface NativeQueryFixture {
   readonly children: MockQueryResult;
   readonly leaves: MockQueryResult;
   readonly state: MockQueryResult;
-  readonly clusterZoom: jest.Mock<(...args: never[]) => Promise<number>>;
-  readonly checkRenderedQuery: (layers: readonly string[]) => void;
+  readonly clusterZoom: jest.Mock<(...args: Array<never>) => Promise<number>>;
+  readonly checkRenderedQuery: (layers: ReadonlyArray<string>) => void;
   readonly renderedQueryCount: () => number;
 }
-
-type WrapperPress = { onPress(event: object): void };
 
 /** A valid query hit shared by the backend fixtures. */
 export const routeQueryFeature = {
@@ -44,6 +55,14 @@ export const routeQueryFeature = {
   properties: { kind: "route" },
   geometry: { type: "Point", coordinates: [-122.34, 47.61] },
 } satisfies GeoJsonFeature;
+
+const missingRenderedQuery = () => {
+  throw new Error("Rendered query was never dispatched.");
+};
+
+const missingSourceQuery = () => {
+  throw new Error("Source query was never dispatched.");
+};
 
 /**
  * Tests query validation, click ordering, feature state, and cluster lifetimes.
@@ -69,15 +88,13 @@ export const testNativeQueries = <Handle extends NativeMapRef>(
       : { nativeEvent: { lngLat, point } };
   const press = makePress([-122.34, 47.61], [23, 41]);
 
-  const wrapperFeatureResult = (features: readonly unknown[]) =>
+  const wrapperFeatureResult = (features: ReadonlyArray<unknown>) =>
     backend === "mapbox-native"
       ? { type: "FeatureCollection", features }
       : features;
 
   const deferRenderedQuery = (featureId?: number) => {
-    let complete: (error?: Error) => void = () => {
-      throw new Error("Rendered query was never dispatched.");
-    };
+    let complete: (error?: Error) => void = missingRenderedQuery;
     const features =
       featureId === undefined
         ? [routeQueryFeature, routeQueryFeature]
@@ -146,9 +163,11 @@ export const testNativeQueries = <Handle extends NativeMapRef>(
     const map = attach.mock.lastCall?.[0];
     expect(map).toBeTruthy();
 
-    const wrapper = view.getByTestId("wrapper-map").props as WrapperPress;
+    const wrapper = readNativeTestCallback<[ReturnType<typeof makePress>]>(
+      view.getByTestId("wrapper-map").props.onPress
+    );
     const completePress = deferRenderedQuery();
-    await act(async () => wrapper.onPress(press));
+    await act(async () => wrapper(press));
     await view.rerender(scene(replacement));
     expect(attach).toHaveBeenLastCalledWith(null);
     expect(replacement.mock.lastCall?.[0]).toBe(map);
@@ -232,7 +251,9 @@ export const testNativeQueries = <Handle extends NativeMapRef>(
       <NativeMap ref={ref} mapStyle={emptyStyle} onStyleData={onStyleData} />
     );
     const map = ref.current;
-    if (!map) throw new Error("Map is detached.");
+    if (!map) {
+      throw new Error("Map is detached.");
+    }
 
     const center = await map.getCenter();
     expect([center.lng, center.lat]).toEqual(center);
@@ -257,8 +278,9 @@ export const testNativeQueries = <Handle extends NativeMapRef>(
       ])
     ).resolves.toBeDefined();
 
-    const { onDidFinishLoadingStyle } = view.getByTestId("wrapper-map")
-      .props as { onDidFinishLoadingStyle(): void };
+    const onDidFinishLoadingStyle = readNativeTestCallback<[]>(
+      view.getByTestId("wrapper-map").props.onDidFinishLoadingStyle
+    );
     expect(onStyleData).not.toHaveBeenCalled();
     await act(async () => onDidFinishLoadingStyle());
     expect(onStyleData).toHaveBeenCalledTimes(1);
@@ -268,7 +290,9 @@ export const testNativeQueries = <Handle extends NativeMapRef>(
     const ref = createRef<Handle>();
     await render(<NativeMap ref={ref} mapStyle={emptyStyle} />);
     const map = ref.current;
-    if (!map) throw new Error("Map is detached.");
+    if (!map) {
+      throw new Error("Map is detached.");
+    }
 
     const layers = ["roads"];
     let layerReads = 0;
@@ -293,7 +317,9 @@ export const testNativeQueries = <Handle extends NativeMapRef>(
     );
     const map = ref.current;
     const source = map?.getSource("routes");
-    if (!map || !source) throw new Error("Expected a mounted GeoJSON source.");
+    if (!map || !source) {
+      throw new Error("Expected a mounted GeoJSON source.");
+    }
 
     const malformed = wrapperFeatureResult([
       routeQueryFeature,
@@ -323,7 +349,9 @@ export const testNativeQueries = <Handle extends NativeMapRef>(
       </NativeMap>
     );
     const map = ref.current;
-    if (!map) throw new Error("Map is detached.");
+    if (!map) {
+      throw new Error("Map is detached.");
+    }
     const target = { source: "routes", id: 1 };
     const valid = { metadata: { counts: [0, 1], flags: [false] } };
     fixture.state
@@ -345,7 +373,9 @@ export const testNativeQueries = <Handle extends NativeMapRef>(
         </NativeMap>
       );
       const map = ref.current;
-      if (!map) throw new Error("Map is detached.");
+      if (!map) {
+        throw new Error("Map is detached.");
+      }
 
       const readFilter = jest.fn(() => ["==", "kind", "route"] as const);
       const readSourceLayer = jest.fn(() => "way");
@@ -387,7 +417,9 @@ export const testNativeQueries = <Handle extends NativeMapRef>(
       const ref = createRef<Handle>();
       await render(<NativeMap ref={ref} mapStyle={emptyStyle} />);
       const map = ref.current;
-      if (!map) throw new Error("Map is detached.");
+      if (!map) {
+        throw new Error("Map is detached.");
+      }
 
       const calls = fixture.renderedQueryCount();
       await expect(
@@ -410,7 +442,9 @@ export const testNativeQueries = <Handle extends NativeMapRef>(
       />
     );
     const map = ref.current;
-    if (!map) throw new Error("Map is detached.");
+    if (!map) {
+      throw new Error("Map is detached.");
+    }
 
     await expect(map.queryRenderedFeatures({ layers: [] })).resolves.toEqual(
       []
@@ -426,8 +460,10 @@ export const testNativeQueries = <Handle extends NativeMapRef>(
         }
       )
     ).resolves.toEqual([]);
-    const wrapper = view.getByTestId("wrapper-map").props as WrapperPress;
-    await act(async () => wrapper.onPress(press));
+    const wrapper = readNativeTestCallback<[ReturnType<typeof makePress>]>(
+      view.getByTestId("wrapper-map").props.onPress
+    );
+    await act(async () => wrapper(press));
     expect(onClick.mock.lastCall?.[0]?.features).toEqual([]);
 
     await view.unmount();
@@ -442,7 +478,9 @@ export const testNativeQueries = <Handle extends NativeMapRef>(
       const ref = createRef<Handle>();
       await render(<NativeMap ref={ref} mapStyle={emptyStyle} />);
       const map = ref.current;
-      if (!map) throw new Error("Map is detached.");
+      if (!map) {
+        throw new Error("Map is detached.");
+      }
 
       await expect(
         // @ts-expect-error Exercise a raw JavaScript query option.
@@ -480,10 +518,10 @@ export const testNativeQueries = <Handle extends NativeMapRef>(
     );
     const view = await render(scene(1, 1));
     const original = ref.current;
-    if (!original) throw new Error("Original map is detached.");
-    let completeSource: (zoom: number) => void = () => {
-      throw new Error("Source query was never dispatched.");
-    };
+    if (!original) {
+      throw new Error("Original map is detached.");
+    }
+    let completeSource: (zoom: number) => void = missingSourceQuery;
     fixture.clusterZoom.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
@@ -491,7 +529,9 @@ export const testNativeQueries = <Handle extends NativeMapRef>(
         })
     );
     const source = original.getSource("routes");
-    if (!source) throw new Error("GeoJSON source is detached.");
+    if (!source) {
+      throw new Error("GeoJSON source is detached.");
+    }
     expect(original.getSource("missing")).toBeUndefined();
     expect(original.getSource("routes")).toBe(source);
     await view.rerender(scene(1, 1, { ...routes, features: [] }));
@@ -499,7 +539,9 @@ export const testNativeQueries = <Handle extends NativeMapRef>(
     const sourceQuery = source.getClusterExpansionZoom(7);
     await view.rerender(scene(1, 2));
     const replacement = original.getSource("routes");
-    if (!replacement) throw new Error("Replacement source is detached.");
+    if (!replacement) {
+      throw new Error("Replacement source is detached.");
+    }
     expect(replacement).not.toBe(source);
     await expect(source.getClusterExpansionZoom(7)).rejects.toThrow(
       "no longer mounted"
@@ -574,21 +616,25 @@ export const testNativeQueries = <Handle extends NativeMapRef>(
       "no longer mounted"
     );
 
-    const oldWrapper = view.getByTestId("wrapper-map").props as WrapperPress;
+    const oldWrapper = readNativeTestCallback<[ReturnType<typeof makePress>]>(
+      view.getByTestId("wrapper-map").props.onPress
+    );
     const completePress = deferRenderedQuery();
-    await act(async () => oldWrapper.onPress(press));
+    await act(async () => oldWrapper(press));
     await view.rerender(scene(2, 1));
     expect(ref.current).not.toBe(original);
     await act(async () => {
       completeSource(14);
       completePress();
-      oldWrapper.onPress(press);
+      oldWrapper(press);
     });
     await expect(sourceQuery).resolves.toBe(14);
     expect(onClick).not.toHaveBeenCalled();
     expect(onError).not.toHaveBeenCalled();
-    const newWrapper = view.getByTestId("wrapper-map").props as WrapperPress;
-    await act(async () => newWrapper.onPress(press));
+    const newWrapper = readNativeTestCallback<[ReturnType<typeof makePress>]>(
+      view.getByTestId("wrapper-map").props.onPress
+    );
+    await act(async () => newWrapper(press));
     expect(onClick).toHaveBeenCalledTimes(1);
     const event = onClick.mock.lastCall?.[0];
     expect(event?.lngLat.lng).toEqual(event?.lngLat[0]);

@@ -21,8 +21,8 @@ type RnmapboxQueryFilter = NonNullable<
  */
 export const toRnmapboxRenderedQueryArgs = (
   options: Pick<QueryRenderedFeaturesOptions, "filter"> | undefined,
-  layers: string[] | undefined
-): readonly [filter: RnmapboxQueryFilter, layers: string[]] => [
+  layers: Array<string> | undefined
+): readonly [filter: RnmapboxQueryFilter, layers: Array<string>] => [
   copyFilter(options?.filter),
   layers ?? [],
 ];
@@ -35,7 +35,7 @@ export const toRnmapboxRenderedQueryArgs = (
  */
 export const toRnmapboxSourceQueryArgs = (
   options?: QuerySourceFeaturesOptions
-): readonly [filter: RnmapboxQueryFilter, sourceLayerIds: string[]] => {
+): readonly [filter: RnmapboxQueryFilter, sourceLayerIds: Array<string>] => {
   const filter = copyFilter(options?.filter);
   const sourceLayer = options?.sourceLayer;
   return [filter, sourceLayer === undefined ? [] : [sourceLayer]];
@@ -77,4 +77,5 @@ export const toRnmapboxRect = (
 const copyFilter = (
   filter: FilterExpression | undefined
 ): RnmapboxQueryFilter =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- RNMapbox delegates the expression grammar to the renderer.
   filter === undefined ? [] : ([...filter] as RnmapboxQueryFilter);

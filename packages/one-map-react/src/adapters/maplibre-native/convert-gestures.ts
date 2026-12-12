@@ -1,9 +1,17 @@
 import type { MapProps as MaplibreMapProps } from "@maplibre/maplibre-react-native";
 
-import {
-  type NativeGestureSelection,
-  normalizeNativeGestures,
-} from "../native-gestures.js";
+import { normalizeNativeGestures } from "../native-gestures.js";
+import type { NativeGestureSelection } from "../native-gestures.js";
+
+type MaplibreGestureProps = Pick<
+  MaplibreMapProps,
+  | "dragPan"
+  | "touchZoom"
+  | "touchRotate"
+  | "touchPitch"
+  | "doubleTapZoom"
+  | "doubleTapHoldZoom"
+>;
 
 /**
  * Maps portable gestures onto MapLibre React Native map props.
@@ -18,25 +26,26 @@ import {
  */
 export const toMaplibreGestures = (
   selection: NativeGestureSelection
-): Pick<
-  MaplibreMapProps,
-  | "dragPan"
-  | "touchZoom"
-  | "touchRotate"
-  | "touchPitch"
-  | "doubleTapZoom"
-  | "doubleTapHoldZoom"
-> => {
+): MaplibreGestureProps => {
   const { dragPan, touchZoom, touchRotate, touchPitch, doubleTapZoom } =
     normalizeNativeGestures(selection);
 
-  return {
-    ...(dragPan === undefined ? {} : { dragPan }),
-    ...(touchZoom === undefined ? {} : { touchZoom }),
-    ...(touchRotate === undefined ? {} : { touchRotate }),
-    ...(touchPitch === undefined ? {} : { touchPitch }),
-    ...(doubleTapZoom === undefined
-      ? {}
-      : { doubleTapZoom, doubleTapHoldZoom: doubleTapZoom }),
-  };
+  const props: MaplibreGestureProps = {};
+  if (dragPan !== undefined) {
+    props.dragPan = dragPan;
+  }
+  if (touchZoom !== undefined) {
+    props.touchZoom = touchZoom;
+  }
+  if (touchRotate !== undefined) {
+    props.touchRotate = touchRotate;
+  }
+  if (touchPitch !== undefined) {
+    props.touchPitch = touchPitch;
+  }
+  if (doubleTapZoom !== undefined) {
+    props.doubleTapZoom = doubleTapZoom;
+    props.doubleTapHoldZoom = doubleTapZoom;
+  }
+  return props;
 };

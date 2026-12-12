@@ -1,9 +1,11 @@
 import { act, fireEvent, render } from "@testing-library/react";
 import type { MapRef } from "one-map-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { expect, test, vi } from "vite-plus/test";
 
 import { NativeCameraButtons } from "../src/scenarios/NativeCameraButtons.js";
+
+const noop = (): void => {};
 
 vi.mock("react-native", () => ({
   View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
@@ -26,9 +28,9 @@ vi.mock("react-native", () => ({
 const fixture = () => {
   const getZoom = vi.fn(async () => 12);
   const zoomTo = vi.fn(async (_zoom: number) => undefined);
-  const easeTo = vi.fn(async (_options: object): Promise<void> => undefined);
-  const mapRef = {
-    current: { getZoom, zoomTo, easeTo } as unknown as MapRef | null,
+  const easeTo = vi.fn<MapRef["easeTo"]>().mockResolvedValue(undefined);
+  const mapRef: ComponentProps<typeof NativeCameraButtons>["mapRef"] = {
+    current: { getZoom, zoomTo, easeTo },
   };
   const onError = vi.fn();
   return { mapRef, getZoom, zoomTo, easeTo, onError };
@@ -85,8 +87,8 @@ test.each(["replacement", "detach", "unmount", "newer intent"])(
   async (change) => {
     for (const reject of [false, true]) {
       const f = fixture();
-      let resolveRead: (zoom: number) => void = () => undefined;
-      let rejectRead: (error: Error) => void = () => undefined;
+      let resolveRead: (zoom: number) => void = noop;
+      let rejectRead: (error: Error) => void = noop;
       f.getZoom.mockImplementationOnce(
         () =>
           new Promise<number>((resolve, fail) => {
@@ -96,17 +98,27 @@ test.each(["replacement", "detach", "unmount", "newer intent"])(
       );
       const view = render(<NativeCameraButtons {...f} />);
       fireEvent.click(view.getByRole("button", { name: "Zoom in" }));
-      if (change === "replacement")
-        f.mapRef.current = { ...f.mapRef.current } as MapRef;
-      else if (change === "detach") f.mapRef.current = null;
-      else if (change === "unmount") view.unmount();
-      else
+      if (change === "replacement") {
+        f.mapRef.current = {
+          getZoom: f.getZoom,
+          zoomTo: f.zoomTo,
+          easeTo: f.easeTo,
+        };
+      } else if (change === "detach") {
+        f.mapRef.current = null;
+      } else if (change === "unmount") {
+        view.unmount();
+      } else {
         await act(async () =>
           fireEvent.click(view.getByRole("button", { name: "Reset north" }))
         );
+      }
       await act(async () => {
-        if (reject) rejectRead(new Error("Old read"));
-        else resolveRead(12);
+        if (reject) {
+          rejectRead(new Error("Old read"));
+        } else {
+          resolveRead(12);
+        }
       });
       expect(f.zoomTo).not.toHaveBeenCalled();
       expect(f.onError).not.toHaveBeenCalled();
@@ -117,7 +129,7 @@ test.each(["replacement", "detach", "unmount", "newer intent"])(
 
 test("superseded command failures remain with their original application intent", async () => {
   const f = fixture();
-  let rejectCommand: (error: Error) => void = () => undefined;
+  let rejectCommand: (error: Error) => void = noop;
   f.easeTo.mockImplementationOnce(
     () =>
       new Promise<void>((_resolve, reject) => {

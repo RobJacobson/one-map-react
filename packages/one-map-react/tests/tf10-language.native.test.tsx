@@ -1,7 +1,7 @@
 import { describe, expect, jest, test } from "@jest/globals";
 
 const mockSetLanguage = jest.fn<
-  (language: string | string[] | null) => Promise<void>
+  (language: string | Array<string> | null) => Promise<void>
 >(async () => undefined);
 const mockNormalizeLanguageTag = jest.fn((tag: string) =>
   tag === "ZH_tw" ? "zh-Hant" : tag

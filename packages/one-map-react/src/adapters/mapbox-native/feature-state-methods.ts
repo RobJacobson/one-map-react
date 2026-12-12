@@ -8,6 +8,15 @@ import {
   featureStateFromWrapper,
 } from "../shared/index.js";
 
+type MapViewState = Pick<
+  ComponentRef<typeof MapView>,
+  "setFeatureState" | "removeFeatureState"
+> & {
+  getFeatureState(
+    ...args: Parameters<MapView["getFeatureState"]>
+  ): Promise<object | null | undefined>;
+};
+
 /**
  * Validates and copies bridge arguments before dispatch to the attached map.
  *
@@ -15,7 +24,7 @@ import {
  * @returns Feature-state methods for this map.
  */
 export const createMapboxFeatureStateMethods = (
-  getMap: () => ComponentRef<typeof MapView>
+  getMap: () => MapViewState
 ): FeatureStateMethods => ({
   setFeatureState: async (identifier, state) => {
     const [featureId, sourceId, sourceLayerId] = toFeatureArgs(identifier);

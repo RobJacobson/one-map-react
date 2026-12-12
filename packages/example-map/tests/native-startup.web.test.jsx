@@ -15,8 +15,9 @@ const evaluate = (directory, name, dependency) => {
     resolve("packages/example-map", directory, file),
     "utf8"
   );
-  if (directory === "dist")
+  if (directory === "dist") {
     expect(source).not.toMatch(/\b__require\b|["']node:module["']/);
+  }
   const compiled = transformSync(source, {
     filename: file,
     configFile: resolve("babel.config.cjs"),
@@ -24,10 +25,13 @@ const evaluate = (directory, name, dependency) => {
       () => ({
         visitor: {
           CallExpression: (path) => {
-            if (path.node.callee.type !== "Import") return;
+            if (path.node.callee.type !== "Import") {
+              return;
+            }
             const argument = path.node.arguments[0];
-            if (!types.isStringLiteral(argument))
+            if (!types.isStringLiteral(argument)) {
               throw new Error("Expected a literal selected scene.");
+            }
             // Preserve import/require resolution conditions; the SDK exposes different modules.
             path.replaceWith(
               types.callExpression(
@@ -56,7 +60,9 @@ const evaluate = (directory, name, dependency) => {
       }),
     ],
   })?.code;
-  if (!compiled) throw new Error("Missing compiled native example.");
+  if (!compiled) {
+    throw new Error("Missing compiled native example.");
+  }
   runInNewContext(compiled, {
     exports,
     dependencyImport: (specifier) => dependency(specifier, "import"),
@@ -69,6 +75,8 @@ const evaluate = (directory, name, dependency) => {
   });
   return exports;
 };
+const captureRendering = () => Promise.resolve();
+
 for (const directory of ["src", "dist"]) {
   test.each(["mapbox-native", "maplibre-native"])(
     `${directory}: the %s scenario supplies bindings from its selected native entry`,
@@ -85,14 +93,16 @@ for (const directory of ["src", "dist"]) {
         Images: () => null,
         UserLocation: () => null,
       };
-      const captureRendering = () => Promise.resolve();
       const factory = evaluate(
         directory,
         "scenarios/native-scene-components.ts",
         (name) => {
-          if (name === "one-map-react/native-extensions") return extensions;
-          if (name === "./capture-rendering.native.js")
+          if (name === "one-map-react/native-extensions") {
+            return extensions;
+          }
+          if (name === "./capture-rendering.native.js") {
             return { captureRendering };
+          }
           throw new Error(`Unexpected shared native dependency: ${name}`);
         }
       );
@@ -111,10 +121,15 @@ for (const directory of ["src", "dist"]) {
         directory,
         "scenarios/NativeAcceptanceScene.tsx",
         (name) => {
-          if (name === "react-native")
+          if (name === "react-native") {
             return { StyleSheet: { create: (styles) => styles } };
-          if (name === "./NativeCameraScreen.js") return { NativeCameraScreen };
-          if (name.startsWith("./")) return {};
+          }
+          if (name === "./NativeCameraScreen.js") {
+            return { NativeCameraScreen };
+          }
+          if (name.startsWith("./")) {
+            return {};
+          }
           throw new Error(`Unexpected native acceptance dependency: ${name}`);
         }
       );
@@ -122,11 +137,21 @@ for (const directory of ["src", "dist"]) {
       const sceneFile =
         backend === "mapbox-native" ? "MapboxNative.tsx" : "MaplibreNative.tsx";
       const scene = evaluate(directory, `scenarios/${sceneFile}`, (name) => {
-        if (name === selectedEntry) return bindings;
-        if (name === "react-native") return { NativeModules: {} };
-        if (name === "./native-scene-components.js") return factory;
-        if (name === "./NativeAcceptanceScene.js") return nativeAcceptance;
-        if (name.startsWith("./")) return {};
+        if (name === selectedEntry) {
+          return bindings;
+        }
+        if (name === "react-native") {
+          return { NativeModules: {} };
+        }
+        if (name === "./native-scene-components.js") {
+          return factory;
+        }
+        if (name === "./NativeAcceptanceScene.js") {
+          return nativeAcceptance;
+        }
+        if (name.startsWith("./")) {
+          return {};
+        }
         throw new Error(`Unexpected scenario dependency: ${name}`);
       });
       const view = render(createElement(scene.App, { scenario: "tf04" }));
@@ -150,8 +175,12 @@ for (const directory of ["src", "dist"]) {
     };
     const module = evaluate(directory, "backends.native.ts", (name) => {
       imports.push(name);
-      if (name === "one-map-react/mapbox-native") return mapbox;
-      if (name === "one-map-react/maplibre-native") return maplibre;
+      if (name === "one-map-react/mapbox-native") {
+        return mapbox;
+      }
+      if (name === "one-map-react/maplibre-native") {
+        return maplibre;
+      }
       throw new Error(`Unexpected native dependency: ${name}`);
     });
     expect(imports).toEqual([]);
@@ -182,14 +211,17 @@ for (const directory of ["src", "dist"]) {
         "acceptance.native.tsx",
         (name, condition) => {
           imports.push(name);
-          if (name === "react-native")
+          if (name === "react-native") {
             return {
               Text: ({ children }) => createElement("span", null, children),
             };
-          if (name === "./scenarios/tf10-camera-observer.js")
+          }
+          if (name === "./scenarios/tf10-camera-observer.js") {
             return {
               observeAcceptanceCamera: (scenario, selected, cameras) => {
-                if (scenario !== "tf09") return () => {};
+                if (scenario !== "tf09") {
+                  return () => {};
+                }
                 expect(Object.keys(cameras)).toEqual([selected]);
                 expect(cameras[selected]).toBe(sdkCameras[selected].esm);
                 steps.push(`observe:${selected}`);
@@ -198,6 +230,7 @@ for (const directory of ["src", "dist"]) {
                 };
               },
             };
+          }
           if (
             name === "./scenarios/MapboxNative.js" ||
             name === "./scenarios/MaplibreNative.js"
@@ -213,13 +246,14 @@ for (const directory of ["src", "dist"]) {
           if (
             name === "@rnmapbox/maps" ||
             name === "@maplibre/maplibre-react-native"
-          )
+          ) {
             return {
               Camera:
                 sdkCameras[name === "@rnmapbox/maps" ? "mapbox" : "maplibre"][
                   condition === "import" ? "esm" : "cjs"
                 ],
             };
+          }
           throw new Error(`Unexpected acceptance dependency: ${name}`);
         }
       );
@@ -289,11 +323,12 @@ for (const directory of ["src", "dist"]) {
       },
     });
     const module = evaluate(directory, "acceptance.native.tsx", (name) => {
-      if (name === "react-native")
+      if (name === "react-native") {
         return {
           Text: ({ children }) => createElement("span", null, children),
         };
-      if (name === "./scenarios/tf10-camera-observer.js")
+      }
+      if (name === "./scenarios/tf10-camera-observer.js") {
         return {
           observeAcceptanceCamera: (_scenario, selected, cameras) => {
             expect(cameras[selected]).toBeDefined();
@@ -303,13 +338,19 @@ for (const directory of ["src", "dist"]) {
             };
           },
         };
-      if (name === "./scenarios/MapboxNative.js") return pendingMapbox;
-      if (name === "./scenarios/MaplibreNative.js") return scene("maplibre");
+      }
+      if (name === "./scenarios/MapboxNative.js") {
+        return pendingMapbox;
+      }
+      if (name === "./scenarios/MaplibreNative.js") {
+        return scene("maplibre");
+      }
       if (
         name === "@rnmapbox/maps" ||
         name === "@maplibre/maplibre-react-native"
-      )
+      ) {
         return { Camera: {} };
+      }
       throw new Error(`Unexpected acceptance dependency: ${name}`);
     });
     let mounted;
@@ -356,11 +397,12 @@ for (const directory of ["src", "dist"]) {
         directory,
         "acceptance.native.tsx",
         (name, condition) => {
-          if (name === "react-native")
+          if (name === "react-native") {
             return {
               Text: ({ children }) => createElement("span", null, children),
             };
-          if (name === "./scenarios/tf10-camera-observer.js")
+          }
+          if (name === "./scenarios/tf10-camera-observer.js") {
             return {
               observeAcceptanceCamera: (_scenario, backend, cameras) => {
                 expect(Object.keys(cameras)).toEqual([backend]);
@@ -368,6 +410,7 @@ for (const directory of ["src", "dist"]) {
                 return () => steps.push(`retire:${backend}`);
               },
             };
+          }
           if (name === "@rnmapbox/maps") {
             expect(condition).toBe("import");
             return pending;
@@ -410,8 +453,11 @@ for (const directory of ["src", "dist"]) {
         );
       });
       await act(async () => {
-        if (settlement === "resolve") resolveCamera({ Camera: {} });
-        else rejectCamera(new Error("Retired SDK import failed"));
+        if (settlement === "resolve") {
+          resolveCamera({ Camera: {} });
+        } else {
+          rejectCamera(new Error("Retired SDK import failed"));
+        }
       });
       expect(steps).not.toContain("observe:mapbox");
       expect(steps).not.toContain("scene:mapbox");
@@ -439,16 +485,18 @@ for (const directory of ["src", "dist"]) {
         directory,
         "acceptance.native.tsx",
         (name, condition) => {
-          if (name === "react-native")
+          if (name === "react-native") {
             return {
               Text: ({ children }) => createElement("span", null, children),
             };
-          if (name === "./scenarios/tf10-camera-observer.js")
+          }
+          if (name === "./scenarios/tf10-camera-observer.js") {
             return {
               observeAcceptanceCamera: () => {
                 throw new Error("Observer must not attach");
               },
             };
+          }
           expect(name).toBe("@rnmapbox/maps");
           expect(condition).toBe("import");
           return Promise.reject(new Error("Selected camera import failed"));

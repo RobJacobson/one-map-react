@@ -5,4 +5,4 @@
  * @returns The native style key.
  */
 export const toNativeLayerStyleKey = (key: string): string =>
-  key.replace(/-([a-z])/g, (_match, letter: string) => letter.toUpperCase());
+  key.replaceAll(/-([a-z])/g, (_match, letter: string) => letter.toUpperCase());

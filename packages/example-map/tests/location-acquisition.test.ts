@@ -4,6 +4,9 @@ import {
   acquireLocation,
   locationPosition,
 } from "../src/scenarios/location-acquisition.js";
+
+const noop = (): void => {};
+
 afterEach(() => vi.useRealTimers());
 test("one-shot synchronous success releases exactly once and ignores late failures", async () => {
   const release = vi.fn();
@@ -32,7 +35,8 @@ test("one-shot setup rejection and pre-abort acquire no leaked work", async () =
 test("deadline and abort retire only their own work, suppressing stale callbacks", async () => {
   vi.useFakeTimers();
   const release = vi.fn();
-  let deliver = (_position: { lngLat: readonly [number, number] }) => {};
+  let deliver: (_position: { lngLat: readonly [number, number] }) => void =
+    noop;
   const request = acquireLocation(
     (success) => {
       deliver = success;
@@ -61,7 +65,7 @@ test("conversion retains measured units, MapLibre iOS epoch seconds, and rejects
   };
   expect(locationPosition(raw, "maplibre", "ios")).toMatchObject({
     lngLat: [1, 2],
-    timestamp: 1000000,
+    timestamp: 1_000_000,
     course: 45,
     altitude: -20,
     speed: undefined,
@@ -71,10 +75,11 @@ test("conversion retains measured units, MapLibre iOS epoch seconds, and rejects
   for (const invalid of [
     null,
     {},
-    { coords: { longitude: NaN, latitude: 2 } },
+    { coords: { longitude: Number.NaN, latitude: 2 } },
     { coords: { longitude: 0, latitude: 91 } },
-  ])
+  ]) {
     expect(() => locationPosition(invalid, "browser")).toThrow();
+  }
 });
 
 test.each(["setup", "cleanup"])(
@@ -83,7 +88,9 @@ test.each(["setup", "cleanup"])(
     await expect(
       acquireLocation((success) => {
         success({ lngLat: [1, 2] });
-        if (failure === "setup") throw new Error("setup");
+        if (failure === "setup") {
+          throw new Error("setup");
+        }
         return () => {
           throw new Error("cleanup");
         };

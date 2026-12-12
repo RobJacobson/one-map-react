@@ -1,18 +1,16 @@
+import type { ViewState } from "one-map-react";
 import { useEffect, useRef, useState } from "react";
 
 import { emptyStyle, initialViewState } from "./map-fixture.js";
 import { renderRouteSource } from "./render-route-source.js";
-import {
-  coordinateTuple,
-  type SceneMap,
-  type WebSceneComponents,
-} from "./scene-components.js";
+import { coordinateTuple } from "./scene-components.js";
+import type { SceneMap, WebSceneComponents } from "./scene-components.js";
 
 declare global {
   interface Window {
     /** Public-ref observations for the actual attached lifecycle map. */
     __oneMapLifecycle?: {
-      readonly camera: () => Promise<import("one-map-react").ViewState>;
+      readonly camera: () => Promise<ViewState>;
       readonly routeFeatures: () => Promise<number>;
     };
   }
@@ -76,7 +74,9 @@ export const WebLifecycleApp = ({ components }: WebLifecycleAppProps) => {
   useEffect(() => {
     const probe = {
       camera: async () => {
-        if (!mapRef.current) throw new Error("Lifecycle map is detached.");
+        if (!mapRef.current) {
+          throw new Error("Lifecycle map is detached.");
+        }
         const map = mapRef.current;
         const [center, zoom, bearing, pitch] = await Promise.all([
           map.getCenter(),
@@ -88,7 +88,9 @@ export const WebLifecycleApp = ({ components }: WebLifecycleAppProps) => {
         return { longitude, latitude, zoom, bearing, pitch };
       },
       routeFeatures: async () => {
-        if (!mapRef.current) throw new Error("Lifecycle map is detached.");
+        if (!mapRef.current) {
+          throw new Error("Lifecycle map is detached.");
+        }
         return (
           await mapRef.current.queryRenderedFeatures(undefined, {
             layers: ["route-line"],
@@ -98,11 +100,14 @@ export const WebLifecycleApp = ({ components }: WebLifecycleAppProps) => {
     };
     window.__oneMapLifecycle = probe;
     return () => {
-      if (window.__oneMapLifecycle === probe) delete window.__oneMapLifecycle;
+      if (window.__oneMapLifecycle === probe) {
+        delete window.__oneMapLifecycle;
+      }
     };
   }, [generation]);
 
   useEffect(() => {
+    // oxlint-disable-next-line eslint/no-console -- Preserve the acceptance scenario’s console output.
     console.log(status);
   }, [status]);
 
@@ -239,7 +244,9 @@ export const WebLifecycleApp = ({ components }: WebLifecycleAppProps) => {
           noteCanvas("loads");
         }}
         onIdle={() => {
-          if (styleObserved.current === generation) return;
+          if (styleObserved.current === generation) {
+            return;
+          }
           styleObserved.current = generation;
           noteCanvas("styles");
         }}
@@ -247,6 +254,7 @@ export const WebLifecycleApp = ({ components }: WebLifecycleAppProps) => {
           noteCanvas("errors");
         }}
         onMove={(event) => {
+          // oxlint-disable-next-line eslint/no-console -- Preserve the acceptance scenario’s console output.
           console.log(
             event.originalEvent ? "user" : "unknown",
             event.viewState
@@ -259,10 +267,7 @@ export const WebLifecycleApp = ({ components }: WebLifecycleAppProps) => {
   );
 };
 
-const smokeSearch = (): {
-  readonly mode: SmokeMode;
-  readonly auto: boolean;
-} => {
+const smokeSearch = () => {
   const params = new URLSearchParams(window.location.search);
   const value = params.get("tf03");
   const mode: SmokeMode = value === "reuse" || value === "gl" ? value : "route";
@@ -319,13 +324,8 @@ const drawingContext = (
   return record?.gl;
 };
 
-const attachedCanvas = (): HTMLCanvasElement | null => {
-  const canvas = document.querySelector(
-    ".mapboxgl-canvas, .maplibregl-canvas, canvas"
-  );
-
-  return canvas instanceof HTMLCanvasElement ? canvas : null;
-};
+const attachedCanvas = (): HTMLCanvasElement | null =>
+  document.querySelector("canvas");
 
 const canvasIdentityFor = (
   canvas: HTMLCanvasElement | null,

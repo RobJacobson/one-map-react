@@ -1,5 +1,6 @@
 import { render, renderHook } from "@testing-library/react";
-import { forwardRef, type ReactNode, StrictMode } from "react";
+import { forwardRef, StrictMode } from "react";
+import type { ReactNode } from "react";
 import { describe, expect, test } from "vite-plus/test";
 
 import {
@@ -15,6 +16,7 @@ import { createNativeMapBinding } from "../src/facade/native-map.js";
 const FakeMap = forwardRef<MapRef, NativeMapInputs>(({ children }, _ref) => (
   <>{children}</>
 ));
+FakeMap.displayName = "FakeMap";
 const { Map: NativeMap, Source } = createNativeMapBinding(FakeMap, {
   backend: "mapbox-native",
   Source: () => null,
@@ -23,11 +25,7 @@ const { Map: NativeMap, Source } = createNativeMapBinding(FakeMap, {
   Marker: () => null,
 });
 
-const Probe = ({
-  options,
-}: {
-  readonly options: Readonly<Record<string, unknown>>;
-}) => {
+const Probe = ({ options }: { readonly options: object }) => {
   useStableOptions('Source "routes"', options);
 
   return null;
@@ -100,21 +98,23 @@ describe("useStableOptions", () => {
   });
 });
 
-describe("source creation option families", () => {
-  const tree = (source: ReactNode) => (
-    <NativeMap mapStyle={emptyStyle} initialViewState={initialViewState}>
-      {source}
-    </NativeMap>
-  );
+const renderStableSourceScene = (source: ReactNode) => (
+  <NativeMap mapStyle={emptyStyle} initialViewState={initialViewState}>
+    {source}
+  </NativeMap>
+);
 
+describe("source creation option families", () => {
   test("geojson data may change without remounting", () => {
     const rendered = render(
-      tree(<Source id="routes" type="geojson" data={routes} />)
+      renderStableSourceScene(
+        <Source id="routes" type="geojson" data={routes} />
+      )
     );
 
     expect(() =>
       rendered.rerender(
-        tree(
+        renderStableSourceScene(
           <Source
             id="routes"
             type="geojson"
@@ -127,12 +127,16 @@ describe("source creation option families", () => {
 
   test("geojson creation options throw when changed", () => {
     const rendered = render(
-      tree(<Source id="routes" type="geojson" data={routes} cluster={false} />)
+      renderStableSourceScene(
+        <Source id="routes" type="geojson" data={routes} cluster={false} />
+      )
     );
 
     expect(() =>
       rendered.rerender(
-        tree(<Source id="routes" type="geojson" data={routes} cluster />)
+        renderStableSourceScene(
+          <Source id="routes" type="geojson" data={routes} cluster />
+        )
       )
     ).toThrow('Source "routes" changed the creation option "cluster".');
   });
@@ -140,7 +144,7 @@ describe("source creation option families", () => {
   test("geojson clusterMinPoints and promoteId are creation options while data may update", () => {
     const updated = { type: "FeatureCollection", features: [] } as const;
     const minPointsView = render(
-      tree(
+      renderStableSourceScene(
         <Source
           id="points"
           type="geojson"
@@ -154,7 +158,7 @@ describe("source creation option families", () => {
 
     expect(() =>
       minPointsView.rerender(
-        tree(
+        renderStableSourceScene(
           <Source
             id="points"
             type="geojson"
@@ -169,7 +173,7 @@ describe("source creation option families", () => {
 
     expect(() =>
       minPointsView.rerender(
-        tree(
+        renderStableSourceScene(
           <Source
             id="points"
             type="geojson"
@@ -185,7 +189,7 @@ describe("source creation option families", () => {
     );
 
     const promoteView = render(
-      tree(
+      renderStableSourceScene(
         <Source
           id="promoted"
           type="geojson"
@@ -199,7 +203,7 @@ describe("source creation option families", () => {
 
     expect(() =>
       promoteView.rerender(
-        tree(
+        renderStableSourceScene(
           <Source
             id="promoted"
             type="geojson"
@@ -221,7 +225,7 @@ describe("source creation option families", () => {
       [-122.5, 47.4],
     ] as const;
     const rendered = render(
-      tree(
+      renderStableSourceScene(
         <Source
           id="overlay"
           type="image"
@@ -233,7 +237,7 @@ describe("source creation option families", () => {
 
     expect(() =>
       rendered.rerender(
-        tree(
+        renderStableSourceScene(
           <Source
             id="overlay"
             type="image"
@@ -247,12 +251,14 @@ describe("source creation option families", () => {
 
   test("vector creation options throw when changed", () => {
     const rendered = render(
-      tree(<Source id="tiles" type="vector" url="https://example.com/t.json" />)
+      renderStableSourceScene(
+        <Source id="tiles" type="vector" url="https://example.com/t.json" />
+      )
     );
 
     expect(() =>
       rendered.rerender(
-        tree(
+        renderStableSourceScene(
           <Source id="tiles" type="vector" url="https://example.com/u.json" />
         )
       )
@@ -289,13 +295,7 @@ describe("changedOptionKey", () => {
     ).toBeUndefined();
   });
 
-  const cases: ReadonlyArray<
-    readonly [
-      Record<string, unknown>,
-      Record<string, unknown>,
-      string | undefined,
-    ]
-  > = [
+  const cases: ReadonlyArray<readonly [object, object, string | undefined]> = [
     [{}, {}, undefined],
     [{ a: 1 }, { a: 1 }, undefined],
     [{ a: 1 }, { a: 2 }, "a"],

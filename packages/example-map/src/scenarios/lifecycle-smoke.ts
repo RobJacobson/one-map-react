@@ -1,8 +1,10 @@
 import type { MapErrorEvent, MapRef, MoveEvent } from "one-map-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+type LifecycleMap = Pick<MapRef, "getCenter" | "flyTo">;
+
 interface LifecycleSmokeOptions {
-  readonly mapRef: { readonly current: MapRef | null };
+  readonly mapRef: { readonly current: LifecycleMap | null };
   readonly failureStyleUrl: string;
 }
 
@@ -46,7 +48,7 @@ export const useLifecycleSmoke = ({
   const phaseRef = useRef<SmokePhase>("await-load");
   const errorNote = useRef("none");
   const remountCamera = useRef("pending");
-  const retiredMap = useRef<MapRef | null>(null);
+  const retiredMap = useRef<LifecycleMap | null>(null);
   const [generation, setGeneration] = useState(0);
   const [useFailureStyle, setUseFailureStyle] = useState(false);
   const [phase, setPhase] = useState<SmokePhase>("await-load");
@@ -62,6 +64,7 @@ export const useLifecycleSmoke = ({
       phaseRef.current
     );
 
+    // oxlint-disable-next-line eslint/no-console -- Preserve the acceptance scenario’s console output.
     console.log(next);
     setStatus(next);
   };
@@ -129,6 +132,7 @@ export const useLifecycleSmoke = ({
     const { longitude, latitude } = event.viewState;
     const north = closeTo(longitude, -122.32) && closeTo(latitude, 47.64);
 
+    // oxlint-disable-next-line eslint/no-console -- Preserve the acceptance scenario’s console output.
     console.log(event.origin, event.viewState);
 
     if (phaseRef.current === "await-north" && north) {
@@ -142,10 +146,14 @@ export const useLifecycleSmoke = ({
   };
 
   useEffect(() => {
-    if (phase === "await-remount" || phase === "done") return;
+    if (phase === "await-remount" || phase === "done") {
+      return;
+    }
     const [delay, note] = phaseTimeouts[phase];
     const timer = setTimeout(() => {
-      if (phaseRef.current !== phase) return;
+      if (phaseRef.current !== phase) {
+        return;
+      }
       if (phase !== "await-failure" || errorNote.current === "none") {
         errorNote.current = note;
       }
@@ -164,7 +172,9 @@ export const useLifecycleSmoke = ({
     let active = true;
     let pollTimer: ReturnType<typeof setTimeout> | undefined;
     const readCamera = async () => {
-      if (!active || phaseRef.current !== "await-remount") return;
+      if (!active || phaseRef.current !== "await-remount") {
+        return;
+      }
 
       const map = mapRef.current;
       if (map && map !== retiredMap.current && counts.current.loads >= 2) {
@@ -187,12 +197,15 @@ export const useLifecycleSmoke = ({
         }
       }
 
-      if (active && phaseRef.current === "await-remount")
+      if (active && phaseRef.current === "await-remount") {
         pollTimer = setTimeout(() => void readCamera(), 100);
+      }
     };
     void readCamera();
     const timer = setTimeout(() => {
-      if (!active || phaseRef.current !== "await-remount") return;
+      if (!active || phaseRef.current !== "await-remount") {
+        return;
+      }
 
       active = false;
       clearTimeout(pollTimer);
@@ -200,7 +213,7 @@ export const useLifecycleSmoke = ({
       phaseRef.current = "done";
       setPhase("done");
       publishRef.current();
-    }, 30000);
+    }, 30_000);
 
     return () => {
       active = false;

@@ -2,6 +2,7 @@ import type { SnapshotOptions } from "@rnmapbox/maps";
 import { WrapperSnapshotManager } from "one-map-react/mapbox-native";
 
 import { observationImageUri } from "./capture-rendering.native.js";
+import type { RunnerCommandValue } from "./use-runner-commands.js";
 
 /**
  * Runs the independent snapshot requested by the TF08 application observer.
@@ -9,7 +10,7 @@ import { observationImageUri } from "./capture-rendering.native.js";
  * @returns Observer URI derived from the raw SDK result.
  */
 export const createMapboxSnapshot = async (
-  value: Record<string, unknown>
+  value: RunnerCommandValue
 ): Promise<{ uri: string }> => {
   const output = value.output === "file" ? "file" : "data-url";
   const options: ConstructorParameters<typeof SnapshotOptions>[0] = {

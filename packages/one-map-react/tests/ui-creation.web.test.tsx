@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
-import { forwardRef, type ReactNode, StrictMode } from "react";
+import { createElement, forwardRef, StrictMode } from "react";
+import type { ReactNode } from "react";
 import { describe, expect, test } from "vite-plus/test";
 
 import type { NativeBackend } from "../src/contracts/index.js";
@@ -13,6 +14,7 @@ const style = { version: 8 as const, sources: {}, layers: [] };
 const FakeMap = forwardRef<MapRef, NativeMapInputs>(({ children }, _ref) => (
   <>{children}</>
 ));
+FakeMap.displayName = "FakeMap";
 const Empty = () => null;
 const createFixture = (backend: NativeBackend) =>
   createNativeMapBinding(FakeMap, {
@@ -56,9 +58,11 @@ describe.each<NativeBackend>(["mapbox-native", "maplibre-native"])(
     const { Map: NativeMap, Marker } = createFixture(backend);
     const tree = (children: ReactNode) => (
       <StrictMode>
-        <NativeMap mapStyle={style} initialViewState={camera}>
-          {children}
-        </NativeMap>
+        {createElement(
+          NativeMap,
+          { mapStyle: style, initialViewState: camera },
+          children
+        )}
       </StrictMode>
     );
 
@@ -72,26 +76,27 @@ describe.each<NativeBackend>(["mapbox-native", "maplibre-native"])(
       }
     );
 
+    const renderMarkerOptions = (explicit: boolean) => (
+      <>
+        {createElement(Marker, {
+          longitude: explicit ? 1 : 0,
+          latitude: 0,
+          anchor: explicit ? "bottom" : undefined,
+          renderMode: explicit ? "view" : undefined,
+        })}
+      </>
+    );
+
     test("equivalent defaults work in both directions, and mutable fields remain mutable", () => {
-      const controls = (explicit: boolean) => (
-        <>
-          <Marker
-            longitude={explicit ? 1 : 0}
-            latitude={0}
-            anchor={explicit ? "bottom" : undefined}
-            renderMode={explicit ? "view" : undefined}
-          />
-        </>
-      );
-      const mounted = render(tree(controls(false)));
+      const mounted = render(tree(renderMarkerOptions(false)));
       expect(mounted.getByTestId("marker").getAttribute("data-anchor")).toBe(
         "bottom"
       );
-      mounted.rerender(tree(controls(true)));
+      mounted.rerender(tree(renderMarkerOptions(true)));
       expect(mounted.getByTestId("marker").getAttribute("data-anchor")).toBe(
         "bottom"
       );
-      mounted.rerender(tree(controls(false)));
+      mounted.rerender(tree(renderMarkerOptions(false)));
       expect(mounted.getByTestId("marker").getAttribute("data-anchor")).toBe(
         "bottom"
       );

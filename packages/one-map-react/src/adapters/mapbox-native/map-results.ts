@@ -12,7 +12,7 @@ import { readFinitePair } from "../shared/index.js";
  * @throws When either corner is not a finite longitude and latitude.
  */
 export const boundsFromRnmapboxVisible = (
-  corners: readonly (readonly number[])[]
+  corners: ReadonlyArray<ReadonlyArray<number>>
 ): Bounds => {
   const northeastCorner = corners[0];
   const southwestCorner = corners[1];
@@ -36,7 +36,9 @@ export const boundsFromRnmapboxVisible = (
  * @throws When the result is nonnumeric or non-finite.
  */
 export const normalizeElevation = (value: unknown): number | null => {
-  if (value == null) return null;
+  if (value === null || value === undefined) {
+    return null;
+  }
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new Error("Terrain elevation must be finite meters or null.");
   }

@@ -54,6 +54,7 @@ try {
 } finally {
   rmSync(directory, { recursive: true, force: true });
 }
-console.log(
-  "PASS frozen package options: defaults, scoped exact versions and invalid input"
+process.stdout.write(
+  "PASS frozen package options: defaults, scoped exact versions and invalid input" +
+    "\n"
 );
