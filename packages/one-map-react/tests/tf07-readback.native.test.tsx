@@ -22,6 +22,7 @@ jest.mock("../../../packages/example-map/src/scenarios/Tf07Scene.js", () => ({
 
 const components = createNativeSceneFixture();
 
+// The first render lazily loads React Native components on the cold CI runner.
 test("renderer reads expose fresh receipts even when observations do not change", async () => {
   const fetchSpy = jest
     .spyOn(globalThis, "fetch")
@@ -48,4 +49,4 @@ test("renderer reads expose fresh receipts even when observations do not change"
   } finally {
     fetchSpy.mockRestore();
   }
-});
+}, 15_000);
