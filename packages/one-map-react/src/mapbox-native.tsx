@@ -12,7 +12,7 @@ import type {
   LayerProps,
   LegacyLight,
   StyleTransition,
-  Terrain,
+  Terrain as TerrainOptions,
 } from "./contracts/index.js";
 import type { NativeMapInputs } from "./contracts/index.js";
 export type {
@@ -207,7 +207,7 @@ export interface NativeStyleDocument extends StyleDocument {
   /** Sprite URL. */
   readonly sprite?: string;
   /** Terrain definition. */
-  readonly terrain?: Terrain;
+  readonly terrain?: TerrainOptions;
   /** Legacy light. */
   readonly light?: LegacyLight;
   /** Native projection. */
