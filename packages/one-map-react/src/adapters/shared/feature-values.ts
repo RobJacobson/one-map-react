@@ -10,7 +10,7 @@ type MutableFeatureStateValue =
   | boolean
   | number
   | string
-  | MutableFeatureStateValue[]
+  | Array<MutableFeatureStateValue>
   | MutableFeatureState;
 
 interface MutableFeatureState {
@@ -33,7 +33,7 @@ interface MutableFeatureState {
 export const featuresFromWrapper = (
   value: unknown,
   operation: string
-): readonly GeoJsonFeature[] => {
+): ReadonlyArray<GeoJsonFeature> => {
   const features = featureArrayFromWrapper(value, operation);
   assertFeatures(features, operation);
   return features;
@@ -56,7 +56,7 @@ export const assertFeatureIdentifier = (
     );
   }
 
-  const source = identifier.source;
+  const source = "source" in identifier ? identifier.source : undefined;
 
   if (typeof source !== "string" || source.length === 0) {
     throw new Error(
@@ -64,13 +64,14 @@ export const assertFeatureIdentifier = (
     );
   }
 
-  const id = identifier.id;
+  const id = "id" in identifier ? identifier.id : undefined;
 
   if (typeof id !== "string" && typeof id !== "number") {
     throw new Error("A feature identifier must carry a string or number id.");
   }
 
-  const sourceLayer = identifier.sourceLayer;
+  const sourceLayer =
+    "sourceLayer" in identifier ? identifier.sourceLayer : undefined;
 
   return sourceLayer === undefined
     ? { source, id }
@@ -109,7 +110,7 @@ export const requireSourceLayerName = (sourceLayer: unknown): string => {
  * (`bigint`, `function`, or `symbol`).
  */
 export const copyValidatedFeatureState = (
-  state: FeatureState
+  state: unknown
 ): MutableFeatureState => {
   if (!isNonArrayRecord(state)) {
     throw new Error("Feature state must be an object.");
@@ -142,15 +143,21 @@ export const featureStateFromWrapper = (value: unknown): FeatureState => {
 const featureArrayFromWrapper = (
   value: unknown,
   operation: string
-): readonly unknown[] => {
+): ReadonlyArray<unknown> => {
   if (value === undefined || value === null) {
     throw new Error(`${operation} returned no result.`);
   }
 
-  if (Array.isArray(value)) return value;
+  if (Array.isArray(value)) {
+    return value;
+  }
 
-  if (isRecord(value) && value.type === "FeatureCollection") {
-    const features = value.features;
+  if (
+    isRecord(value) &&
+    "type" in value &&
+    value.type === "FeatureCollection"
+  ) {
+    const features = "features" in value ? value.features : undefined;
 
     if (!Array.isArray(features)) {
       throw new Error(
@@ -167,9 +174,9 @@ const featureArrayFromWrapper = (
 };
 
 function assertFeatures(
-  features: readonly unknown[],
+  features: ReadonlyArray<unknown>,
   operation: string
-): asserts features is readonly GeoJsonFeature[] {
+): asserts features is ReadonlyArray<GeoJsonFeature> {
   const index = firstInvalidArrayIndex(features, isFeature);
 
   if (index !== undefined) {
@@ -180,23 +187,41 @@ function assertFeatures(
 }
 
 const isFeature = (value: unknown): value is GeoJsonFeature => {
-  if (!isNonArrayRecord(value) || value.type !== "Feature") return false;
+  if (
+    !isNonArrayRecord(value) ||
+    !("type" in value) ||
+    value.type !== "Feature"
+  ) {
+    return false;
+  }
 
-  const { id, source, sourceLayer, properties, geometry } = value;
+  const id = "id" in value ? value.id : undefined;
+  const source = "source" in value ? value.source : undefined;
+  const sourceLayer = "sourceLayer" in value ? value.sourceLayer : undefined;
+  const properties = "properties" in value ? value.properties : undefined;
+  const geometry = "geometry" in value ? value.geometry : undefined;
 
   return (
     (id === undefined || typeof id === "string" || typeof id === "number") &&
     (source === undefined || typeof source === "string") &&
     (sourceLayer === undefined || typeof sourceLayer === "string") &&
-    (properties == null || isNonArrayRecord(properties)) &&
+    (properties === null ||
+      properties === undefined ||
+      isNonArrayRecord(properties)) &&
     isGeometry(geometry)
   );
 };
 
 const isGeometry = (value: unknown): value is GeoJsonGeometry => {
-  if (!isNonArrayRecord(value) || typeof value.type !== "string") return false;
+  if (
+    !isNonArrayRecord(value) ||
+    !("type" in value) ||
+    typeof value.type !== "string"
+  ) {
+    return false;
+  }
 
-  const { geometries } = value;
+  const geometries = "geometries" in value ? value.geometries : undefined;
 
   return (
     geometries === undefined ||
@@ -206,28 +231,33 @@ const isGeometry = (value: unknown): value is GeoJsonGeometry => {
 };
 
 const firstInvalidArrayIndex = (
-  values: readonly unknown[],
+  values: ReadonlyArray<unknown>,
   isItem: (value: unknown) => boolean
 ): number | undefined => {
   for (let index = 0; index < values.length; index += 1) {
-    if (!Object.hasOwn(values, index) || !isItem(values[index])) return index;
+    if (!Object.hasOwn(values, index) || !isItem(values[index])) {
+      return index;
+    }
   }
 
   return undefined;
 };
 
-function assertStateRecord(
-  record: Record<string, unknown>
-): asserts record is FeatureState {
+function assertStateRecord<Value extends object>(
+  record: Value
+): asserts record is Value & FeatureState {
   for (const key of Object.keys(record)) {
-    if (!isStateValue(record[key])) throw invalidStateError(key);
+    const value = isRecord(record) ? record[key] : undefined;
+    if (!isStateValue(value)) {
+      throw invalidStateError(key);
+    }
   }
 }
 
-const isPlainStateRecord = (
-  value: unknown
-): value is Record<string, unknown> => {
-  if (!isNonArrayRecord(value)) return false;
+const isPlainStateRecord = (value: unknown): value is object => {
+  if (!isNonArrayRecord(value)) {
+    return false;
+  }
 
   // Accept plain bridge data even when its Object.prototype is from another realm.
   const prototype: unknown = Object.getPrototypeOf(value);
@@ -239,7 +269,9 @@ const isPlainStateRecord = (
 };
 
 const isStateValue = (value: unknown): value is FeatureStateValue => {
-  if (isStateScalar(value)) return true;
+  if (isStateScalar(value)) {
+    return true;
+  }
 
   if (Array.isArray(value)) {
     return firstInvalidArrayIndex(value, isStateValue) === undefined;
@@ -268,7 +300,7 @@ const copyStateValue = (
 
   if (Array.isArray(value)) {
     const { length } = value;
-    const copied: MutableFeatureStateValue[] = [];
+    const copied: Array<MutableFeatureStateValue> = [];
 
     // Array methods skip holes, and Object.hasOwn blocks inherited indices.
     for (let index = 0; index < length; index += 1) {
@@ -289,8 +321,8 @@ const copyStateValue = (
   throw invalidStateError(topKey);
 };
 
-const copyRecord = (
-  record: Record<string, unknown>,
+const copyRecord = <RecordValue extends object>(
+  record: RecordValue,
   topKey?: string
 ): MutableFeatureState => {
   const copyEntry = ([key, value]: [string, unknown]): [
@@ -300,5 +332,5 @@ const copyRecord = (
   return Object.fromEntries(Object.entries(record).map(copyEntry));
 };
 
-const isNonArrayRecord = (value: unknown): value is Record<string, unknown> =>
+const isNonArrayRecord = (value: unknown): value is object =>
   isRecord(value) && !Array.isArray(value);

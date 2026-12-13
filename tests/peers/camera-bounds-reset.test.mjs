@@ -13,7 +13,9 @@ const maplibre = resolve(
 );
 
 if (process.platform !== "darwin") {
-  console.log("SKIP native bounds method regression: requires Xcode.");
+  process.stdout.write(
+    "SKIP native bounds method regression: requires Xcode." + "\n"
+  );
   process.exit(0);
 }
 
@@ -32,9 +34,11 @@ const section = (root, file, start, end) => {
 const run = (command, args) => {
   const result = spawnSync(command, args, {
     encoding: "utf8",
-    timeout: 60000,
+    timeout: 60_000,
   });
-  if (result.error) throw result.error;
+  if (result.error) {
+    throw result.error;
+  }
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
 };
 
@@ -609,17 +613,19 @@ fun main() {
 }
 `
   );
-  console.log(
-    "PASS actual Swift and Objective-C++ camera methods: set, replace, clear and reapply; unrelated limits preserved."
+  process.stdout.write(
+    "PASS actual Swift and Objective-C++ camera methods: set, replace, clear and reapply; unrelated limits preserved." +
+      "\n"
   );
   if (runKotlin) {
     runKotlin([kotlinFile], join(temporary, "bounds.jar"));
-    console.log(
-      "PASS actual Kotlin camera bounds, zoom limit, and padding methods."
+    process.stdout.write(
+      "PASS actual Kotlin camera bounds, zoom limit, and padding methods." +
+        "\n"
     );
   }
-  console.log(
-    "SDK boundaries are stubbed; renderer acceptance remains separate."
+  process.stdout.write(
+    "SDK boundaries are stubbed; renderer acceptance remains separate." + "\n"
   );
 } finally {
   rmSync(temporary, { recursive: true, force: true });

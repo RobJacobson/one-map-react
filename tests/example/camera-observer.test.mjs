@@ -67,8 +67,8 @@ assert.throws(
 assert.equal(state.events.at(-1).phase, "rejected");
 assert.equal(state.pending.size, 0);
 assert.throws(() => observeCameraDispatch({}, "jumpTo"), /forwardRef/);
-console.log(
-  "Camera observer preserves real arguments, returns, failures, refs and pending interleavings."
+process.stdout.write(
+  "Camera observer preserves real arguments, returns, failures, refs and pending interleavings.\n"
 );
 
 let actualProps;
@@ -99,14 +99,15 @@ assert.equal(modernRef.current.setCamera(command), undefined);
 await Promise.resolve();
 assert.equal(state.events.at(-1).phase, "acknowledged");
 assert.equal(state.pending.size, 0);
-console.log(
-  "Camera observer also supports the exact MapLibre memo/ref-prop shape."
+process.stdout.write(
+  "Camera observer also supports the exact MapLibre memo/ref-prop shape.\n"
 );
+
+const original = () => null;
 
 // Scenario activation observes only its selected camera and restores it on retirement.
 for (const engine of ["mapbox", "maplibre"]) {
   for (const scenario of ["tf09", "tf08", "tf03"]) {
-    const original = () => null;
     const cameras = {
       mapbox: { render: original },
       maplibre: { type: original },
@@ -126,8 +127,8 @@ for (const engine of ["mapbox", "maplibre"]) {
     assert.equal(cameras.maplibre.type, original);
   }
 }
-console.log(
-  "PASS native scenario camera observer selects one SDK, skips unrelated screens and restores wrapper components on retirement."
+process.stdout.write(
+  "PASS native scenario camera observer selects one SDK, skips unrelated screens and restores wrapper components on retirement.\n"
 );
 
 // Retired async acknowledgments must not pollute the next scenario's observations.
@@ -157,8 +158,8 @@ const count = state.nextId;
 await lateRef.current.setCamera({ center: [2, 2] });
 assert.equal(state.nextId, count);
 assert.equal(state.pending.size, 0);
-console.log(
-  "PASS retired camera acknowledgments and stale refs do not enter a replacement scenario's test observations."
+process.stdout.write(
+  "PASS retired camera acknowledgments and stale refs do not enter a replacement scenario's test observations.\n"
 );
 
 const cleanupCamera = { render: () => null };
@@ -169,8 +170,8 @@ const activeRender = cleanupCamera.render;
 firstStop();
 assert.equal(cleanupCamera.render, activeRender);
 secondStop();
-console.log(
-  "PASS repeated old cleanup cannot remove a new scenario's camera observer."
+process.stdout.write(
+  "PASS repeated old cleanup cannot remove a new scenario's camera observer.\n"
 );
 
 assert.throws(
@@ -178,6 +179,6 @@ assert.throws(
   /Selected acceptance camera is not attached/
 );
 assert.doesNotThrow(() => observeAcceptanceCamera("tf08", "mapbox", {})());
-console.log(
-  "PASS only the rendering scenario requires its selected camera; unrelated scenarios need no SDK camera."
+process.stdout.write(
+  "PASS only the rendering scenario requires its selected camera; unrelated scenarios need no SDK camera.\n"
 );

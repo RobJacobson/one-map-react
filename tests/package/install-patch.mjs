@@ -58,8 +58,9 @@ export const installConsumerPatch = (consumer, peer, run) => {
       );
     }
   }
-  console.log(
-    `PATCH ${peer}@${version}: candidate ${filename}, ${files.length} repaired files verified`
+  process.stdout.write(
+    `PATCH ${peer}@${version}: candidate ${filename}, ${files.length} repaired files verified` +
+      "\n"
   );
   return { files, peerRoot };
 };
@@ -67,7 +68,9 @@ export const installConsumerPatch = (consumer, peer, run) => {
 /** Resolves the selected wrapper through react-map-gl when it is transitive. */
 const resolvePeerRoot = (consumer, peer) => {
   const modules = join(consumer, "node_modules");
-  if (!peer.startsWith("@vis.gl/")) return join(modules, peer);
+  if (!peer.startsWith("@vis.gl/")) {
+    return join(modules, peer);
+  }
 
   const wrapperRoot = realpathSync(join(modules, "react-map-gl"));
   const resolvePeer = createRequire(join(wrapperRoot, "package.json"));
@@ -76,7 +79,9 @@ const resolvePeerRoot = (consumer, peer) => {
     const manifest = join(directory, "package.json");
     if (existsSync(manifest)) {
       const { name } = JSON.parse(readFileSync(manifest, "utf8"));
-      if (name === peer) return directory;
+      if (name === peer) {
+        return directory;
+      }
     }
     directory = dirname(directory);
   }

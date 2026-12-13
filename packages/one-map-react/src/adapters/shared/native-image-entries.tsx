@@ -1,4 +1,5 @@
-import { Fragment, type ReactElement } from "react";
+import { Fragment } from "react";
+import type { ReactElement } from "react";
 
 import type {
   ImageEntry,

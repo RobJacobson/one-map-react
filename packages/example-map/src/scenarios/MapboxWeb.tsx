@@ -1,14 +1,39 @@
-import * as renderer from "react-map-gl/mapbox";
+import {
+  AttributionControl,
+  FullscreenControl,
+  GeolocateControl,
+  Layer,
+  Map as WebMap,
+  Marker,
+  NavigationControl,
+  Popup,
+  ScaleControl,
+  Source,
+  useMap,
+} from "react-map-gl/mapbox";
 import type { MapRef } from "react-map-gl/mapbox";
 
 import {
   createWebAcceptance,
   readWebNamedRendering,
 } from "./WebAcceptanceScene.js";
-import { type Tf09Media, renderMediaLayers } from "./WebTf09Media.js";
+import type { WebNamedMap } from "./WebAcceptanceScene.js";
+import { renderMediaLayers } from "./WebTf09Media.js";
+import type { Tf09Media } from "./WebTf09Media.js";
 
 /** Exercises selected rendering and TF10 ref paths against the actual attached map. */
-export const namedRendering = async (selected: MapRef) => {
+export const namedRendering = async (
+  selected: WebNamedMap &
+    Pick<
+      MapRef,
+      | "setRain"
+      | "setSnow"
+      | "setScaleFactor"
+      | "getRain"
+      | "getSnow"
+      | "getScaleFactor"
+    >
+) => {
   const tf10 = readWebNamedRendering(selected);
   selected.setRain({ density: 0 });
   selected.setSnow({ density: 0 });
@@ -23,28 +48,41 @@ export const namedRendering = async (selected: MapRef) => {
 
 const renderMedia = (media: Tf09Media) => (
   <>
-    <renderer.Source
+    <Source
       id="canvas"
       type="canvas"
       canvas={media.canvas}
       animate={false}
       coordinates={media.coordinates}
     >
-      <renderer.Layer
-        id="canvas-layer"
-        type="raster"
-        paint={{ "raster-opacity": 1 }}
-      />
-    </renderer.Source>
+      <Layer id="canvas-layer" type="raster" paint={{ "raster-opacity": 1 }} />
+    </Source>
     {renderMediaLayers(renderer, media)}
   </>
 );
+
+const renderer = {
+  AttributionControl,
+  FullscreenControl,
+  get GeolocateControl() {
+    return GeolocateControl;
+  },
+  Layer,
+  Map: WebMap,
+  Marker,
+  NavigationControl,
+  get Popup() {
+    return Popup;
+  },
+  ScaleControl,
+  Source,
+};
 
 /** Browser acceptance entry for the selected Mapbox or MapLibre renderer. */
 export const App = createWebAcceptance({
   backend: "mapbox-web",
   renderer,
-  useMap: renderer.useMap,
+  useMap,
   namedRendering,
   renderMedia,
 });

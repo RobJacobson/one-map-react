@@ -7,8 +7,8 @@ import {
   toNativeLayerStyleKey,
 } from "../shared/index.js";
 
-const hasDefinedOwn = (value: object, key: string): boolean =>
-  Object.hasOwn(value, key) && Reflect.get(value, key) !== undefined;
+const hasDefinedOwn = (value: unknown, key: string): boolean =>
+  isRecord(value) && Object.hasOwn(value, key) && value[key] !== undefined;
 
 /**
  * Rejects formatting modifiers silently ignored by the pinned native parser.
@@ -18,7 +18,9 @@ const hasDefinedOwn = (value: object, key: string): boolean =>
 export const assertMaplibreExpressions = (value: unknown): void => {
   if (Array.isArray(value)) {
     const operator: unknown = value[0];
-    if (operator === "literal") return;
+    if (operator === "literal") {
+      return;
+    }
     if (
       operator === "number-format" &&
       isRecord(value[2]) &&
@@ -36,8 +38,9 @@ export const assertMaplibreExpressions = (value: unknown): void => {
         index >= 2 &&
         index < value.length - 1 &&
         index % 2 === 0
-      )
+      ) {
         continue;
+      }
       const member: unknown = value[index];
       if (operator === "format") {
         const isOptionsObject = isRecord(member) && !Array.isArray(member);
@@ -56,8 +59,9 @@ export const assertMaplibreExpressions = (value: unknown): void => {
       assertMaplibreExpressions(member);
     }
   } else if (isRecord(value)) {
-    for (const member of Object.values(value))
+    for (const member of Object.values(value)) {
       assertMaplibreExpressions(member);
+    }
   }
 };
 
@@ -80,16 +84,20 @@ export const assertMaplibreLayerStyle = (layer: NativeLayerValues): void => {
     [layer.layout, unsupportedLayoutKeys],
     [layer.style, unsupportedLegacyStyleKeys],
   ] as const) {
-    if (!isRecord(values)) continue;
+    if (!isRecord(values)) {
+      continue;
+    }
     for (const key of keys) {
-      if (hasDefinedOwn(values, key))
+      if (hasDefinedOwn(values, key)) {
         throw new Error(
           `Layer property "${key}" is unsupported by the pinned MapLibre Native SDK. Raster layers can use legacy style.rasterResampling; basic symbol overlap uses iconAllowOverlap/textAllowOverlap.`
         );
+      }
     }
   }
-  for (const value of [layer.paint, layer.layout, layer.filter, layer.style])
+  for (const value of [layer.paint, layer.layout, layer.filter, layer.style]) {
     assertMaplibreExpressions(value);
+  }
 };
 
 const unsupportedPaintKeys = [
@@ -116,16 +124,19 @@ export const assertMaplibreStyleRoots = (input: unknown): void => {
     typeof input === "string" && input.trimStart().startsWith("{")
       ? JSON.parse(input)
       : input;
-  if (!isRecord(style)) return;
+  if (!isRecord(style)) {
+    return;
+  }
   // Native SDK android-v13.6.1/ios-v6.31.0 parser.cpp has no transport for these roots.
   for (const key of ["terrain", "sky", "state"]) {
-    if (hasDefinedOwn(style, key))
+    if (hasDefinedOwn(style, key)) {
       throw new Error(
         `Style root "${key}" is unsupported by the pinned MapLibre Native SDK.`
       );
+    }
   }
   if (Object.hasOwn(style, "projection")) {
-    const projection: unknown = Reflect.get(style, "projection");
+    const projection = "projection" in style ? style.projection : undefined;
     if (
       projection !== undefined &&
       (!isRecord(projection) ||
@@ -135,31 +146,43 @@ export const assertMaplibreStyleRoots = (input: unknown): void => {
       throw new Error("MapLibre Native supports only Mercator projection.");
     }
   }
-  if ("light" in style) assertMaplibreExpressions(style.light);
+  if ("light" in style) {
+    assertMaplibreExpressions(style.light);
+  }
   if ("layers" in style && Array.isArray(style.layers)) {
     for (const layer of style.layers) {
-      if (!isRecord(layer)) continue;
+      if (!isRecord(layer)) {
+        continue;
+      }
       assertMaplibreLayerStyle(layer);
     }
   }
   if ("sources" in style && isRecord(style.sources)) {
     for (const source of Object.values(style.sources)) {
-      if (!isRecord(source) || !("type" in source)) continue;
+      if (!isRecord(source) || !("type" in source)) {
+        continue;
+      }
       const unsupported = ["volatile"];
-      if (source.type === "video")
+      if (source.type === "video") {
         throw new Error(
           "Video sources are unsupported by the pinned MapLibre Native SDK."
         );
-      if (source.type === "geojson")
+      }
+      if (source.type === "geojson") {
         unsupported.push("attribution", "generateId", "promoteId", "filter");
-      if (source.type === "vector") unsupported.push("promoteId");
-      if (source.type === "raster-dem")
+      }
+      if (source.type === "vector") {
+        unsupported.push("promoteId");
+      }
+      if (source.type === "raster-dem") {
         unsupported.push("redFactor", "greenFactor", "blueFactor", "baseShift");
+      }
       for (const key of unsupported) {
-        if (hasDefinedOwn(source, key))
+        if (hasDefinedOwn(source, key)) {
           throw new Error(
             `Source option "${key}" is unsupported by the pinned MapLibre Native SDK.`
           );
+        }
       }
     }
   }
@@ -174,12 +197,15 @@ export const assertMaplibreStyleRoots = (input: unknown): void => {
  * @returns The string or URL the wrapper map should receive unchanged.
  * @throws For unsupported roots in the serialized document, or invalid JSON text.
  */
-export const maplibreStyleForNative = (input: unknown): unknown => {
+export function maplibreStyleForNative<Input>(
+  input: Input
+): Input extends object | null ? string : Input;
+export function maplibreStyleForNative<Input>(input: Input): string | Input {
   // Peer Map forwards object styles through JSON.stringify and leaves other values as-is.
   const forwarded = typeof input === "object" ? JSON.stringify(input) : input;
   assertMaplibreStyleRoots(forwarded);
   return forwarded;
-};
+}
 
 /**
  * Validates the light snapshot MapLibre Native will receive.
@@ -196,5 +222,6 @@ export const maplibreLightForNative = (
   const light = snapshotNativeStyleValue(input, options?.omitUndefinedFields);
   assertMaplibreExpressions(light);
   // The snapshot preserves the bridge shape and copies any readonly position tuple.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The snapshot copies readonly light tuples into mutable arrays.
   return light as LightSpecification | undefined;
 };

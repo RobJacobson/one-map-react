@@ -1,11 +1,20 @@
 import { act, fireEvent, render } from "@testing-library/react";
 import type { ViewState } from "one-map-react";
-import * as nativeEntry from "one-map-react/mapbox-native";
+import {
+  Layer,
+  Map as NativeMap,
+  MapProvider,
+  Marker,
+  Source,
+  useMap,
+} from "one-map-react/mapbox-native";
 import type { ReactNode } from "react";
 import { expect, test, vi } from "vite-plus/test";
 
 import { createNativeSceneComponents } from "../src/scenarios/native-scene-components.js";
 import { NativeTf07RetainedScreen } from "../src/scenarios/NativeTf07RetainedScreen.js";
+
+const noop = (): void => {};
 
 const fixture = vi.hoisted(() => ({
   targets: {} as Record<string, ViewState | undefined>,
@@ -15,8 +24,8 @@ const fixture = vi.hoisted(() => ({
     {
       getCenter: () => Promise<readonly [number, number]>;
       getZoom: () => Promise<number>;
-      queryRenderedFeatures: () => Promise<object[]>;
-      project: () => Promise<number[]>;
+      queryRenderedFeatures: () => Promise<Array<object>>;
+      project: () => Promise<Array<number>>;
       jumpTo: () => Promise<void>;
     }
   >,
@@ -31,7 +40,7 @@ vi.mock("react-native", async () => {
       react.useImperativeHandle(
         ref,
         () => ({
-          measureInWindow: (done: (...values: number[]) => void) =>
+          measureInWindow: (done: (...values: Array<number>) => void) =>
             done(0, 100, 300, 250),
         }),
         []
@@ -46,7 +55,11 @@ vi.mock("react-native", async () => {
     Text: ({ children, testID }: { children?: ReactNode; testID?: string }) =>
       react.createElement("span", { "data-testid": testID }, children),
     Button: ({ title, onPress }: { title: string; onPress: () => void }) =>
-      react.createElement("button", { onClick: onPress }, title),
+      react.createElement(
+        "button",
+        { type: "button", onClick: onPress },
+        title
+      ),
     Pressable: ({
       children,
       onPress,
@@ -58,7 +71,7 @@ vi.mock("react-native", async () => {
     }) =>
       react.createElement(
         "button",
-        { onClick: onPress, "aria-label": accessibilityLabel },
+        { type: "button", onClick: onPress, "aria-label": accessibilityLabel },
         children
       ),
     Image: (props: { onLoad: () => void; onError: () => void }) => {
@@ -72,11 +85,10 @@ vi.mock("one-map-react/mapbox-native", async () => {
   const react = await import("react");
   const InMarker = react.createContext(false);
   const InMapProvider = react.createContext(false);
-  const Content = ({ children }: { children?: ReactNode }) => children;
   return {
     MapProvider: ({ children }: { children?: ReactNode }) =>
       react.createElement(InMapProvider.Provider, { value: true }, children),
-    Source: Content,
+    Source: ({ children }: { children?: ReactNode }) => children,
     Layer: () => null,
     Map: react.forwardRef(
       (
@@ -136,19 +148,45 @@ vi.mock("one-map-react/mapbox-native", async () => {
     useMap: () => {
       const inMarker = react.useContext(InMarker);
       const inMapProvider = react.useContext(InMapProvider);
-      if (!inMarker || !inMapProvider)
+      if (!inMarker || !inMapProvider) {
         throw new Error(
           "Named lookup requires MapProvider and the live marker portal."
         );
+      }
       return fixture.maps;
     },
   };
 });
 
-const nativeSceneComponents = createNativeSceneComponents(
-  "mapbox-native",
-  nativeEntry
-);
+const nativeSceneComponents = createNativeSceneComponents("mapbox-native", {
+  Layer,
+  Map: NativeMap,
+  MapProvider,
+  Marker,
+  Source,
+  useMap,
+});
+
+const lastPostBody = (): string => {
+  const body = fixture.post.mock.lastCall?.[1].body;
+  if (body === undefined) {
+    throw new Error("Screen did not publish its readback.");
+  }
+  return body;
+};
+
+interface RetainedObservation {
+  readonly window: { readonly scale: number };
+  readonly a: { readonly bounds: ReadonlyArray<number> };
+  readonly events: Readonly<Record<string, number>>;
+  readonly children: Readonly<
+    Record<"a" | "b", { theme: string; count: number }>
+  >;
+}
+
+interface RetainedReadback {
+  readonly observations: ReadonlyArray<RetainedObservation>;
+}
 
 const mount = () => {
   fixture.maps = {};
@@ -176,9 +214,7 @@ test("both live marker children retain provider/local state and query their own 
     fireEvent.click(view.getByRole("button", { name: "Map B updated 1" }));
   });
   await act(async () => fireEvent.click(view.getByText("Read focus")));
-  const result = JSON.parse(
-    fixture.post.mock.calls.at(-1)?.[1]?.body as string
-  );
+  const result: RetainedReadback = JSON.parse(lastPostBody());
   expect(result.observations[0].children.a).toMatchObject({
     theme: "updated",
     count: 2,
@@ -200,9 +236,13 @@ test("annotation refresh waits for actual delayed image load, ignores retired lo
   const view = mount();
   fireEvent.click(view.getByText("Image"));
   expect(fixture.refresh).not.toHaveBeenCalled();
-  act(() => vi.advanceTimersByTime(200));
+  await act(async () => {
+    vi.advanceTimersByTime(200);
+  });
   const firstImage = fixture.images.at(-1);
-  if (!firstImage) throw new Error("Delayed image did not mount.");
+  if (!firstImage) {
+    throw new Error("Delayed image did not mount.");
+  }
   expect(view.getByAltText("delayed annotation")).toBeTruthy();
   expect(fixture.refresh).not.toHaveBeenCalled();
   await act(async () => firstImage.onLoad());
@@ -211,7 +251,9 @@ test("annotation refresh waits for actual delayed image load, ignores retired lo
   await act(async () => firstImage.onLoad());
   expect(fixture.refresh).toHaveBeenCalledTimes(1);
   view.unmount();
-  act(() => vi.runAllTimers());
+  await act(async () => {
+    vi.runAllTimers();
+  });
   expect(fixture.refresh).toHaveBeenCalledTimes(1);
   vi.useRealTimers();
   vi.unstubAllGlobals();
@@ -219,7 +261,7 @@ test("annotation refresh waits for actual delayed image load, ignores retired lo
 
 test("a newer read or layout invalidation prevents stale renderer batches from publishing", async () => {
   const view = mount();
-  let finish: (value: readonly [number, number]) => void = () => {};
+  let finish: (value: readonly [number, number]) => void = noop;
   fixture.maps["tf07-focus-a"].getCenter = () =>
     new Promise((resolve) => {
       finish = resolve;
@@ -237,7 +279,7 @@ test("a newer read or layout invalidation prevents stale renderer batches from p
 
 test("retired failed reads cannot add an error to the current layout", async () => {
   const view = mount();
-  let reject: (error: Error) => void = () => {};
+  let reject: (error: Error) => void = noop;
   fixture.maps["tf07-focus-a"].getCenter = () =>
     new Promise((_resolve, fail) => {
       reject = fail;
@@ -257,15 +299,21 @@ test("only the latest of overlapping renderer reads is published", async () => {
   const view = mount();
   const pending: Array<(value: readonly [number, number]) => void> = [];
   fixture.maps["tf07-focus-a"].getCenter = () =>
-    new Promise((resolve) => pending.push(resolve));
+    new Promise((resolve) => {
+      pending.push(resolve);
+    });
   fireEvent.click(view.getByText("Read focus"));
   fireEvent.click(view.getByText("Read focus"));
   const current = pending[1];
-  if (!current) throw new Error("Second read did not start.");
+  if (!current) {
+    throw new Error("Second read did not start.");
+  }
   await act(async () => current([-122.34, 47.61]));
   expect(fixture.post).toHaveBeenCalledTimes(1);
   const retired = pending[0];
-  if (!retired) throw new Error("First read did not start.");
+  if (!retired) {
+    throw new Error("First read did not start.");
+  }
   await act(async () => retired([-122.4, 47.7]));
   expect(fixture.post).toHaveBeenCalledTimes(1);
   view.unmount();
@@ -277,9 +325,13 @@ test("a current annotation refresh failure stays observable", async () => {
   const view = mount();
   fixture.refresh.mockRejectedValueOnce(new Error("native annotation failed"));
   fireEvent.click(view.getByText("Image"));
-  act(() => vi.advanceTimersByTime(200));
+  await act(async () => {
+    vi.advanceTimersByTime(200);
+  });
   const current = fixture.images.at(-1);
-  if (!current) throw new Error("Delayed image did not mount.");
+  if (!current) {
+    throw new Error("Delayed image did not mount.");
+  }
   await act(async () => current.onLoad());
   expect(view.getByTestId("tf07-focused-status").textContent).toBe(
     "image-error"
@@ -291,9 +343,11 @@ test("a current annotation refresh failure stays observable", async () => {
 
 test("a named child read from an old provider epoch cannot certify the new theme", async () => {
   const view = mount();
-  let finish: (value: readonly [number, number]) => void = () => {};
+  let finish: (value: readonly [number, number]) => void = noop;
   const map = fixture.maps["tf07-focus-a"];
-  if (!map) throw new Error("Map A did not attach.");
+  if (!map) {
+    throw new Error("Map A did not attach.");
+  }
   map.getCenter = () =>
     new Promise((resolve) => {
       finish = resolve;
@@ -312,7 +366,9 @@ test("a named child read from an old provider epoch cannot certify the new theme
 test("current renderer query failures remain visible", async () => {
   const view = mount();
   const map = fixture.maps["tf07-focus-a"];
-  if (!map) throw new Error("Map A did not attach.");
+  if (!map) {
+    throw new Error("Map A did not attach.");
+  }
   const query = map.queryRenderedFeatures;
   map.queryRenderedFeatures = async () => {
     throw new Error("renderer query failed");
@@ -324,10 +380,8 @@ test("current renderer query failures remain visible", async () => {
   expect(fixture.post).not.toHaveBeenCalled();
   map.queryRenderedFeatures = query;
   await act(async () => fireEvent.click(view.getByText("Read focus")));
-  const result = JSON.parse(
-    fixture.post.mock.calls.at(-1)?.[1]?.body as string
-  );
-  expect(result.observations.at(-1).events["read-error"]).toBe(1);
+  const result: RetainedReadback = JSON.parse(lastPostBody());
+  expect(result.observations.at(-1)?.events["read-error"]).toBe(1);
   view.unmount();
   vi.unstubAllGlobals();
 });
@@ -344,11 +398,14 @@ test("more than twenty actual reads retain initial provider evidence", async () 
     fireEvent.click(view.getByRole("button", { name: "Map A updated 1" }));
     fireEvent.click(view.getByRole("button", { name: "Map B updated 1" }));
   });
-  for (let index = 0; index < 22; index += 1)
+  for (let index = 0; index < 22; index += 1) {
     await act(async () => fireEvent.click(view.getByText("Read focus")));
+  }
   const posted = fixture.post.mock.calls.at(-1);
-  if (!posted) throw new Error("Screen did not publish actual reads.");
-  const result = JSON.parse(posted[1].body);
+  if (!posted) {
+    throw new Error("Screen did not publish actual reads.");
+  }
+  const result: RetainedReadback = JSON.parse(posted[1].body);
   expect(result.observations).toHaveLength(23);
   expect(result.observations[0].children.a).toMatchObject({
     theme: "initial",
@@ -358,11 +415,11 @@ test("more than twenty actual reads retain initial provider evidence", async () 
     theme: "initial",
     count: 1,
   });
-  expect(result.observations.at(-1).children.a).toMatchObject({
+  expect(result.observations.at(-1)?.children.a).toMatchObject({
     theme: "updated",
     count: 2,
   });
-  expect(result.observations.at(-1).children.b).toMatchObject({
+  expect(result.observations.at(-1)?.children.b).toMatchObject({
     theme: "updated",
     count: 2,
   });

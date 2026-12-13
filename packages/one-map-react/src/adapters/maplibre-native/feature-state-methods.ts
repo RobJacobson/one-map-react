@@ -7,10 +7,8 @@ import {
   copyValidatedFeatureState,
   featureStateFromWrapper,
 } from "../shared/index.js";
-import {
-  type MaplibreSourceRegistry,
-  requireMaplibreSource,
-} from "./source-registry.js";
+import { requireMaplibreSource } from "./source-registry.js";
+import type { MaplibreSourceRegistry } from "./source-registry.js";
 
 /**
  * Validates and copies inputs before dispatch to the current source ref.
@@ -21,7 +19,7 @@ import {
  */
 export const createMaplibreFeatureStateMethods = (
   sources: MaplibreSourceRegistry,
-  requireMap: () => unknown
+  requireMap: () => void
 ): FeatureStateMethods => {
   const getAttachedSource = (id: string) => {
     requireMap();

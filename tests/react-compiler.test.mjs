@@ -76,19 +76,21 @@ for (const [relative, names] of [
           target: "19",
           logger: {
             logEvent: (_file, event) => {
-              if (event.kind === "CompileSuccess")
+              if (event.kind === "CompileSuccess") {
                 successes.add(event.fnLoc.start.index);
+              }
             },
           },
         },
       ],
     ],
   });
-  for (const name of names)
+  for (const name of names) {
     assert(
       successes.has(locations.get(name)),
       `${relative}: ${name} was skipped`
     );
+  }
   const transformed = await transform(source, filename);
   assert.match(transformed.code, /react\/compiler-runtime/);
   assert(
@@ -106,6 +108,7 @@ for (const [relative, names] of [
   assert.doesNotMatch(built, /react-compiler-runtime/);
 }
 
-console.log(
-  "PASS compiler transform, emitted runtime and selected component compilation."
+process.stdout.write(
+  "PASS compiler transform, emitted runtime and selected component compilation." +
+    "\n"
 );

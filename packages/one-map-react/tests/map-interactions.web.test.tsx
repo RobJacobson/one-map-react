@@ -65,7 +65,8 @@ test("custom forwarding proxies retain common queries", async () => {
   const map = new Proxy(
     { queryRenderedFeatures: query },
     {
-      get: (target, key) => Reflect.get(target, key) ?? unknownMethod,
+      get: (target, key) =>
+        key === "queryRenderedFeatures" ? target[key] : unknownMethod,
     }
   );
   const mounted = renderHook(() =>
@@ -116,7 +117,7 @@ test.each(["detach", "replace", "unmount", "current"] as const)(
         })
     );
     const original = { queryRenderedFeatures: query };
-    const ref: { current: typeof original | null } = { current: original };
+    const ref: React.RefObject<typeof original | null> = { current: original };
     const onClick = vi.fn();
     const updated = vi.fn();
     const onError = vi.fn();
@@ -137,11 +138,18 @@ test.each(["detach", "replace", "unmount", "current"] as const)(
     expect(query).toHaveBeenCalledExactlyOnceWith(event.point, {
       layers: ["lower", "upper"],
     });
-    if (change === "detach") ref.current = null;
-    if (change === "replace")
+    if (change === "detach") {
+      ref.current = null;
+    }
+    if (change === "replace") {
       ref.current = { queryRenderedFeatures: vi.fn<QueryRenderedFeatures>() };
-    if (change === "unmount") mounted.unmount();
-    if (change === "current") mounted.rerender({ callback: updated });
+    }
+    if (change === "unmount") {
+      mounted.unmount();
+    }
+    if (change === "current") {
+      mounted.rerender({ callback: updated });
+    }
     const features = [
       {
         type: "Feature" as const,
@@ -161,9 +169,11 @@ test.each(["detach", "replace", "unmount", "current"] as const)(
       await pending;
     });
     expect(onClick).not.toHaveBeenCalled();
-    if (change === "current")
+    if (change === "current") {
       expect(updated).toHaveBeenCalledExactlyOnceWith({ ...event, features });
-    else expect(updated).not.toHaveBeenCalled();
+    } else {
+      expect(updated).not.toHaveBeenCalled();
+    }
     expect(onError).not.toHaveBeenCalled();
   }
 );
@@ -190,15 +200,19 @@ test.each([false, true])(
       )
     );
     const pending = mounted.result.current.click(event);
-    if (replaced)
+    if (replaced) {
       ref.current = { queryRenderedFeatures: vi.fn<QueryRenderedFeatures>() };
+    }
     const error = new Error("SDK query rejected");
     await act(async () => {
       reject(error);
       await pending;
     });
-    if (replaced) expect(onError).not.toHaveBeenCalled();
-    else expect(onError).toHaveBeenCalledExactlyOnceWith({ error });
+    if (replaced) {
+      expect(onError).not.toHaveBeenCalled();
+    } else {
+      expect(onError).toHaveBeenCalledExactlyOnceWith({ error });
+    }
     expect(onClick).not.toHaveBeenCalled();
   }
 );
@@ -214,7 +228,7 @@ test("an unfiltered tap waits for a preceding query error and uses the current c
   const ref = {
     current: { queryRenderedFeatures: query },
   };
-  const delivered: unknown[] = [];
+  const delivered: Array<unknown> = [];
   const oldError = vi.fn();
   const error = new Error("Feature query failed");
   const mounted = renderHook(
@@ -361,9 +375,11 @@ test.each(["replace", "unmount"] as const)(
     };
     const onClick = vi.fn();
     const query = vi.fn<QueryRenderedFeatures>(() => {
-      if (change === "replace")
+      if (change === "replace") {
         ref.current = { queryRenderedFeatures: vi.fn<QueryRenderedFeatures>() };
-      else mounted.unmount();
+      } else {
+        mounted.unmount();
+      }
       return Promise.resolve([]);
     });
     ref.current = { queryRenderedFeatures: query };
@@ -399,7 +415,9 @@ test("a suspended transition cannot replace the committed click callback", async
         { ...props, onClick: callback, interactiveLayerIds: ["point"] },
         ref
       );
-      if (paused) throw never;
+      if (paused) {
+        throw never;
+      }
       return interactions;
     },
     {
@@ -433,7 +451,9 @@ test("a suspended transition cannot replace the committed movement callback", ()
         { ...props, onMove: callback },
         { current: null }
       );
-      if (paused) throw never;
+      if (paused) {
+        throw never;
+      }
       return interactions;
     },
     {

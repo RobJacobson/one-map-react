@@ -9,8 +9,8 @@ export const annotationPixel =
  * @param display - Updates the on-screen receipt.
  * @returns The runner response.
  */
-export const publishTf07Readback = (
-  payload: object,
+export const publishTf07Readback = <Observation extends object>(
+  payload: Observation,
   display: (body: string) => void
 ): Promise<Response> => {
   const body = JSON.stringify(payload);

@@ -1,53 +1,57 @@
 import { afterEach, describe, expect, jest, test } from "@jest/globals";
+import type { PointAnnotation } from "@rnmapbox/maps";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
+import type ReactModule from "react";
 import {
-  type ComponentProps,
   createContext,
   createRef,
   startTransition,
   Suspense,
   forwardRef,
-  type ReactNode,
   useContext,
   useImperativeHandle,
   useLayoutEffect,
   useState,
 } from "react";
+import type {
+  Component,
+  ComponentProps,
+  createElement,
+  ReactNode,
+} from "react";
 import {
   AppState,
-  type AppStateStatus,
   Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import type { AppStateStatus, StyleProp, ViewStyle } from "react-native";
 
 import { mapboxNativeUI } from "../src/adapters/mapbox-native/index.js";
 import { maplibreNativeUI } from "../src/adapters/maplibre-native/index.js";
 import { NativeMarkerOverlay } from "../src/adapters/shared-native/index.js";
-import {
-  createNativeUI,
-  type NativeAnnotationHostProps,
-} from "../src/adapters/shared-native/index.js";
+import { createNativeUI } from "../src/adapters/shared-native/index.js";
+import type { NativeAnnotationHostProps } from "../src/adapters/shared-native/index.js";
 import {
   NativeCameraContext,
   NativeMapPresentationContext,
-  type NativeMapPresentation,
   withNativeMapPresentation,
 } from "../src/adapters/shared/index.js";
+import type { NativeMapPresentation } from "../src/adapters/shared/index.js";
 import type { NativeBackend } from "../src/contracts/index.js";
 import type { MapRef, Point, ViewState } from "../src/contracts/index.js";
 import type { MoveEvent } from "../src/contracts/index.js";
 import type { MapProps } from "../src/contracts/index.js";
 import type { NativeMapInputs } from "../src/contracts/index.js";
 import type { MarkerRef } from "../src/contracts/index.js";
-import {
-  type MapSession,
-  MapSessionContext,
-  type NativeAdapterLoad,
-} from "../src/facade/index.js";
+import { MapSessionContext } from "../src/facade/index.js";
+import type { MapSession, NativeAdapterLoad } from "../src/facade/index.js";
 import { createNativeMapBinding } from "../src/facade/native-map.js";
+import { mockMapRef } from "./map-ref-fixture.js";
+
+const noop = (): void => {};
 
 type FixtureSession = MapSession &
   NativeMapPresentation & { readonly viewState: ViewState | null };
@@ -72,13 +76,16 @@ const FixtureSessionProvider = ({
 
 const mockRefresh = jest.fn(async () => undefined);
 
-type MapboxAnnotationProps = ComponentProps<
-  typeof import("@rnmapbox/maps").PointAnnotation
->;
+type MapboxAnnotationProps = ComponentProps<typeof PointAnnotation>;
 
 jest.mock("@rnmapbox/maps", () => {
-  const React = jest.requireActual<typeof import("react")>("react");
-  const Native = require("react-native");
+  const React = jest.requireActual<{
+    readonly Component: typeof Component;
+    readonly createElement: typeof createElement;
+  }>("react");
+  const Native = jest.requireActual<{ readonly View: typeof View }>(
+    "react-native"
+  );
   return {
     // RNMapbox handles native events with class methods that read this.props.
     PointAnnotation: class extends React.Component<MapboxAnnotationProps> {
@@ -100,20 +107,20 @@ jest.mock("@rnmapbox/maps", () => {
             ...(!this.selected && { deselectedByTap: true }),
           },
         };
-        if (this.selected) this.props.onSelected?.(event);
-        else this.props.onDeselected?.(event);
+        if (this.selected) {
+          this.props.onSelected?.(event);
+        } else {
+          this.props.onDeselected?.(event);
+        }
       };
 
       render() {
-        return React.createElement(
-          Native.View,
-          {
-            ...this.props,
-            testID: "mapbox-annotation",
-            onPress: this.press,
-          },
-          this.props.children
-        );
+        const viewProps = {
+          ...this.props,
+          testID: "mapbox-annotation",
+          onPress: this.press,
+        };
+        return React.createElement(Native.View, viewProps, this.props.children);
       }
     },
     MarkerView: () => null,
@@ -123,8 +130,10 @@ jest.mock("@rnmapbox/maps", () => {
 });
 
 jest.mock("@maplibre/maplibre-react-native", () => {
-  const React = require("react");
-  const Native = require("react-native");
+  const React = jest.requireActual<typeof ReactModule>("react");
+  const Native = jest.requireActual<{ readonly View: typeof View }>(
+    "react-native"
+  );
   return {
     Marker: (props: { readonly children: ReactNode }) =>
       React.createElement(
@@ -132,16 +141,17 @@ jest.mock("@maplibre/maplibre-react-native", () => {
         { ...props, testID: "native-marker-overlay" },
         props.children
       ),
-    ViewAnnotation: React.forwardRef(
-      (props: { readonly children: ReactNode }, ref: unknown) => {
-        React.useImperativeHandle(ref, () => ({ refresh: () => undefined }));
-        return React.createElement(
-          Native.View,
-          { ...props, testID: "maplibre-annotation" },
-          props.children
-        );
-      }
-    ),
+    ViewAnnotation: React.forwardRef<
+      { refresh: () => void },
+      { readonly children: ReactNode }
+    >((props, ref) => {
+      React.useImperativeHandle(ref, () => ({ refresh: () => undefined }));
+      return React.createElement(
+        Native.View,
+        { ...props, testID: "maplibre-annotation" },
+        props.children
+      );
+    }),
     Callout: () => null,
     LayerAnnotation: () => null,
   };
@@ -152,11 +162,13 @@ const AnnotationHost = forwardRef<MarkerRef, NativeAnnotationHostProps>(
     return <View>{children}</View>;
   }
 );
+AnnotationHost.displayName = "AnnotationHost";
 const ui = createNativeUI(AnnotationHost);
 
 const MarkerMap = forwardRef<MapRef, NativeMapInputs>(({ children }, _ref) => (
   <>{children}</>
 ));
+MarkerMap.displayName = "MarkerMap";
 const components = {
   backend: "mapbox-native" as const,
   Source: () => null,
@@ -178,7 +190,7 @@ const sessionFixture = (backend: NativeBackend = "mapbox-native") => {
   const easeTo = jest.fn(async () => undefined);
   const lock = jest.fn((_locked: boolean) => undefined);
   // The fixture exercises UI operations only; absent MapRef methods deliberately fail.
-  const map = { project, unproject, easeTo } as unknown as MapRef;
+  const map = mockMapRef({ project, unproject, easeTo });
   const attachment = { map };
   const session: FixtureSession & { readonly requestGestureLock: typeof lock } =
     {
@@ -196,8 +208,8 @@ const sessionFixture = (backend: NativeBackend = "mapbox-native") => {
 };
 
 const deferredPoint = () => {
-  let resolve = (_point: Point): void => {};
-  let reject = (_reason: unknown): void => {};
+  let resolve: (_point: Point) => void = noop;
+  let reject: (_reason: unknown) => void = noop;
   const promise = new Promise<Point>((accept, fail) => {
     resolve = accept;
     reject = fail;
@@ -260,31 +272,79 @@ const touch = (x: number, y: number, count = 1) => ({
   },
 });
 
+type FixtureTouch = ReturnType<typeof touch> & { currentTarget?: null };
+type TouchPhase = "touchStart" | "touchMove" | "touchEnd" | "touchCancel";
+type TouchProp =
+  | "onTouchStart"
+  | "onTouchMove"
+  | "onTouchEnd"
+  | "onTouchCancel";
+
+interface FixtureHostProps {
+  onStartShouldSetResponder?: (event: FixtureTouch) => boolean;
+  onTouchStart?: (event: FixtureTouch) => void;
+  onTouchMove?: (event: FixtureTouch) => void;
+  onTouchEnd?: (event: FixtureTouch) => void;
+  onTouchCancel?: (event: FixtureTouch) => void;
+  onResponderTerminate?: (event: FixtureTouch) => void;
+  onResponderTerminationRequest?: (event: FixtureTouch) => boolean;
+  onResponderGrant?: (event: FixtureTouch) => void;
+  style?: StyleProp<ViewStyle>;
+}
+
+const fixtureHostProps = (
+  node: ReturnType<Awaited<ReturnType<typeof render>>["getByTestId"]>
+): FixtureHostProps => {
+  const props: FixtureHostProps = node.props;
+  return props;
+};
+
+const touchProps = {
+  touchStart: "onTouchStart",
+  touchMove: "onTouchMove",
+  touchEnd: "onTouchEnd",
+  touchCancel: "onTouchCancel",
+} satisfies Record<TouchPhase, TouchProp>;
+
 // Model responder negotiation explicitly: fireEvent probes it without an event.
 const beginTouch = async (
   target: ReturnType<Awaited<ReturnType<typeof render>>["getByTestId"]>,
   event: ReturnType<typeof touch>
 ) => {
   let node: typeof target | null = target;
-  while (node && !node.props.onStartShouldSetResponder) node = node.parent;
+  while (node && !fixtureHostProps(node).onStartShouldSetResponder) {
+    node = node.parent;
+  }
   await act(async () => {
     expect(
-      node?.props.onStartShouldSetResponder({ ...event, currentTarget: null })
+      node &&
+        fixtureHostProps(node).onStartShouldSetResponder?.({
+          ...event,
+          currentTarget: null,
+        })
     ).toBe(false);
-    node?.props.onTouchStart(event);
+    if (node) {
+      fixtureHostProps(node).onTouchStart?.(event);
+    }
   });
 };
 
 // Passive touch listeners do not require responder ownership in React Native.
 const nativeTouch = async (
   target: ReturnType<Awaited<ReturnType<typeof render>>["getByTestId"]>,
-  phase: "touchStart" | "touchMove" | "touchEnd" | "touchCancel",
+  phase: TouchPhase,
   event: ReturnType<typeof touch>
 ) => {
-  const name = `on${phase[0].toUpperCase()}${phase.slice(1)}`;
+  const name = touchProps[phase];
   let node: typeof target | null = target;
-  while (node && !node.props[name]) node = node.parent;
-  await act(async () => node?.props[name](event));
+  while (node && !fixtureHostProps(node)[name]) {
+    node = node.parent;
+  }
+  await act(async () => {
+    if (node) {
+      fixtureHostProps(node)[name]?.(event);
+    }
+  });
 };
 
 afterEach(() => {
@@ -292,6 +352,15 @@ afterEach(() => {
   jest.useRealTimers();
   mockRefresh.mockClear();
 });
+
+const Pin = () => {
+  const [label, setLabel] = useState("Initial");
+  return (
+    <Pressable onPress={() => setLabel("Updated")}>
+      <Text>{label}</Text>
+    </Pressable>
+  );
+};
 
 describe("TF07 native UI composition", () => {
   test.each(["mapbox-native", "maplibre-native"] as const)(
@@ -313,11 +382,13 @@ describe("TF07 native UI composition", () => {
       );
       const view = await render(scene(4));
       const host = () => view.getByTestId("native-marker-overlay");
-      expect(StyleSheet.flatten(host().props.style).opacity).toBe(1);
+      expect(StyleSheet.flatten(fixtureHostProps(host()).style).opacity).toBe(
+        1
+      );
       fixture.project.mockResolvedValue([-1, -1]);
       await view.rerender(scene(5));
       await waitFor(() =>
-        expect(StyleSheet.flatten(host().props.style).opacity).toBe(
+        expect(StyleSheet.flatten(fixtureHostProps(host()).style).opacity).toBe(
           backend === "mapbox-native" ? 0 : 1
         )
       );
@@ -327,7 +398,9 @@ describe("TF07 native UI composition", () => {
       fixture.project.mockResolvedValue([150, 260]);
       await view.rerender(scene(6));
       await waitFor(() =>
-        expect(StyleSheet.flatten(host().props.style)).toMatchObject({
+        expect(
+          StyleSheet.flatten(fixtureHostProps(host()).style)
+        ).toMatchObject({
           opacity: 1,
           left: 150,
           top: 260,
@@ -366,21 +439,21 @@ describe("TF07 native UI composition", () => {
       nativeEvent: { layout: { width: 40, height: 20, x: 0, y: 0 } },
     });
     await waitFor(() =>
-      expect(StyleSheet.flatten(host().props.style)).toMatchObject({
+      expect(StyleSheet.flatten(fixtureHostProps(host()).style)).toMatchObject({
         left: 84,
         top: 168,
         opacity: 1,
       })
     );
     await view.rerender(scene([0, 0]));
-    expect(StyleSheet.flatten(host().props.style)).toMatchObject({
+    expect(StyleSheet.flatten(fixtureHostProps(host()).style)).toMatchObject({
       left: 60,
       top: 180,
     });
     fixture.project.mockResolvedValue([150, 260]);
     await view.rerender(scene([0, 0], undefined, { ...scaleCamera, zoom: 10 }));
     await waitFor(() =>
-      expect(StyleSheet.flatten(host().props.style)).toMatchObject({
+      expect(StyleSheet.flatten(fixtureHostProps(host()).style)).toMatchObject({
         left: 110,
         top: 240,
       })
@@ -388,7 +461,7 @@ describe("TF07 native UI composition", () => {
     fixture.project.mockResolvedValue([170, 280]);
     await view.rerender(scene([0, 0], { width: 300, height: 400 }));
     await waitFor(() =>
-      expect(StyleSheet.flatten(host().props.style)).toMatchObject({
+      expect(StyleSheet.flatten(fixtureHostProps(host()).style)).toMatchObject({
         left: 130,
         top: 260,
       })
@@ -415,7 +488,9 @@ describe("TF07 native UI composition", () => {
     );
     const view = await render(scene(4));
     const style = () =>
-      StyleSheet.flatten(view.getByTestId("native-marker-overlay").props.style);
+      StyleSheet.flatten(
+        fixtureHostProps(view.getByTestId("native-marker-overlay")).style
+      );
     await view.rerender(scene(5));
     await view.rerender(scene(6));
     await act(async () => first.resolve([110, 210]));
@@ -460,13 +535,15 @@ describe("TF07 native UI composition", () => {
     await waitFor(() =>
       expect(
         StyleSheet.flatten(
-          view.getByTestId("native-marker-overlay").props.style
+          fixtureHostProps(view.getByTestId("native-marker-overlay")).style
         )
       ).toMatchObject({ left: 100, top: 200 })
     );
     await act(async () => old.resolve([999, 999]));
     expect(
-      StyleSheet.flatten(view.getByTestId("native-marker-overlay").props.style)
+      StyleSheet.flatten(
+        fixtureHostProps(view.getByTestId("native-marker-overlay")).style
+      )
     ).toMatchObject({ left: 100, top: 200 });
     expect(fixture.project).toHaveBeenCalledTimes(2);
 
@@ -516,7 +593,7 @@ describe("TF07 native UI composition", () => {
     );
     const view = await render(scene(first.session.map, originalRef));
     const host = () => view.getByTestId("native-marker-overlay");
-    const style = () => StyleSheet.flatten(host().props.style);
+    const style = () => StyleSheet.flatten(fixtureHostProps(host()).style);
     const load = () => fireEvent.press(view.getByTestId("load-map"));
     await load();
     await view.rerender(scene(first.session.map));
@@ -554,7 +631,9 @@ describe("TF07 native UI composition", () => {
     const old = deferredPoint();
     const fresh = deferredPoint();
     const MaybeSuspend = ({ hidden }: { readonly hidden: boolean }) => {
-      if (hidden) throw suspended.promise;
+      if (hidden) {
+        throw suspended.promise;
+      }
       return null;
     };
     const marker = (
@@ -575,7 +654,7 @@ describe("TF07 native UI composition", () => {
     );
     const view = await render(scene(false));
     const host = () => view.getByTestId("native-marker-overlay");
-    const style = () => StyleSheet.flatten(host().props.style);
+    const style = () => StyleSheet.flatten(fixtureHostProps(host()).style);
     await fireEvent.press(view.getByTestId("load-map"));
     expect(style().opacity).toBe(1);
 
@@ -621,7 +700,7 @@ describe("TF07 native UI composition", () => {
       moveScale({ viewState: { ...scaleCamera, zoom: 5 }, origin: "user" })
     );
     const host = () => view.getByTestId("native-marker-overlay");
-    expect(StyleSheet.flatten(host().props.style)).toMatchObject({
+    expect(StyleSheet.flatten(fixtureHostProps(host()).style)).toMatchObject({
       left: 120,
       top: 220,
     });
@@ -632,7 +711,7 @@ describe("TF07 native UI composition", () => {
         origin: "unknown",
       })
     );
-    expect(StyleSheet.flatten(host().props.style)).toMatchObject({
+    expect(StyleSheet.flatten(fixtureHostProps(host()).style)).toMatchObject({
       left: 150,
       top: 250,
     });
@@ -922,10 +1001,13 @@ describe("TF07 native UI composition", () => {
       );
       const child = view.getByTestId("child");
       await nativeTouch(child, "touchStart", touch(1, 2));
-      if (ending === "unmount") await view.unmount();
-      else if (ending === "multiple-touch") {
+      if (ending === "unmount") {
+        await view.unmount();
+      } else if (ending === "multiple-touch") {
         await nativeTouch(child, "touchStart", touch(1, 2, 2));
-      } else await nativeTouch(child, "touchCancel", touch(1, 2));
+      } else {
+        await nativeTouch(child, "touchCancel", touch(1, 2));
+      }
       expect(fixture.lock).not.toHaveBeenCalled();
     }
   );
@@ -948,7 +1030,9 @@ describe("TF07 native UI composition", () => {
     const [content] = annotation().queryAll(
       (node) => typeof node.props.onLayout === "function"
     );
-    if (!content) throw new Error("Expected a measured annotation view.");
+    if (!content) {
+      throw new Error("Expected a measured annotation view.");
+    }
     await fireEvent(content, "layout", {
       nativeEvent: { layout: { width: 30, height: 45, x: 0, y: 0 } },
     });
@@ -962,14 +1046,6 @@ describe("TF07 native UI composition", () => {
       await Promise.resolve();
       await ref.current?.refresh();
     });
-    const Pin = () => {
-      const [label, setLabel] = useState("Initial");
-      return (
-        <Pressable onPress={() => setLabel("Updated")}>
-          <Text>{label}</Text>
-        </Pressable>
-      );
-    };
     const tree = (onClick?: () => void) => (
       <FixtureSessionProvider value={session}>
         <MapboxMarker
@@ -991,7 +1067,10 @@ describe("TF07 native UI composition", () => {
     expect(annotation().props.onSelected).toBeUndefined();
     expect(annotation().props.onDeselected).toBeUndefined();
 
-    await view.rerender(tree(clicked));
+    const clickAndRefresh = () => {
+      void clicked();
+    };
+    await view.rerender(tree(clickAndRefresh));
     await fireEvent.press(annotation());
     expect(clicked).toHaveBeenCalledTimes(1);
     await fireEvent.press(annotation());
@@ -1035,10 +1114,11 @@ describe("TF07 native UI composition", () => {
         await fireEvent.press(view.getByTestId("mapbox-annotation"));
         await fireEvent.press(view.getByTestId("mapbox-annotation"));
         expect(clicked).toHaveBeenCalledTimes(2);
-        expect(clicked).toHaveBeenLastCalledWith({
-          lngLat: [10, 20],
-          ...(os === "android" ? { point: [100, 200] } : {}),
-        });
+        expect(clicked).toHaveBeenLastCalledWith(
+          os === "android"
+            ? { lngLat: [10, 20], point: [100, 200] }
+            : { lngLat: [10, 20] }
+        );
 
         expect(
           view.getByTestId("mapbox-annotation").props.draggable
@@ -1118,9 +1198,11 @@ describe("TF07 native UI composition", () => {
       const abandoned = jest.fn();
       const nextCallback = change === "remove" ? undefined : abandoned;
       const pending = new Promise<never>(() => {});
-      let suspend = () => {};
+      let suspend = noop;
       const Pending = ({ enabled }: { readonly enabled: boolean }) => {
-        if (enabled) throw pending;
+        if (enabled) {
+          throw pending;
+        }
         return null;
       };
       const Screen = () => {
@@ -1148,9 +1230,9 @@ describe("TF07 native UI composition", () => {
         </FixtureSessionProvider>
       );
       await act(async () => suspend());
-      if (renderMode === "annotation")
+      if (renderMode === "annotation") {
         await fireEvent.press(view.getByTestId("mapbox-annotation"));
-      else {
+      } else {
         const marker = view.getByTestId("committed-marker");
         await beginTouch(marker, touch(0, 0));
         await nativeTouch(marker, "touchEnd", touch(0, 0, 0));
@@ -1163,7 +1245,7 @@ describe("TF07 native UI composition", () => {
 
   test("marker activation composes host callbacks after its own touch handling", async () => {
     const fixture = sessionFixture();
-    const order: string[] = [];
+    const order: Array<string> = [];
     const view = await render(
       <FixtureSessionProvider value={fixture.session}>
         <ui.Marker
@@ -1192,7 +1274,9 @@ describe("TF07 native UI composition", () => {
     await beginTouch(marker, touch(0, 0));
     await nativeTouch(marker, "touchMove", touch(1, 1));
     await nativeTouch(marker, "touchEnd", touch(1, 1, 0));
-    await act(async () => marker.props.onResponderTerminate(touch(1, 1)));
+    await act(async () =>
+      fixtureHostProps(marker).onResponderTerminate?.(touch(1, 1))
+    );
     await nativeTouch(marker, "touchCancel", touch(1, 1));
     expect(order).toEqual([
       "negotiate",
@@ -1231,14 +1315,17 @@ describe("TF07 native UI composition", () => {
       const projectionCount = fixture.project.mock.calls.length;
       const marker = view.getByTestId("activation");
       await beginTouch(marker, touch(0, 0));
-      if (ending === "movement")
+      if (ending === "movement") {
         await nativeTouch(marker, "touchMove", touch(20, 0));
-      else if (ending === "second-contact")
+      } else if (ending === "second-contact") {
         await nativeTouch(marker, "touchStart", touch(0, 0, 2));
-      else if (ending === "touchCancel")
+      } else if (ending === "touchCancel") {
         await nativeTouch(marker, "touchCancel", touch(0, 0));
-      else
-        await act(async () => marker.props.onResponderTerminate(touch(0, 0)));
+      } else {
+        await act(async () =>
+          fixtureHostProps(marker).onResponderTerminate?.(touch(0, 0))
+        );
+      }
       await nativeTouch(marker, "touchEnd", touch(0, 0, 0));
       await act(async () => jest.advanceTimersByTime(1000));
       expect(clicked).not.toHaveBeenCalled();
@@ -1254,7 +1341,7 @@ describe("TF07 native UI composition", () => {
   test("background cancellation blocks transformed touches until a fresh foreground contact", async () => {
     const fixture = sessionFixture();
     const clicked = jest.fn();
-    let change: (state: AppStateStatus) => void = () => {};
+    let change: (state: AppStateStatus) => void = noop;
     const remove = jest.fn();
     const subscription = jest
       .spyOn(AppState, "addEventListener")
@@ -1352,17 +1439,17 @@ describe("TF07 native UI composition", () => {
     await nativeTouch(marker, "touchEnd", touch(0, 0, 0));
     expect(latest).toHaveBeenCalledWith({ lngLat: [30, 20] });
     await beginTouch(marker, touch(0, 0));
-    const end = marker.props.onTouchEnd;
+    const end = fixtureHostProps(marker).onTouchEnd;
     await view.rerender(tree(30, "annotation"));
-    await act(async () => end(touch(0, 0, 0)));
+    await act(async () => end?.(touch(0, 0, 0)));
     expect(latest).toHaveBeenCalledTimes(1);
     await view.rerender(tree(30));
     marker = view.getByTestId("activation");
     await beginTouch(marker, touch(0, 0));
-    const detachedEnd = marker.props.onTouchEnd;
+    const detachedEnd = fixtureHostProps(marker).onTouchEnd;
     const projectionCount = fixture.project.mock.calls.length;
     await view.unmount();
-    await act(async () => detachedEnd(touch(0, 0, 0)));
+    await act(async () => detachedEnd?.(touch(0, 0, 0)));
     expect(latest).toHaveBeenCalledTimes(1);
     expect(fixture.project).toHaveBeenCalledTimes(projectionCount);
     expect(fixture.unproject).not.toHaveBeenCalled();
@@ -1409,9 +1496,11 @@ describe("TF07 native UI composition", () => {
       </FixtureSessionProvider>
     );
     const defaultMarker = defaultView.getByTestId("default-term");
-    expect(defaultMarker.props.onResponderTerminationRequest(touch(0, 0))).toBe(
-      true
-    );
+    expect(
+      fixtureHostProps(defaultMarker).onResponderTerminationRequest?.(
+        touch(0, 0)
+      )
+    ).toBe(true);
     expect(defaultMarker.props.onResponderGrant).toBeUndefined();
     expect(defaultMarker.props.onResponderMove).toBeUndefined();
     expect(defaultMarker.props.onResponderRelease).toBeUndefined();
@@ -1440,11 +1529,13 @@ describe("TF07 native UI composition", () => {
       </FixtureSessionProvider>
     );
     const customMarker = customView.getByTestId("custom-term");
-    expect(customMarker.props.onResponderTerminationRequest(touch(0, 0))).toBe(
-      false
-    );
+    expect(
+      fixtureHostProps(customMarker).onResponderTerminationRequest?.(
+        touch(0, 0)
+      )
+    ).toBe(false);
     expect(termination).toHaveBeenCalledTimes(1);
-    customMarker.props.onResponderGrant(touch(0, 0));
+    fixtureHostProps(customMarker).onResponderGrant?.(touch(0, 0));
     expect(grant).toHaveBeenCalledTimes(1);
     await customView.unmount();
   });
@@ -1528,11 +1619,13 @@ describe("TF07 native UI composition", () => {
       expect(hostNode.props.onStartShouldSetResponder).toBe(hostStart);
       expect(hostNode.props.onResponderTerminationRequest).toBe(hostTerminate);
       expect(hostNode.props.onTouchStart).toBe(hostTouchStart);
-      expect(hostNode.props.onStartShouldSetResponder(touch(0, 0))).toBe(true);
-      expect(hostNode.props.onResponderTerminationRequest(touch(0, 0))).toBe(
-        false
-      );
-      hostNode.props.onTouchStart(touch(0, 0));
+      expect(
+        fixtureHostProps(hostNode).onStartShouldSetResponder?.(touch(0, 0))
+      ).toBe(true);
+      expect(
+        fixtureHostProps(hostNode).onResponderTerminationRequest?.(touch(0, 0))
+      ).toBe(false);
+      fixtureHostProps(hostNode).onTouchStart?.(touch(0, 0));
       expect(hostTouchStart).toHaveBeenCalledTimes(1);
       await withHost.unmount();
     }
@@ -1541,7 +1634,7 @@ describe("TF07 native UI composition", () => {
   test("dynamically enabling onClick in background and disabling mid-touch manages AppState and touch cancellation", async () => {
     const fixture = sessionFixture();
     const clicked = jest.fn();
-    let change: (state: AppStateStatus) => void = () => {};
+    let change: (state: AppStateStatus) => void = noop;
     const remove = jest.fn();
     const appState = jest.replaceProperty(AppState, "currentState", "active");
     const subscription = jest
@@ -1581,7 +1674,7 @@ describe("TF07 native UI composition", () => {
       expect(clicked).toHaveBeenCalledTimes(1);
 
       await beginTouch(marker, touch(0, 0));
-      const capturedEnd = marker.props.onTouchEnd;
+      const capturedEnd = fixtureHostProps(marker).onTouchEnd;
       await view.rerender(tree(false));
       expect(remove).toHaveBeenCalledTimes(1);
       expect(
@@ -1589,7 +1682,7 @@ describe("TF07 native UI composition", () => {
       ).toBeUndefined();
       await view.rerender(tree(true));
       expect(subscription).toHaveBeenCalledTimes(2);
-      await act(async () => capturedEnd(touch(0, 0, 0)));
+      await act(async () => capturedEnd?.(touch(0, 0, 0)));
       expect(clicked).toHaveBeenCalledTimes(1);
       await view.unmount();
     } finally {
@@ -1672,7 +1765,18 @@ const measureLiveMarker = async (view: MarkerView): Promise<void> =>
   });
 
 const markerTop = (view: MarkerView): number =>
-  StyleSheet.flatten(view.getByTestId("native-marker-overlay").props.style).top;
+  finiteTop(
+    StyleSheet.flatten(
+      fixtureHostProps(view.getByTestId("native-marker-overlay")).style
+    )?.top
+  );
+
+const finiteTop = (top: ViewStyle["top"]): number => {
+  if (typeof top !== "number") {
+    throw new Error("Expected a numeric marker top.");
+  }
+  return top;
+};
 
 test("native creation defaults compare by their effective values", async () => {
   const fixture = sessionFixture();

@@ -1,26 +1,33 @@
 import { act, fireEvent, render } from "@testing-library/react";
 import {
+  createElement,
   createContext,
-  type ComponentProps,
-  type ReactNode,
   useContext,
   useEffect,
   useEffectEvent,
   useState,
 } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import type {
+  AttributionControlProps,
+  FullscreenControlProps,
+  GeolocateControlProps,
+  NavigationControlProps,
+  ScaleControlProps,
+} from "react-map-gl/maplibre";
 import { expect, test, vi } from "vite-plus/test";
 
 import { App as MapboxApp } from "../src/scenarios/MapboxWeb.js";
 import { App as MaplibreApp } from "../src/scenarios/MaplibreWeb.js";
 
 const popup = vi.hoisted(() => ({
-  props: {} as Record<string, unknown>,
+  props: {} satisfies Partial<ComponentProps<typeof RawPopup>>,
   closes: 0,
-  scale: [] as Array<Record<string, unknown>>,
-  attribution: [] as Array<Record<string, unknown>>,
-  navigation: [] as Array<Record<string, unknown>>,
-  fullscreen: [] as Array<Record<string, unknown>>,
-  location: [] as Array<Record<string, unknown>>,
+  scale: [] as Array<ScaleControlProps>,
+  attribution: [] as Array<AttributionControlProps>,
+  navigation: [] as Array<NavigationControlProps>,
+  fullscreen: [] as Array<FullscreenControlProps>,
+  location: [] as Array<GeolocateControlProps>,
 }));
 const Theme = createContext("missing");
 
@@ -32,7 +39,7 @@ const RawPopup = (props: {
 }) => {
   useEffect(() => {
     popup.props = props;
-  });
+  }, [props]);
   const theme = useContext(Theme);
   const [count, setCount] = useState(0);
   const opened = useEffectEvent(() => props.onOpen?.());
@@ -65,23 +72,23 @@ vi.mock("react-map-gl/mapbox", () => ({
   Source: ({ children }: { children?: ReactNode }) => children,
   Layer: () => null,
   Marker: ({ children }: { children?: ReactNode }) => children,
-  GeolocateControl: (props: Record<string, unknown>) => {
+  GeolocateControl: (props: GeolocateControlProps) => {
     popup.location.push(props);
     return null;
   },
-  NavigationControl: (props: Record<string, unknown>) => {
+  NavigationControl: (props: NavigationControlProps) => {
     popup.navigation.push(props);
     return null;
   },
-  ScaleControl: (props: Record<string, unknown>) => {
+  ScaleControl: (props: ScaleControlProps) => {
     popup.scale.push(props);
     return null;
   },
-  AttributionControl: (props: Record<string, unknown>) => {
+  AttributionControl: (props: AttributionControlProps) => {
     popup.attribution.push(props);
     return null;
   },
-  FullscreenControl: (props: Record<string, unknown>) => {
+  FullscreenControl: (props: FullscreenControlProps) => {
     popup.fullscreen.push(props);
     return null;
   },
@@ -93,23 +100,23 @@ vi.mock("react-map-gl/maplibre", () => ({
   Source: ({ children }: { children?: ReactNode }) => children,
   Layer: () => null,
   Marker: ({ children }: { children?: ReactNode }) => children,
-  GeolocateControl: (props: Record<string, unknown>) => {
+  GeolocateControl: (props: GeolocateControlProps) => {
     popup.location.push(props);
     return null;
   },
-  NavigationControl: (props: Record<string, unknown>) => {
+  NavigationControl: (props: NavigationControlProps) => {
     popup.navigation.push(props);
     return null;
   },
-  ScaleControl: (props: Record<string, unknown>) => {
+  ScaleControl: (props: ScaleControlProps) => {
     popup.scale.push(props);
     return null;
   },
-  AttributionControl: (props: Record<string, unknown>) => {
+  AttributionControl: (props: AttributionControlProps) => {
     popup.attribution.push(props);
     return null;
   },
-  FullscreenControl: (props: Record<string, unknown>) => {
+  FullscreenControl: (props: FullscreenControlProps) => {
     popup.fullscreen.push(props);
     return null;
   },
@@ -130,9 +137,7 @@ test.each([MapboxApp, MaplibreApp])(
   (App) => {
     popup.closes = 0;
     const tree = (theme: string) => (
-      <Theme value={theme}>
-        <App scenario="tf07" />
-      </Theme>
+      <Theme value={theme}>{createElement(App, { scenario: "tf07" })}</Theme>
     );
     const mounted = render(tree("first"));
     expect(popup.props).toMatchObject({
@@ -149,7 +154,9 @@ test.each([MapboxApp, MaplibreApp])(
     const childButton = mounted.container.querySelector(
       '[data-tf07-child="popup"]'
     );
-    if (!childButton) throw new Error("Application popup child is missing.");
+    if (!childButton) {
+      throw new Error("Application popup child is missing.");
+    }
     fireEvent.click(childButton);
     expect(mounted.getByText("updated: 1")).toBeTruthy();
     fireEvent.click(

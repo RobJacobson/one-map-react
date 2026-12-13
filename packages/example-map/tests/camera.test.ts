@@ -49,7 +49,7 @@ describe("shared example camera", () => {
 
   it("rejects invalid public camera readback", async () => {
     const map = {
-      getCenter: async () => ({ lng: NaN, lat: 47 }),
+      getCenter: async () => ({ lng: Number.NaN, lat: 47 }),
       getZoom: () => 11,
       getBearing: () => 0,
       getPitch: () => 0,

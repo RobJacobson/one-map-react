@@ -48,11 +48,15 @@ export const nativeCameraTarget = ({
 export const snapshotNativeInitialCamera = (
   initial: NativeInitialViewState | undefined
 ): NativeInitialViewState | undefined => {
-  if (initial === undefined) return undefined;
+  if (initial === undefined) {
+    return undefined;
+  }
 
   const target = snapshotCameraTarget(initial);
   const bounds = initial.bounds;
-  if (bounds === undefined) return target;
+  if (bounds === undefined) {
+    return target;
+  }
 
   return {
     ...target,
@@ -141,13 +145,18 @@ export const rejectNativeFitBoundsMaxZoom = (
 const snapshotInitialFitOptions = (
   options: NativeInitialViewState["fitBoundsOptions"]
 ): NativeInitialViewState["fitBoundsOptions"] => {
-  if (options == null) return undefined;
+  if (options === null || options === undefined) {
+    return undefined;
+  }
 
   rejectUnsupportedInitialFitOptions(options);
   const { maxZoom, padding } = options;
   return {
     maxZoom,
-    padding: padding == null ? undefined : normalizePadding(padding),
+    padding:
+      padding === null || padding === undefined
+        ? undefined
+        : normalizePadding(padding),
   };
 };
 

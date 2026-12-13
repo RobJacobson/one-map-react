@@ -2,9 +2,9 @@ import type { MapLayoutStyle } from "one-map-react";
 import {
   CustomLocationProvider,
   Map as NativeMap,
-  type MapRef,
   LocationPuck,
 } from "one-map-react/mapbox-native";
+import type { MapRef } from "one-map-react/mapbox-native";
 import { useEffect, useRef, useState } from "react";
 
 import { captureRendering } from "./capture-rendering.native.js";
@@ -44,6 +44,9 @@ const presets = {
   },
 };
 
+const isModelPreset = (value: unknown): value is keyof typeof presets =>
+  typeof value === "string" && Object.hasOwn(presets, value);
+
 /** Selected model fixture for RNMapbox. */
 export const NativeModelScene = ({
   attach,
@@ -65,21 +68,26 @@ export const NativeModelScene = ({
       command: async (action, value = {}) => {
         if (action === "model") {
           const name = value.preset;
-          if (typeof name !== "string" || !Object.hasOwn(presets, name))
+          if (!isModelPreset(name)) {
             throw new Error("Unknown model preset.");
-          setPreset(name as keyof typeof presets);
+          }
+          setPreset(name);
           return true;
         }
-        if (!map.current) throw new Error("Model map is not attached.");
-        if (action === "capture")
+        if (!map.current) {
+          throw new Error("Model map is not attached.");
+        }
+        if (action === "capture") {
           return captureRendering("mapbox-native", map.current);
-        if (action === "read")
+        }
+        if (action === "read") {
           return {
             loads: loads.current,
             preset: committed.current,
             center: await map.current.getCenter(),
             zoom: await map.current.getZoom(),
           };
+        }
         throw new Error(`Unknown model action: ${action}`);
       },
     });

@@ -1,14 +1,21 @@
-import type { LngLat, MapLayoutStyle, MapRef } from "one-map-react";
+import type {
+  GeolocationPosition,
+  LngLat,
+  MapLayoutStyle,
+  MapRef,
+} from "one-map-react";
 import {
-  type ComponentType,
-  type ComponentProps,
-  type ReactNode,
-  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
+} from "react";
+import type {
+  ComponentType,
+  ComponentProps,
+  ReactNode,
+  RefObject,
 } from "react";
 
 import {
@@ -21,10 +28,12 @@ import {
   coordinateTuple,
   isBrowserMap,
   pointTuple,
-  type NativeSceneComponents,
-  type SceneMap,
-  type WebSceneComponents,
-  type WebSceneMap,
+} from "./scene-components.js";
+import type {
+  NativeSceneComponents,
+  SceneMap,
+  WebSceneComponents,
+  WebSceneMap,
 } from "./scene-components.js";
 import { WebPosition } from "./WebPosition.js";
 
@@ -45,7 +54,7 @@ export interface Tf07Observation {
   /** Renderer camera zoom. */
   readonly zoom: number;
   /** Renderer features belonging to the known fixture layer. */
-  readonly features: readonly object[];
+  readonly features: ReadonlyArray<object>;
   /** Current map attachment generation. */
   readonly generation: number;
 }
@@ -114,8 +123,7 @@ export const Tf07Scene = ({
 }: Tf07SceneProps) => {
   const { Map: MapView, Marker, Source, Layer } = components;
   const native = components.platform === "native";
-  const [displayPosition, setDisplayPosition] =
-    useState<import("one-map-react").GeolocationPosition>();
+  const [displayPosition, setDisplayPosition] = useState<GeolocationPosition>();
   const mapRef = useRef<SceneMap>(null);
   const nativeMapRef = useRef<MapRef>(null);
   const attachMap = useCallback((map: WebSceneMap | MapRef | null) => {
@@ -168,7 +176,9 @@ export const Tf07Scene = ({
         pitch: initialViewState.pitch,
       });
     } catch (error) {
-      if (mapRef.current === map) fail(error);
+      if (mapRef.current === map) {
+        fail(error);
+      }
     }
   };
 
@@ -200,15 +210,18 @@ export const Tf07Scene = ({
         return;
       }
 
-      if (!native)
+      if (!native) {
         setUnit((current) => (current === "metric" ? "imperial" : "metric"));
+      }
     },
     [native, setAnnotation, setPopup]
   );
 
   useEffect(() => {
     const requireMap = (): SceneMap => {
-      if (!mapRef.current) throw new Error("TF07 map is not attached.");
+      if (!mapRef.current) {
+        throw new Error("TF07 map is not attached.");
+      }
       return mapRef.current;
     };
 
@@ -265,8 +278,9 @@ export const Tf07Scene = ({
                 if (
                   countedStyle.current?.style === mapStyle &&
                   countedStyle.current.generation === generation
-                )
+                ) {
                   return;
+                }
                 countedStyle.current = { style: mapStyle, generation };
                 record("style");
               },
@@ -277,7 +291,9 @@ export const Tf07Scene = ({
         initialViewState={initialViewState}
         style={style}
         interactiveLayerIds={["tf07-point"]}
-        onLoad={loaded}
+        onLoad={() => {
+          void loaded();
+        }}
         onMove={() => record("move")}
         onClick={(event) => {
           if (
@@ -285,8 +301,9 @@ export const Tf07Scene = ({
               (feature) =>
                 String((feature as { id?: string | number }).id) === "707"
             )
-          )
+          ) {
             record("source-click");
+          }
           record("map-click");
         }}
         onError={fail}
@@ -362,16 +379,18 @@ export const Tf07Scene = ({
               if (
                 !popupOwnerMounted.current ||
                 generation !== generationRef.current
-              )
+              ) {
                 return;
+              }
               record("popup-open");
             },
             () => {
               if (
                 !popupOwnerMounted.current ||
                 generation !== generationRef.current
-              )
+              ) {
                 return;
+              }
               record("popup-close");
               setPopup(false);
             }

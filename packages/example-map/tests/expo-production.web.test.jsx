@@ -16,6 +16,8 @@ const { inlinePlugin, constantFoldingPlugin } = requireMetro(
   "metro-transform-plugins"
 );
 
+const Acceptance = () => null;
+
 for (const development of [false, true]) {
   test(`Expo development=${development}: acceptance imports and mounting follow the build mode even with forced true state`, () => {
     const source = readFileSync(resolve("apps/expo/src/app.tsx"), "utf8");
@@ -38,7 +40,6 @@ for (const development of [false, true]) {
     const imports = [];
     const initialStates = [];
     const changes = [];
-    const Acceptance = () => null;
     const exports = {};
     runInNewContext(folded, {
       exports,
@@ -46,25 +47,35 @@ for (const development of [false, true]) {
       process: { env: {} },
       require: (name) => {
         imports.push(name);
-        if (name.startsWith("react/") || name.startsWith("@babel/runtime/"))
+        if (name.startsWith("react/") || name.startsWith("@babel/runtime/")) {
           return requireDependency(name);
-        if (name === "react")
+        }
+        if (name === "react") {
           return {
             useState: (initial) => {
               initialStates.push(initial);
               return [true, (next) => changes.push(next)];
             },
           };
-        if (name === "@expo/ui") return {};
-        if (name === "@one-map/example-map")
+        }
+        if (name === "@expo/ui") {
+          return {};
+        }
+        if (name === "@one-map/example-map") {
           return { publicMapboxToken: () => "pk.fixture" };
-        if (name === "react-native")
+        }
+        if (name === "react-native") {
           return { StyleSheet: { create: (styles) => styles } };
-        if (name === "react-native-safe-area-context")
+        }
+        if (name === "react-native-safe-area-context") {
           return { SafeAreaProvider: "SafeAreaProvider" };
-        if (name === "./backends") return { configureMapbox: () => {} };
-        if (name === "./Acceptance")
+        }
+        if (name === "./backends") {
+          return { configureMapbox: () => {} };
+        }
+        if (name === "./Acceptance") {
           return { Acceptance, acceptanceRequested: true };
+        }
         throw new Error(`Unexpected app dependency: ${name}`);
       },
     });

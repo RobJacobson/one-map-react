@@ -1,6 +1,7 @@
 import { WrapperStaticMapImageManager } from "one-map-react/maplibre-native";
 
 import { observationImageUri } from "./capture-rendering.native.js";
+import type { RunnerCommandValue } from "./use-runner-commands.js";
 
 /**
  * Runs the independent snapshot requested by the TF08 application observer.
@@ -8,7 +9,7 @@ import { observationImageUri } from "./capture-rendering.native.js";
  * @returns Observer URI derived from the raw SDK result.
  */
 export const createMaplibreSnapshot = async (
-  value: Record<string, unknown>
+  value: RunnerCommandValue
 ): Promise<{ uri: string }> => {
   const output = value.output === "file" ? "file" : "data-url";
   const image = await WrapperStaticMapImageManager.createImage({

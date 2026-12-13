@@ -4,29 +4,26 @@ import type {
   MapRef,
   MarkerRef,
 } from "one-map-react";
-import {
-  type ComponentType,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ComponentType, ReactNode } from "react";
 
 import {
   captureRendering as captureWebRendering,
   renderingBufferOptions,
 } from "./capture-web-rendering.js";
 import type { NativeLocationButtonProps } from "./NativeLocationButton.js";
-import {
-  coordinateTuple,
-  isBrowserMap,
-  type NativeSceneComponents,
-  type SceneMap,
-  type WebSceneMap,
-  type SceneStyle,
-  type WebSceneComponents,
+import { coordinateTuple, isBrowserMap } from "./scene-components.js";
+import type {
+  NativeSceneComponents,
+  SceneMap,
+  WebSceneMap,
+  SceneStyle,
+  WebSceneComponents,
 } from "./scene-components.js";
+import type {
+  RunnerCommandValue,
+  RunnerResult,
+} from "./use-runner-commands.js";
 import { WebPosition } from "./WebPosition.js";
 
 /** Commands expose application actions and independent renderer readback only. */
@@ -34,15 +31,15 @@ export interface Tf08AcceptanceProbe {
   /** Executes a test action against the mounted map or selected public service. */
   readonly command: (
     action: string,
-    value?: Record<string, unknown>
-  ) => Promise<unknown>;
+    value?: RunnerCommandValue
+  ) => Promise<RunnerResult>;
 }
 
 interface Tf08AcceptanceSceneProps {
   readonly renderLocation: ComponentType<NativeLocationButtonProps>;
   readonly requestLocationPermission: (
     signal?: AbortSignal
-  ) => Promise<unknown>;
+  ) => Promise<RunnerResult>;
   readonly getCurrentPosition: (
     signal?: AbortSignal,
     timeoutMs?: number
@@ -121,11 +118,11 @@ export const Tf08AcceptanceScene = ({
     errors: 0,
     moving: false,
     moveEnds: 0,
-    moves: [] as {
+    moves: [] as Array<{
       origin: string;
       center: readonly [number, number];
       zoom: number;
-    }[],
+    }>,
   });
   const lastPosition = useRef<GeolocationPosition | undefined>(undefined);
   const [displayPosition, setDisplayPosition] = useState<GeolocationPosition>();
@@ -133,14 +130,18 @@ export const Tf08AcceptanceScene = ({
   useEffect(() => {
     const requests = new Set<AbortController>();
     const requireMap = (): SceneMap => {
-      if (!mapRef.current) throw new Error("Acceptance map is detached.");
+      if (!mapRef.current) {
+        throw new Error("Acceptance map is detached.");
+      }
       return mapRef.current;
     };
     const command: Tf08AcceptanceProbe["command"] = async (
       action,
       value = {}
     ) => {
-      if (action === "observations") return { ...observations.current };
+      if (action === "observations") {
+        return { ...observations.current };
+      }
       if (action === "read") {
         const map = requireMap();
         const [center, zoom, features] = await Promise.all([
@@ -168,8 +169,12 @@ export const Tf08AcceptanceScene = ({
       if (action === "capture") {
         const map = mapRef.current;
         const output = value.output === "file" ? "file" : "data-url";
-        if (isBrowserMap(map)) return captureWebRendering(backend, map, output);
-        if (!native) throw new Error("Observation map is not attached.");
+        if (isBrowserMap(map)) {
+          return captureWebRendering(backend, map, output);
+        }
+        if (!native) {
+          throw new Error("Observation map is not attached.");
+        }
         return components.captureRendering(
           backend,
           nativeMapRef.current,
@@ -196,13 +201,15 @@ export const Tf08AcceptanceScene = ({
             const permission = await requestLocationPermission(
               controller.signal
             );
-            if (controller.signal.aborted)
+            if (controller.signal.aborted) {
               throw new Error("Location request owner disposed.");
+            }
             return permission;
           }
-          const position = await getCurrentPosition(controller.signal, 12000);
-          if (controller.signal.aborted)
+          const position = await getCurrentPosition(controller.signal, 12_000);
+          if (controller.signal.aborted) {
             throw new Error("Location request owner disposed.");
+          }
           return { ...position, requestedAt, completedAt: Date.now() };
         } finally {
           requests.delete(controller);
@@ -213,7 +220,9 @@ export const Tf08AcceptanceScene = ({
     attach({ command });
     return () => {
       attach(null);
-      for (const controller of requests) controller.abort();
+      for (const controller of requests) {
+        controller.abort();
+      }
     };
   }, [
     attach,
@@ -225,7 +234,9 @@ export const Tf08AcceptanceScene = ({
     getCurrentPosition,
   ]);
 
-  if (!mounted) return null;
+  if (!mounted) {
+    return null;
+  }
   const locationControl = (
     <Location
       key={`${generation}-${mode}`}
@@ -251,6 +262,21 @@ export const Tf08AcceptanceScene = ({
       }}
     />
   );
+  const loadCamera = async (): Promise<void> => {
+    observations.current.loads += 1;
+    const map = mapRef.current;
+    try {
+      await map?.jumpTo({
+        center: [camera.longitude, camera.latitude],
+        zoom: camera.zoom,
+      });
+    } catch {
+      if (mapRef.current === map) {
+        observations.current.errors += 1;
+      }
+    }
+  };
+
   return (
     <>
       <MapView
@@ -289,17 +315,8 @@ export const Tf08AcceptanceScene = ({
                     },
             }
           : {})}
-        onLoad={async () => {
-          observations.current.loads += 1;
-          const map = mapRef.current;
-          try {
-            await map?.jumpTo({
-              center: [camera.longitude, camera.latitude],
-              zoom: camera.zoom,
-            });
-          } catch {
-            if (mapRef.current === map) observations.current.errors += 1;
-          }
+        onLoad={() => {
+          void loadCamera();
         }}
         onError={() => {
           observations.current.errors += 1;

@@ -1,8 +1,12 @@
-import { useCallback, useState, type ComponentType, useRef } from "react";
+import { useCallback, useState, useRef } from "react";
+import type { ComponentType, ReactNode } from "react";
 
 import type { WebBackend, WebSceneComponents } from "./scene-components.js";
-import { Tf09Scene, type Tf09Probe } from "./Tf09Scene.js";
-import { WebTf09Media, type Tf09Media } from "./WebTf09Media.js";
+import { Tf09Scene } from "./Tf09Scene.js";
+import type { Tf09Probe } from "./Tf09Scene.js";
+import type { RunnerResult } from "./use-runner-commands.js";
+import { WebTf09Media } from "./WebTf09Media.js";
+import type { Tf09Media } from "./WebTf09Media.js";
 
 declare global {
   interface Window {
@@ -20,23 +24,25 @@ export const WebTf09App = ({
 }: {
   readonly components: WebSceneComponents;
   readonly backend: WebBackend;
-  readonly renderMedia: (media: Tf09Media) => import("react").ReactNode;
+  readonly renderMedia: (media: Tf09Media) => ReactNode;
   readonly renderProbe: ComponentType<{
-    readonly attachNamed: (read: (() => unknown) | undefined) => void;
+    readonly attachNamed: (read: (() => RunnerResult) | undefined) => void;
   }>;
 }) => {
-  const namedRef = useRef<(() => unknown) | undefined>(undefined);
-  const attachNamed = useCallback((read: (() => unknown) | undefined) => {
+  const namedRef = useRef<(() => RunnerResult) | undefined>(undefined);
+  const attachNamed = useCallback((read: (() => RunnerResult) | undefined) => {
     namedRef.current = read;
   }, []);
   const readNamed = useCallback(() => {
-    if (!namedRef.current) throw new Error("The rendering probe is detached.");
+    if (!namedRef.current) {
+      throw new Error("The rendering probe is detached.");
+    }
     return namedRef.current();
   }, []);
   const [media, setMedia] = useState(false);
   const [moved, setMoved] = useState(false);
   const attach = useCallback((probe: Tf09Probe | null) => {
-    if (probe)
+    if (probe) {
       window.__oneMapTf09 = {
         command: async (action, value) => {
           if (action === "media") {
@@ -47,7 +53,9 @@ export const WebTf09App = ({
           return probe.command(action, value);
         },
       };
-    else delete window.__oneMapTf09;
+    } else {
+      delete window.__oneMapTf09;
+    }
   }, []);
   return (
     <Tf09Scene

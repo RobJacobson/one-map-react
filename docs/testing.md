@@ -4,7 +4,9 @@ Test the behavior this library owns: forwarding, conversions, lifecycle, packagi
 
 ## During development
 
-Run the checks that match the change. `bun run validate` checks formatting, lint, and documentation. It builds the packages once, tests the emitted library, checks types, runs the source tests and regressions, and checks packed-package selection. It does not open a browser, start Metro, or build a native app.
+Run the checks that match the change. `bun run validate` builds the packages once and tests the emitted library before checking formatting, lint, documentation, and types. It then runs the source tests and regressions and checks packed-package selection. It does not open a browser, start Metro, or build a native app.
+
+On a fresh checkout, run `bun run build` before running `vp lint` or `bun run check` on its own. Type-aware lint resolves the workspace package imports through their generated declarations.
 
 `bun run test` runs unit tests, jsdom component tests, mocked native Jest tests, and cross-package regressions. Run `bun run test:compiled` to build both packages and run the library's jsdom and mocked native suites against `dist`. This command also verifies that selected components and hooks compile and the emitted modules use the React Compiler runtime. A React Compiler error in code selected for compilation fails the library build.
 

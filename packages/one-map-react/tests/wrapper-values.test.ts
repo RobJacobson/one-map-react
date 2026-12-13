@@ -16,14 +16,16 @@ import type { Bounds } from "../src/contracts/index.js";
 describe("camera conversion", () => {
   test("coordinates accept wrapper fields when a finite tuple is unavailable", () => {
     expect(lngLatFromWrapper({ lng: 1, lat: 2 })).toEqual([1, 2]);
-    expect(lngLatFromWrapper({ lng: NaN, lon: 1, lat: 2 })).toEqual([1, 2]);
+    expect(lngLatFromWrapper({ lng: Number.NaN, lon: 1, lat: 2 })).toEqual([
+      1, 2,
+    ]);
     expect(
-      lngLatFromWrapper(Object.assign([NaN, 2], { lng: 1, lat: 2 }))
+      lngLatFromWrapper(Object.assign([Number.NaN, 2], { lng: 1, lat: 2 }))
     ).toEqual([1, 2]);
   });
 
   test("an invalid first tuple coordinate leaves the second getter unread", () => {
-    const value = Object.assign([NaN, 2], {
+    const value = Object.assign([Number.NaN, 2], {
       lng: 0,
       lon: 1,
       lat: 2,
@@ -48,13 +50,13 @@ describe("camera conversion", () => {
       0: {
         get: () => {
           xReads += 1;
-          return xReads === 1 ? 10 : NaN;
+          return xReads === 1 ? 10 : Number.NaN;
         },
       },
       1: {
         get: () => {
           yReads += 1;
-          return yReads === 1 ? 20 : NaN;
+          return yReads === 1 ? 20 : Number.NaN;
         },
       },
     });
@@ -69,9 +71,9 @@ describe("camera conversion", () => {
 
   test("points require two finite tuple coordinates or finite x and y fields", () => {
     expect(pointFromWrapper({ x: 0, y: 2 })).toEqual([0, 2]);
-    expect(pointFromWrapper(Object.assign([NaN, 2], { x: 0, y: 2 }))).toEqual([
-      0, 2,
-    ]);
+    expect(
+      pointFromWrapper(Object.assign([Number.NaN, 2], { x: 0, y: 2 }))
+    ).toEqual([0, 2]);
     for (const value of [[1, 2, 3], [1, Infinity], { x: 1, y: "2" }]) {
       expect(() => pointFromWrapper(value)).toThrow(
         "A map point must contain x and y."
@@ -82,7 +84,14 @@ describe("camera conversion", () => {
   test("numeric wrapper results stay finite numbers without coercion", () => {
     expect(finiteNumber(0, "Map zoom")).toBe(0);
     expect(finiteNumber(-2.5, "Map zoom")).toBe(-2.5);
-    for (const value of [NaN, Infinity, -Infinity, "3", null, undefined]) {
+    for (const value of [
+      Number.NaN,
+      Infinity,
+      -Infinity,
+      "3",
+      null,
+      undefined,
+    ]) {
       expect(() => finiteNumber(value, "Cluster expansion zoom")).toThrow(
         "Cluster expansion zoom must be a finite number."
       );
@@ -119,7 +128,7 @@ describe("camera conversion", () => {
     ]);
   });
 
-  test.each([20, NaN])(
+  test.each([20, Number.NaN])(
     "native flat bounds keep the first west coordinate when a second read would return %s",
     (nextWest) => {
       const bounds: [number, number, number, number] = [0, -10, -170, 10];
@@ -140,11 +149,11 @@ describe("camera conversion", () => {
   );
 
   test("invalid bounds are rejected", () => {
-    expect(() => nativeBoundsInput([[-122.34], [-122, 47]] as never)).toThrow(
+    expect(() => nativeBoundsInput([[-122.34], [-122, 47]])).toThrow(
       "A map coordinate must contain longitude and latitude."
     );
-    const sparseBounds = [170, -10, -170, 10];
-    delete sparseBounds[2];
+    const sparseBounds = [170, -10];
+    sparseBounds[3] = 10;
     for (const bounds of [
       sparseBounds,
       [170, -10, -170, 10, 0],
@@ -177,14 +186,14 @@ describe("camera conversion", () => {
       Object.defineProperty(southwest, 0, {
         get: () => {
           const longitude = west;
-          west = NaN;
+          west = Number.NaN;
           return longitude;
         },
       });
       Object.defineProperty(northeast, 1, {
         get: () => {
           const latitude = north;
-          north = NaN;
+          north = Number.NaN;
           return latitude;
         },
       });

@@ -1,17 +1,36 @@
+import type { ReactNode } from "react";
+
 interface CameraDispatch {
   readonly sequence: number;
   readonly phase: "dispatch" | "acknowledged" | "rejected";
   readonly id: number;
   readonly center: unknown;
-  readonly pending: readonly number[];
+  readonly pending: ReadonlyArray<number>;
 }
 
 /** Test-only SDK camera observations; the installed package remains unchanged. */
 export const cameraDispatchObservation = {
-  events: [] as CameraDispatch[],
+  events: [] as Array<CameraDispatch>,
   pending: new Set<number>(),
   nextId: 0,
 };
+
+interface CameraOptions {
+  readonly centerCoordinate?: unknown;
+  readonly center?: unknown;
+}
+
+interface CameraRenderProps {
+  readonly ref?: unknown;
+}
+
+type ObservedRef = <Handle extends object>(instance: Handle | null) => void;
+type CameraRender = (props: CameraRenderProps, ref: ObservedRef) => ReactNode;
+
+type CameraDispatchMethod<Handle> = (
+  this: Handle,
+  options: CameraOptions
+) => void | PromiseLike<void>;
 
 /**
  * Observes the real wrapper camera ref without changing its arguments or return value.
@@ -19,28 +38,37 @@ export const cameraDispatchObservation = {
  * @param method - The wrapper method used by the frozen adapter's jumpTo.
  * @returns Cleanup that restores the selected wrapper and retires late observations.
  */
-export const observeCameraDispatch = (
-  camera: object,
+export const observeCameraDispatch = <Camera extends object>(
+  camera: Camera,
   method: string
 ): (() => void) => {
   let active = true;
-  const implementation: unknown = Reflect.get(camera, "type") ?? camera;
+  const implementation = ("type" in camera ? camera.type : undefined) ?? camera;
   const observeRef =
     (ref: unknown) =>
-    (instance: object | null): void => {
+    <Handle extends object>(instance: Handle | null): void => {
       const observed =
         instance &&
         new Proxy(instance, {
           get: (target, key) => {
-            const value = Reflect.get(target, key);
-            if (key !== method || typeof value !== "function") return value;
-            return (options: Record<string, unknown>) => {
-              if (!active) return Reflect.apply(value, target, [options]);
+            // oxlint-disable-next-line quality/no-reflect-get -- Forward arbitrary SDK members with the original target as receiver.
+            const value: unknown = Reflect.get(target, key);
+            if (key !== method || typeof value !== "function") {
+              return value;
+            }
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The selected SDK exposes this named camera command on its ref.
+            const dispatch = value as CameraDispatchMethod<Handle>;
+            return (options: CameraOptions) => {
+              if (!active) {
+                return dispatch.call(target, options);
+              }
               const state = cameraDispatchObservation;
               const id = ++state.nextId;
               const center = options.centerCoordinate ?? options.center;
               const record = (phase: CameraDispatch["phase"]): void => {
-                if (!active) return;
+                if (!active) {
+                  return;
+                }
                 state.events.push({
                   sequence: state.events.length + 1,
                   phase,
@@ -52,7 +80,7 @@ export const observeCameraDispatch = (
               record("dispatch");
               state.pending.add(id);
               try {
-                const result: unknown = Reflect.apply(value, target, [options]);
+                const result = dispatch.call(target, options);
                 void Promise.resolve(result).then(
                   () => {
                     record("acknowledged");
@@ -72,41 +100,57 @@ export const observeCameraDispatch = (
             };
           },
         });
-      if (typeof ref === "function") ref(observed);
-      else if (ref && typeof ref === "object")
+      if (typeof ref === "function") {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React also supplies callback refs to this interception point.
+        const attach = ref as (value: Handle | null) => void;
+        attach(observed);
+      } else if (ref && typeof ref === "object") {
         Reflect.set(ref, "current", observed);
+      }
     };
   if (
     typeof implementation === "function" &&
-    Reflect.get(camera, "type") === implementation
+    "type" in camera &&
+    camera.type === implementation
   ) {
     // MapLibre accepts the ref as a React 19 prop; RNMapbox uses forwardRef.
-    Reflect.set(camera, "type", (props: Record<string, unknown>) =>
-      implementation({ ...props, ref: observeRef(props.ref) })
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Memo.type is the selected React 19 component.
+    const render = implementation as (props: CameraRenderProps) => ReactNode;
+    Reflect.set(camera, "type", (props: CameraRenderProps) =>
+      render({ ...props, ref: observeRef(props.ref) })
     );
     return () => {
-      if (!active) return;
+      if (!active) {
+        return;
+      }
       active = false;
       Reflect.set(camera, "type", implementation);
     };
   }
-  const original: unknown =
-    implementation && typeof implementation === "object"
-      ? Reflect.get(implementation, "render")
+  const original =
+    implementation &&
+    typeof implementation === "object" &&
+    "render" in implementation
+      ? implementation.render
       : undefined;
-  if (typeof original !== "function")
+  if (typeof original !== "function") {
     throw new Error(
       "Expected the selected wrapper's memo or forwardRef Camera."
     );
+  }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React forwardRef supplies this render function with a separate ref.
+  const render = original as CameraRender;
   Reflect.set(
-    implementation as object,
+    implementation,
     "render",
-    (props: unknown, ref: unknown) => original(props, observeRef(ref))
+    (props: CameraRenderProps, ref: unknown) => render(props, observeRef(ref))
   );
   return () => {
-    if (!active) return;
+    if (!active) {
+      return;
+    }
     active = false;
-    Reflect.set(implementation as object, "render", original);
+    Reflect.set(implementation, "render", original);
   };
 };
 
@@ -117,14 +161,18 @@ export const observeCameraDispatch = (
  * @param cameras - The actual installed wrapper camera components.
  * @returns Cleanup to call before replacing the scenario.
  */
-export const observeAcceptanceCamera = (
+export const observeAcceptanceCamera = <Camera extends object>(
   scenario: string,
   backend: "mapbox" | "maplibre",
-  cameras: Readonly<Partial<Record<"mapbox" | "maplibre", object>>>
+  cameras: Readonly<Partial<Record<"mapbox" | "maplibre", Camera>>>
 ): (() => void) => {
-  if (scenario !== "tf09") return () => {};
+  if (scenario !== "tf09") {
+    return () => {};
+  }
   const camera = cameras[backend];
-  if (!camera) throw new Error("Selected acceptance camera is not attached.");
+  if (!camera) {
+    throw new Error("Selected acceptance camera is not attached.");
+  }
   cameraDispatchObservation.events = [];
   cameraDispatchObservation.pending.clear();
   return observeCameraDispatch(

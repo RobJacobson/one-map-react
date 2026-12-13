@@ -1,4 +1,5 @@
-import { type JSX, useId } from "react";
+import { useId } from "react";
+import type { JSX } from "react";
 
 import type { UserLocationProps } from "../contracts/index.js";
 import type {
@@ -22,7 +23,9 @@ export const UserLocation = ({
 }: UserLocationProps): JSX.Element | null => {
   const session = useMapSession("UserLocation");
   const id = `one-map-location-${useId()}`;
-  if (!position) return null;
+  if (!position) {
+    return null;
+  }
 
   const data = locationGeometry(position, showAccuracyCircle);
   const { Layer, Source } = session.components;
@@ -59,11 +62,12 @@ const locationGeometry = (
     properties: { kind: "position" },
     geometry: { type: "Point", coordinates: lngLat },
   };
-  if (!accuracy || radius === undefined || radius === 0)
+  if (!accuracy || radius === undefined || radius === 0) {
     return { type: "FeatureCollection", features: [dot] };
+  }
   const longitude = lngLat[0] * (Math.PI / 180);
   const latitude = (lngLat[1] * Math.PI) / 180;
-  const distance = Math.min(radius / 6371008.8, Math.PI);
+  const distance = Math.min(radius / 6_371_008.8, Math.PI);
   const ringCoordinate = (_value: unknown, index: number) => {
     const bearing = ((index % 64) * Math.PI) / 32;
     const sinNextLatitude =

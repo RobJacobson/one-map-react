@@ -1,15 +1,14 @@
-import { describe, expect, jest, test } from "@jest/globals";
+import { beforeEach, describe, expect, jest, test } from "@jest/globals";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
+import type ReactModule from "react";
 import {
   createRef,
   startTransition,
   Suspense,
-  type ComponentRef,
-  type ReactNode,
-  type Ref,
   useLayoutEffect,
   useState,
 } from "react";
+import type { ComponentProps, ComponentRef, ReactNode, Ref } from "react";
 import { Platform } from "react-native";
 
 import {
@@ -19,14 +18,21 @@ import {
   replacementStyle,
   routes,
 } from "../../example-map/src/scenarios/map-fixture.js";
-import type { ViewState } from "../src/contracts/index.js";
-import type { LayerProps, LayerType } from "../src/contracts/index.js";
+import type { MoveEvent, ViewState } from "../src/contracts/index.js";
+import type {
+  FeatureState,
+  FeatureStateValue,
+  LayerProps,
+} from "../src/contracts/index.js";
 import { testNativeCamera } from "./native-camera-cases.js";
 import { testNativeEntryBinding } from "./native-entry-binding.js";
 import { routeQueryFeature, testNativeQueries } from "./native-query-cases.js";
+import type { MockQueryPayload } from "./native-query-cases.js";
 import { testNativeRendering } from "./native-rendering-cases.js";
 
-const mockSetCamera = jest.fn();
+const noop = (): void => {};
+
+const mockSetCamera = jest.fn<(_stop?: unknown) => void>();
 const mockGetCenter = jest.fn(async () => [-122.34, 47.61]);
 const mockTerrainElevation = jest.fn<() => Promise<number | null>>(
   async () => 0
@@ -43,28 +49,36 @@ const queryCollection = {
   features: [routeQueryFeature, routeQueryFeature],
 };
 const mockQueryRenderedFeaturesAtPoint = jest.fn<
-  (point: number[], filter: unknown[], layers: string[]) => Promise<unknown>
+  (
+    point: Array<number>,
+    filter: Array<unknown>,
+    layers: Array<string>
+  ) => Promise<MockQueryPayload>
 >(async () => queryCollection);
-const mockQueryRenderedFeaturesInRect = jest.fn<() => Promise<unknown>>(
-  async () => queryCollection
-);
+const mockQueryRenderedFeaturesInRect = jest.fn<
+  () => Promise<MockQueryPayload>
+>(async () => queryCollection);
 const mockQuerySourceFeatures = jest.fn<
   (
     source: string,
-    filter: unknown[],
-    sourceLayers: string[]
-  ) => Promise<unknown>
+    filter: Array<unknown>,
+    sourceLayers: Array<string>
+  ) => Promise<MockQueryPayload>
 >(async () => structuredClone(queryCollection));
 const mockSetFeatureState = jest.fn(
   async (
     _id: string,
-    _state: Record<string, unknown>,
+    _state: FeatureState,
     _source: string,
     _layer: string | null
   ) => undefined
 );
 const mockGetFeatureState = jest.fn<
-  (id: string, source: string, layer: string | null) => Promise<unknown>
+  (
+    id: string,
+    source: string,
+    layer: string | null
+  ) => Promise<MockQueryPayload>
 >(async () => ({
   selected: true,
 }));
@@ -92,27 +106,27 @@ const mockGetClusterLeaves = jest.fn(
     feature: unknown,
     _limit: number,
     _offset: number
-  ): Promise<unknown> => {
+  ): Promise<MockQueryPayload> => {
     assertClusterFeature(feature);
     return queryCollection;
   }
 );
 const mockGetClusterChildren = jest.fn(
-  async (feature: unknown): Promise<unknown> => {
+  async (feature: unknown): Promise<MockQueryPayload> => {
     assertClusterFeature(feature);
     return queryCollection;
   }
 );
 
 jest.mock("@rnmapbox/maps", () => {
-  const React = require("react");
+  const React = jest.requireActual<typeof ReactModule>("react");
   let mapSerial = 0;
 
   const withSourceId =
     (id: string) =>
     (child: React.ReactNode): React.ReactNode =>
-      React.isValidElement(child)
-        ? React.cloneElement(child as React.ReactElement, {
+      React.isValidElement<{ sourceID?: string }>(child)
+        ? React.cloneElement(child, {
             sourceID: id,
           })
         : child;
@@ -126,7 +140,6 @@ jest.mock("@rnmapbox/maps", () => {
       }: {
         id: string;
         children?: React.ReactNode;
-        [key: string]: unknown;
       }) =>
         React.createElement(
           name,
@@ -136,7 +149,7 @@ jest.mock("@rnmapbox/maps", () => {
     );
 
   const layerComponent = (name: string) =>
-    jest.fn((props: object) =>
+    jest.fn(<Props extends object>(props: Props) =>
       React.createElement(name, { ...props, testID: name })
     );
 
@@ -156,7 +169,6 @@ jest.mock("@rnmapbox/maps", () => {
         getClusterLeaves: typeof mockGetClusterLeaves;
         getClusterChildren: typeof mockGetClusterChildren;
       }>;
-      [key: string]: unknown;
     }) => {
       React.useImperativeHandle(ref, () => ({
         getClusterExpansionZoom: mockGetClusterExpansionZoom,
@@ -183,7 +195,6 @@ jest.mock("@rnmapbox/maps", () => {
         ref?: React.Ref<{
           getCenter: typeof mockGetCenter;
         }>;
-        [key: string]: unknown;
       }) => {
         const [mapId] = React.useState(() => {
           mapSerial += 1;
@@ -221,7 +232,9 @@ jest.mock("@rnmapbox/maps", () => {
           ref,
           () => ({
             setCamera: (stop: unknown) => {
-              if (!props.followUserLocation) mockSetCamera(stop);
+              if (!props.followUserLocation) {
+                mockSetCamera(stop);
+              }
             },
           }),
           [props.followUserLocation]
@@ -249,7 +262,7 @@ jest.mock("@rnmapbox/maps", () => {
     RasterLayer: layerComponent("RasterLayer"),
     HeatmapLayer: layerComponent("HeatmapLayer"),
     FillExtrusionLayer: layerComponent("FillExtrusionLayer"),
-    Images: jest.fn((props: object) =>
+    Images: jest.fn(<Props extends object>(props: Props) =>
       React.createElement("Images", { ...props, testID: "wrapper-images" })
     ),
     CameraGestureObserver: () => null,
@@ -283,26 +296,39 @@ import {
   MapProvider,
   Source,
   useMap,
-  type MapProps,
-  type MapRef,
   MapboxGestureSettings,
   Map as NativeMap,
-  type NativeAdvancedMapRef,
+  Marker,
+  WrapperMapView,
 } from "../src/mapbox-native.js";
-import * as nativeEntry from "../src/mapbox-native.js";
+import type {
+  MapProps,
+  MapRef,
+  NativeAdvancedMapRef,
+} from "../src/mapbox-native.js";
 
-const MapViewMock = MapView as unknown as jest.Mock;
-type ScaleBarCommit = {
-  scaleBarPosition: object;
-  scaleBarEnabled: boolean;
+const nativeEntry = {
+  Layer,
+  Map: NativeMap,
+  MapProvider,
+  Marker,
+  Source,
+  useMap,
 };
-const toScaleBarCommit = ([props]: unknown[]): ScaleBarCommit =>
-  props as ScaleBarCommit;
-const toScaleBarEnabledCommit = ([props]: unknown[]): {
-  scaleBarEnabled: boolean;
-} => props as { scaleBarEnabled: boolean };
+
+const MapViewMock = jest.mocked(MapView);
+type MapViewProps = ComponentProps<typeof MapView>;
+type ScaleBarCommit = Pick<
+  MapViewProps,
+  "scaleBarPosition" | "scaleBarEnabled"
+>;
+const toScaleBarCommit = ([props]: [MapViewProps]): ScaleBarCommit => props;
+const toScaleBarEnabledCommit = ([props]: [MapViewProps]): Pick<
+  MapViewProps,
+  "scaleBarEnabled"
+> => props;
 const hasScaleBarPosition =
-  (position: object) =>
+  (position: MapViewProps["scaleBarPosition"]) =>
   (props: ScaleBarCommit): boolean =>
     JSON.stringify(props.scaleBarPosition) === JSON.stringify(position);
 const isScaleBarDisabled = (props: ScaleBarCommit): boolean =>
@@ -311,21 +337,21 @@ const hasScaleBarEnabled =
   (enabled: boolean) =>
   (props: ScaleBarCommit): boolean =>
     props.scaleBarEnabled === enabled;
-const LineLayerMock = LineLayer as unknown as jest.Mock;
-const ShapeSourceMock = ShapeSource as unknown as jest.Mock;
-const VectorSourceMock = VectorSource as unknown as jest.Mock;
-const RasterSourceMock = RasterSource as unknown as jest.Mock;
-const RasterDemSourceMock = RasterDemSource as unknown as jest.Mock;
-const ImageSourceMock = ImageSource as unknown as jest.Mock;
-const layerMocks: Record<string, jest.Mock> = {
-  background: BackgroundLayer as unknown as jest.Mock,
-  fill: FillLayer as unknown as jest.Mock,
-  line: LineLayer as unknown as jest.Mock,
-  circle: CircleLayer as unknown as jest.Mock,
-  symbol: SymbolLayer as unknown as jest.Mock,
-  raster: RasterLayer as unknown as jest.Mock,
-  heatmap: HeatmapLayer as unknown as jest.Mock,
-  "fill-extrusion": FillExtrusionLayer as unknown as jest.Mock,
+const LineLayerMock = jest.mocked(LineLayer);
+const ShapeSourceMock = jest.mocked(ShapeSource);
+const VectorSourceMock = jest.mocked(VectorSource);
+const RasterSourceMock = jest.mocked(RasterSource);
+const RasterDemSourceMock = jest.mocked(RasterDemSource);
+const ImageSourceMock = jest.mocked(ImageSource);
+const layerMocks = {
+  background: jest.mocked(BackgroundLayer),
+  fill: jest.mocked(FillLayer),
+  line: jest.mocked(LineLayer),
+  circle: jest.mocked(CircleLayer),
+  symbol: jest.mocked(SymbolLayer),
+  raster: jest.mocked(RasterLayer),
+  heatmap: jest.mocked(HeatmapLayer),
+  "fill-extrusion": jest.mocked(FillExtrusionLayer),
 };
 
 const lastMapProps = <Props,>(): Props => {
@@ -335,7 +361,9 @@ const lastMapProps = <Props,>(): Props => {
     throw new Error("MapView was not rendered");
   }
 
-  return lastCall[0] as Props;
+  const committed: unknown = lastCall[0];
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- These host-event fixtures use only the adapter’s committed prop subset.
+  return committed as Props;
 };
 
 type ZoomGestureProps = {
@@ -389,14 +417,49 @@ const zoomGestureState = (os: "ios" | "android") => {
   };
 };
 
+const renderMapboxGestureScene = (props: Partial<MapProps> = {}) => (
+  <NativeMap
+    initialViewState={initialViewState}
+    mapStyle={emptyStyle}
+    {...props}
+  />
+);
+
+const renderMapboxGestureWithTouchZoom = (touchZoom?: boolean) =>
+  renderMapboxGestureScene({
+    touchZoom,
+    options: {
+      zoomEnabled: false,
+      gestureSettings: {
+        pinchZoomEnabled: false,
+        quickZoomEnabled: false,
+        doubleTapToZoomInEnabled: true,
+        doubleTouchToZoomOutEnabled: true,
+      },
+    },
+  });
+
+const renderMapboxGestureWithInteractiveState = (
+  interactive: boolean,
+  pinchZoomEnabled: boolean
+) => (
+  <MapboxGestureSettings
+    settings={{ pinchZoomEnabled, quickZoomEnabled: pinchZoomEnabled }}
+  >
+    {renderMapboxGestureScene({
+      interactive,
+      options: {
+        zoomEnabled: false,
+        gestureSettings: {
+          ...enabledZoomGestures,
+          pinchZoomEnabled: !pinchZoomEnabled,
+        },
+      },
+    })}
+  </MapboxGestureSettings>
+);
+
 describe.each(["ios", "android"] as const)("%s pinch zoom ownership", (os) => {
-  const scene = (props: Partial<MapProps> = {}) => (
-    <NativeMap
-      initialViewState={initialViewState}
-      mapStyle={emptyStyle}
-      {...props}
-    />
-  );
   test.each<Partial<MapProps>>([
     { touchZoom: false },
     { touchZoomRotate: false },
@@ -406,10 +469,10 @@ describe.each(["ios", "android"] as const)("%s pinch zoom ownership", (os) => {
     const platform = jest.replaceProperty(Platform, "OS", os);
     try {
       const readGestures = zoomGestureState(os);
-      const view = await render(scene(props));
+      const view = await render(renderMapboxGestureScene(props));
       expect(readGestures().pinchZoomEnabled).toBe(false);
       const mapId = view.getByTestId("wrapper-map").props.mapId;
-      await view.rerender(scene());
+      await view.rerender(renderMapboxGestureScene());
       expect(readGestures().pinchZoomEnabled).toBe(true);
       expect(view.getByTestId("wrapper-map").props.mapId).toBe(mapId);
     } finally {
@@ -421,9 +484,11 @@ describe.each(["ios", "android"] as const)("%s pinch zoom ownership", (os) => {
     const platform = jest.replaceProperty(Platform, "OS", os);
     try {
       const readGestures = zoomGestureState(os);
-      const view = await render(scene({ interactive: false }));
+      const view = await render(
+        renderMapboxGestureScene({ interactive: false })
+      );
       expect(readGestures()).toEqual(disabledZoomGestures);
-      await view.rerender(scene());
+      await view.rerender(renderMapboxGestureScene());
       expect(readGestures()).toEqual(enabledZoomGestures);
     } finally {
       platform.restore();
@@ -432,31 +497,18 @@ describe.each(["ios", "android"] as const)("%s pinch zoom ownership", (os) => {
 
   test("applies portable pinch zoom ahead of selected settings and keeps tap gestures independent", async () => {
     const platform = jest.replaceProperty(Platform, "OS", os);
-    const selected = (touchZoom?: boolean) =>
-      scene({
-        touchZoom,
-        options: {
-          zoomEnabled: false,
-          gestureSettings: {
-            pinchZoomEnabled: false,
-            quickZoomEnabled: false,
-            doubleTapToZoomInEnabled: true,
-            doubleTouchToZoomOutEnabled: true,
-          },
-        },
-      });
     try {
       const readGestures = zoomGestureState(os);
-      const view = await render(selected(false));
+      const view = await render(renderMapboxGestureWithTouchZoom(false));
       const expected = {
         ...enabledZoomGestures,
         pinchZoomEnabled: false,
         quickZoomEnabled: false,
       };
       expect(readGestures()).toEqual(expected);
-      await view.rerender(selected(true));
+      await view.rerender(renderMapboxGestureWithTouchZoom(true));
       expect(readGestures()).toEqual({ ...expected, pinchZoomEnabled: true });
-      await view.rerender(selected());
+      await view.rerender(renderMapboxGestureWithTouchZoom());
       expect(readGestures()).toEqual(expected);
     } finally {
       platform.restore();
@@ -472,19 +524,19 @@ describe.each(["ios", "android"] as const)("%s pinch zoom ownership", (os) => {
       doubleTouchToZoomOutEnabled: false,
     };
     const selected = (zoomEnabled: boolean) =>
-      scene({
+      renderMapboxGestureScene({
         options: { zoomEnabled, gestureSettings },
       });
     try {
       const readGestures = zoomGestureState(os);
-      const view = await render(scene());
+      const view = await render(renderMapboxGestureScene());
       expect(lastMapProps<ZoomGestureProps>().zoomEnabled).toBeUndefined();
       expect(readGestures()).toEqual(enabledZoomGestures);
       await view.rerender(selected(false));
       expect(readGestures()).toEqual(gestureSettings);
       await view.rerender(selected(true));
       expect(readGestures()).toEqual(gestureSettings);
-      await view.rerender(scene());
+      await view.rerender(renderMapboxGestureScene());
       expect(readGestures()).toEqual(enabledZoomGestures);
     } finally {
       platform.restore();
@@ -493,31 +545,19 @@ describe.each(["ios", "android"] as const)("%s pinch zoom ownership", (os) => {
 
   test("locks selected zoom recognizers and restores the latest settings", async () => {
     const platform = jest.replaceProperty(Platform, "OS", os);
-    const selected = (interactive: boolean, pinchZoomEnabled: boolean) => (
-      <MapboxGestureSettings
-        settings={{ pinchZoomEnabled, quickZoomEnabled: pinchZoomEnabled }}
-      >
-        {scene({
-          interactive,
-          options: {
-            zoomEnabled: false,
-            gestureSettings: {
-              ...enabledZoomGestures,
-              pinchZoomEnabled: !pinchZoomEnabled,
-            },
-          },
-        })}
-      </MapboxGestureSettings>
-    );
     try {
       const readGestures = zoomGestureState(os);
-      const view = await render(selected(false, true));
+      const view = await render(
+        renderMapboxGestureWithInteractiveState(false, true)
+      );
       expect(readGestures()).toEqual(disabledZoomGestures);
-      await view.rerender(selected(true, true));
+      await view.rerender(renderMapboxGestureWithInteractiveState(true, true));
       expect(readGestures()).toEqual(enabledZoomGestures);
-      await view.rerender(selected(false, false));
+      await view.rerender(
+        renderMapboxGestureWithInteractiveState(false, false)
+      );
       expect(readGestures()).toEqual(disabledZoomGestures);
-      await view.rerender(selected(true, false));
+      await view.rerender(renderMapboxGestureWithInteractiveState(true, false));
       expect(readGestures()).toEqual({
         ...enabledZoomGestures,
         pinchZoomEnabled: false,
@@ -529,6 +569,18 @@ describe.each(["ios", "android"] as const)("%s pinch zoom ownership", (os) => {
   });
 });
 
+const renderMapboxStyleScene = (mapStyle: MapProps["mapStyle"]) => (
+  <NativeMap
+    mapStyle={mapStyle}
+    initialViewState={initialViewState}
+    options={{
+      // @ts-expect-error Exercise raw runtime options outside the narrowed TypeScript surface.
+      styleURL: "https://example.test/selected.json",
+      styleJSON: JSON.stringify(replacementStyle),
+    }}
+  />
+);
+
 test.each(["document", "url"] as const)(
   "common %s styles clear conflicting selected style fields through replacement",
   async (initial) => {
@@ -537,22 +589,9 @@ test.each(["document", "url"] as const)(
       initial === "document"
         ? [emptyStyle, styleURL, replacementStyle]
         : [styleURL, emptyStyle, styleURL];
-    const tree = (mapStyle: MapProps["mapStyle"]) => (
-      <NativeMap
-        mapStyle={mapStyle}
-        initialViewState={initialViewState}
-        // Exercise raw runtime options outside the narrowed TypeScript surface.
-        options={
-          {
-            styleURL: "https://example.test/selected.json",
-            styleJSON: JSON.stringify(replacementStyle),
-          } as unknown as MapProps["options"]
-        }
-      />
-    );
-    const view = await render(tree(styles[0]));
+    const view = await render(renderMapboxStyleScene(styles[0]));
     for (const mapStyle of styles) {
-      await view.rerender(tree(mapStyle));
+      await view.rerender(renderMapboxStyleScene(mapStyle));
       const forwarded = lastMapProps<{
         styleURL?: string;
         styleJSON?: string;
@@ -570,7 +609,7 @@ test.each(["document", "url"] as const)(
 
 const example = (
   ref?: Ref<MapRef>,
-  onMove?: (event: object) => void,
+  onMove?: (event: MoveEvent) => void,
   extra?: Partial<MapProps>
 ) => (
   <NativeMap
@@ -599,7 +638,7 @@ test("forwards selected label localization to RNMapbox", async () => {
   expect(lastMapProps<MapProps["options"]>()?.localizeLabels).toBe(
     localizeLabels
   );
-  expect(nativeEntry.WrapperMapView).toBe(MapView);
+  expect(WrapperMapView).toBe(MapView);
 });
 
 test("NativeMapProps options accepts valid RNMapbox options", () => {
@@ -614,6 +653,90 @@ test("NativeMapProps options accepts valid RNMapbox options", () => {
   expect(validOptions).toBeDefined();
 });
 
+const attachedMapboxMap = () =>
+  lastMapProps<{
+    ref: { current: ComponentRef<typeof MapView> | null };
+  }>().ref.current;
+
+const renderInteractiveMapboxScene = (interactive: boolean) => (
+  <NativeMap
+    mapStyle={emptyStyle}
+    initialViewState={initialViewState}
+    interactive={interactive}
+  />
+);
+
+const forwardedGestureSettings = () =>
+  lastMapProps<{ gestureSettings?: object }>().gestureSettings;
+
+const renderDoubleTapGestureScene = (doubleTapZoom?: boolean) =>
+  example(undefined, undefined, { doubleTapZoom });
+
+const renderZoomInGestureScene = (
+  zoomInEnabled: boolean,
+  doubleTapZoom?: boolean
+) => (
+  <MapboxGestureSettings
+    settings={{
+      doubleTapToZoomInEnabled: zoomInEnabled,
+      quickZoomEnabled: false,
+    }}
+  >
+    {example(undefined, undefined, {
+      doubleTapZoom,
+      options: {
+        gestureSettings: {
+          doubleTapToZoomInEnabled: !zoomInEnabled,
+          pinchPanEnabled: false,
+        },
+      },
+    })}
+  </MapboxGestureSettings>
+);
+
+const renderMapboxGestureResetScene = (interactive: boolean) =>
+  example(undefined, undefined, {
+    interactive,
+    options: {
+      zoomEnabled: false,
+      gestureSettings: { quickZoomEnabled: false },
+    },
+  });
+
+const renderCompassPositionScene = (top: number) => (
+  <NativeMap
+    mapStyle={emptyStyle}
+    initialViewState={initialViewState}
+    hostProps={{ testID: "android-scale-host" }}
+    options={{
+      scaleBarPosition: { top, left: 8 },
+      scaleBarEnabled: true,
+    }}
+  />
+);
+
+const renderScaleBarPositionScene = (
+  scaleBarPosition?: NonNullable<MapProps["options"]>["scaleBarPosition"]
+) => (
+  <NativeMap
+    mapStyle={emptyStyle}
+    initialViewState={initialViewState}
+    hostProps={{ testID: "cleared-scale-host" }}
+    options={{ scaleBarPosition, scaleBarEnabled: true }}
+  />
+);
+
+const renderScaleVisibilityScene = (top: number, enabled: boolean) => (
+  <NativeMap
+    mapStyle={emptyStyle}
+    initialViewState={initialViewState}
+    options={{
+      scaleBarPosition: { top, left: 8 },
+      scaleBarEnabled: enabled,
+    }}
+  />
+);
+
 describe("mapbox-native adapter", () => {
   test.each(["selected", "enclosing", "named"] as const)(
     "%s wrapper access follows attachment before load and rejects after detach",
@@ -622,7 +745,7 @@ describe("mapbox-native adapter", () => {
       let observed: NativeAdvancedMapRef | undefined;
       const Probe = () => {
         const maps = useMap();
-        // eslint-disable-next-line react/globals -- Capture the handle for lifecycle assertions.
+        // Capture the handle for lifecycle assertions.
         observed = access === "named" ? maps.borrowed : maps.current;
         return null;
       };
@@ -644,19 +767,15 @@ describe("mapbox-native adapter", () => {
       mockSetCamera.mockClear();
       const view = await render(scene(emptyStyle));
       const retained = access === "selected" ? ref.current : observed;
-      if (!retained) throw new Error("Map ref was not attached.");
-      expect(
-        Reflect.get(ref.current ?? {}, "setSourceVisibility")
-      ).toBeUndefined();
+      if (!retained) {
+        throw new Error("Map ref was not attached.");
+      }
+      expect(retained).not.toHaveProperty("setSourceVisibility");
       const getWrapperMap = retained.getWrapperMap;
       const first = getWrapperMap();
       expect(first).toBeInstanceOf(Promise);
       const original = await first;
-      const attachedMap = () =>
-        lastMapProps<{
-          ref: { current: ComponentRef<typeof MapView> | null };
-        }>().ref.current;
-      expect(original).toBe(attachedMap());
+      expect(original).toBe(attachedMapboxMap());
       expect(original.getCenter).toBe(mockGetCenter);
       expect(loaded).not.toHaveBeenCalled();
       expect(mockSetCamera).not.toHaveBeenCalled();
@@ -665,7 +784,7 @@ describe("mapbox-native adapter", () => {
 
       await view.rerender(scene(replacementStyle));
       const replacement = await getWrapperMap();
-      expect(replacement).toBe(attachedMap());
+      expect(replacement).toBe(attachedMapboxMap());
       expect(replacement).not.toBe(original);
       expect(view.getByTestId("wrapper-map").props.mapId).toBe(mapId);
       await expect(retained.getWrapperMap()).resolves.toBe(replacement);
@@ -686,15 +805,8 @@ describe("mapbox-native adapter", () => {
 
   test("Android locks and restores scroll, rotate, and pitch through scalar native props", async () => {
     const platform = jest.replaceProperty(Platform, "OS", "android");
-    const scene = (interactive: boolean) => (
-      <NativeMap
-        mapStyle={emptyStyle}
-        initialViewState={initialViewState}
-        interactive={interactive}
-      />
-    );
     try {
-      const view = await render(scene(false));
+      const view = await render(renderInteractiveMapboxScene(false));
       const locked = lastMapProps<{
         scrollEnabled: boolean;
         rotateEnabled: boolean;
@@ -705,7 +817,7 @@ describe("mapbox-native adapter", () => {
         rotateEnabled: false,
         pitchEnabled: false,
       });
-      await view.rerender(scene(true));
+      await view.rerender(renderInteractiveMapboxScene(true));
       const restored = lastMapProps<typeof locked>();
       expect(restored.scrollEnabled).toBeUndefined();
       expect(restored.rotateEnabled).toBeUndefined();
@@ -776,27 +888,22 @@ describe("mapbox-native adapter", () => {
   );
 
   describe.each(["ios", "android"] as const)("%s double-tap gestures", (os) => {
-    const forwardedSettings = () =>
-      lastMapProps<{ gestureSettings?: object }>().gestureSettings;
-
     test("restores both defaults when doubleTapZoom is removed from the mounted map", async () => {
       const platform = jest.replaceProperty(Platform, "OS", os);
-      const scene = (doubleTapZoom?: boolean) =>
-        example(undefined, undefined, { doubleTapZoom });
       try {
-        const view = await render(scene());
+        const view = await render(renderDoubleTapGestureScene());
         const mapId = view.getByTestId("wrapper-map").props.mapId;
-        expect(forwardedSettings()).toBeUndefined();
+        expect(forwardedGestureSettings()).toBeUndefined();
 
-        await view.rerender(scene(false));
-        expect(forwardedSettings()).toEqual({
+        await view.rerender(renderDoubleTapGestureScene(false));
+        expect(forwardedGestureSettings()).toEqual({
           doubleTapToZoomInEnabled: false,
           doubleTouchToZoomOutEnabled: false,
         });
 
-        await view.rerender(scene());
+        await view.rerender(renderDoubleTapGestureScene());
         expect(view.getByTestId("wrapper-map").props.mapId).toBe(mapId);
-        expect(forwardedSettings()).toEqual({
+        expect(forwardedGestureSettings()).toEqual({
           doubleTapToZoomInEnabled: true,
           doubleTouchToZoomOutEnabled: true,
         });
@@ -808,35 +915,17 @@ describe("mapbox-native adapter", () => {
 
     test("restores the latest selected settings and fills only the retired fields", async () => {
       const platform = jest.replaceProperty(Platform, "OS", os);
-      const scene = (zoomInEnabled: boolean, doubleTapZoom?: boolean) => (
-        <MapboxGestureSettings
-          settings={{
-            doubleTapToZoomInEnabled: zoomInEnabled,
-            quickZoomEnabled: false,
-          }}
-        >
-          {example(undefined, undefined, {
-            doubleTapZoom,
-            options: {
-              gestureSettings: {
-                doubleTapToZoomInEnabled: !zoomInEnabled,
-                pinchPanEnabled: false,
-              },
-            },
-          })}
-        </MapboxGestureSettings>
-      );
       try {
-        const view = await render(scene(true));
-        expect(forwardedSettings()).toEqual({
+        const view = await render(renderZoomInGestureScene(true));
+        expect(forwardedGestureSettings()).toEqual({
           doubleTapToZoomInEnabled: true,
           quickZoomEnabled: false,
           pinchPanEnabled: false,
         });
 
-        await view.rerender(scene(false, false));
-        await view.rerender(scene(false));
-        expect(forwardedSettings()).toEqual({
+        await view.rerender(renderZoomInGestureScene(false, false));
+        await view.rerender(renderZoomInGestureScene(false));
+        expect(forwardedGestureSettings()).toEqual({
           doubleTapToZoomInEnabled: false,
           doubleTouchToZoomOutEnabled: true,
           quickZoomEnabled: false,
@@ -850,23 +939,15 @@ describe("mapbox-native adapter", () => {
 
     test("releases a temporary lock to the selected zoom scalar and independent double-touch baseline", async () => {
       const platform = jest.replaceProperty(Platform, "OS", os);
-      const scene = (interactive: boolean) =>
-        example(undefined, undefined, {
-          interactive,
-          options: {
-            zoomEnabled: false,
-            gestureSettings: { quickZoomEnabled: false },
-          },
-        });
       try {
-        const view = await render(scene(false));
-        expect(forwardedSettings()).toEqual({
+        const view = await render(renderMapboxGestureResetScene(false));
+        expect(forwardedGestureSettings()).toEqual({
           pinchZoomEnabled: false,
           doubleTapToZoomInEnabled: false,
           doubleTouchToZoomOutEnabled: false,
           quickZoomEnabled: false,
         });
-        await view.rerender(scene(true));
+        await view.rerender(renderMapboxGestureResetScene(true));
         expect(lastMapProps<object>()).toMatchObject({
           gestureSettings: {
             pinchZoomEnabled: false,
@@ -920,7 +1001,9 @@ describe("mapbox-native adapter", () => {
           expect(commits[0]?.scaleBarEnabled).toBe(false);
           expect(commits.at(-1)?.scaleBarEnabled).toBe(true);
         } else {
-          if (os === "android") expect(commits).toHaveLength(1);
+          if (os === "android") {
+            expect(commits).toHaveLength(1);
+          }
           expect(commits.every(hasScaleBarEnabled(enabled))).toBe(true);
         }
         await view.unmount();
@@ -932,24 +1015,13 @@ describe("mapbox-native adapter", () => {
 
   test("Android scale position and host layout updates avoid follow-up MapView renders", async () => {
     const platform = jest.replaceProperty(Platform, "OS", "android");
-    const scene = (top: number) => (
-      <NativeMap
-        mapStyle={emptyStyle}
-        initialViewState={initialViewState}
-        hostProps={{ testID: "android-scale-host" }}
-        options={{
-          scaleBarPosition: { top, left: 8 },
-          scaleBarEnabled: true,
-        }}
-      />
-    );
     try {
       const beforeMount = MapViewMock.mock.calls.length;
-      const view = await render(scene(8));
+      const view = await render(renderCompassPositionScene(8));
       expect(MapViewMock.mock.calls.length - beforeMount).toBe(1);
 
       const beforePosition = MapViewMock.mock.calls.length;
-      await view.rerender(scene(56));
+      await view.rerender(renderCompassPositionScene(56));
       expect(MapViewMock.mock.calls.length - beforePosition).toBe(1);
       expect(
         lastMapProps<{
@@ -1015,23 +1087,13 @@ describe("mapbox-native adapter", () => {
 
   test("iOS refreshes retained native margins after clearing the scale position", async () => {
     const platform = jest.replaceProperty(Platform, "OS", "ios");
-    const scene = (
-      scaleBarPosition?: NonNullable<MapProps["options"]>["scaleBarPosition"]
-    ) => (
-      <NativeMap
-        mapStyle={emptyStyle}
-        initialViewState={initialViewState}
-        hostProps={{ testID: "cleared-scale-host" }}
-        options={{ scaleBarPosition, scaleBarEnabled: true }}
-      />
-    );
     jest.useFakeTimers();
     try {
-      const view = await render(scene());
-      await view.rerender(scene({ top: 96, left: 8 }));
+      const view = await render(renderScaleBarPositionScene());
+      await view.rerender(renderScaleBarPositionScene({ top: 96, left: 8 }));
       await act(async () => jest.advanceTimersByTime(32));
 
-      await view.rerender(scene());
+      await view.rerender(renderScaleBarPositionScene());
       expect(lastMapProps<MapProps["options"]>()).toMatchObject({
         scaleBarPosition: undefined,
         scaleBarEnabled: false,
@@ -1054,21 +1116,11 @@ describe("mapbox-native adapter", () => {
 
   test("iOS keeps scale position key synchronized while scaleBarEnabled is false", async () => {
     const platform = jest.replaceProperty(Platform, "OS", "ios");
-    const scene = (top: number, enabled: boolean) => (
-      <NativeMap
-        mapStyle={emptyStyle}
-        initialViewState={initialViewState}
-        options={{
-          scaleBarPosition: { top, left: 8 },
-          scaleBarEnabled: enabled,
-        }}
-      />
-    );
     try {
-      const view = await render(scene(8, false));
-      await view.rerender(scene(56, false));
+      const view = await render(renderScaleVisibilityScene(8, false));
+      await view.rerender(renderScaleVisibilityScene(56, false));
       const beforeEnable = MapViewMock.mock.calls.length;
-      await view.rerender(scene(56, true));
+      await view.rerender(renderScaleVisibilityScene(56, true));
       const commits = MapViewMock.mock.calls
         .slice(beforeEnable)
         .map(toScaleBarEnabledCommit);
@@ -1336,7 +1388,7 @@ describe("mapbox-native adapter", () => {
 
     await render(example(undefined, onMove, { onMoveEnd, onIdle }));
     const props = lastMapProps<{
-      onMapIdle: (state: object) => void;
+      onMapIdle: <Event extends object>(state: Event) => void;
     }>();
 
     const state = {
@@ -1384,8 +1436,9 @@ describe("mapbox-native adapter", () => {
           onError,
         })
       );
-      const press = lastMapProps<{ onPress: (event: object) => void }>()
-        .onPress;
+      const press = lastMapProps<{
+        onPress: <Event extends object>(event: Event) => void;
+      }>().onPress;
       await act(async () =>
         press({
           geometry: { coordinates: [-122.34, 47.61] },
@@ -1397,11 +1450,16 @@ describe("mapbox-native adapter", () => {
         [],
         ["upper", "lower"]
       );
-      if (outcome === "unmount") await view.unmount();
+      if (outcome === "unmount") {
+        await view.unmount();
+      }
       const error = new Error("native feature query failed");
       await act(async () => {
-        if (outcome === "failure") reject(error);
-        else resolve(queryCollection);
+        if (outcome === "failure") {
+          reject(error);
+        } else {
+          resolve(queryCollection);
+        }
       });
       if (outcome === "success") {
         expect(onClick).toHaveBeenCalledTimes(1);
@@ -1410,10 +1468,14 @@ describe("mapbox-native adapter", () => {
           point: [23, 41],
           features: queryCollection.features,
         });
-      } else expect(onClick).not.toHaveBeenCalled();
-      if (outcome === "failure")
+      } else {
+        expect(onClick).not.toHaveBeenCalled();
+      }
+      if (outcome === "failure") {
         expect(onError).toHaveBeenCalledWith({ error });
-      else expect(onError).not.toHaveBeenCalled();
+      } else {
+        expect(onError).not.toHaveBeenCalled();
+      }
     }
   );
 
@@ -1421,7 +1483,7 @@ describe("mapbox-native adapter", () => {
     const onClick = jest.fn();
     const rendered = await render(example(undefined, undefined, { onClick }));
     const props = lastMapProps<{
-      onPress: (feature: object) => void;
+      onPress: <Event extends object>(feature: Event) => void;
     }>();
 
     props.onPress({
@@ -1753,42 +1815,64 @@ describe("mapbox-native source families", () => {
 
     await render(tree(<Source id="tiles" type="vector" tiles={tiles} />));
 
-    const forwarded = VectorSourceMock.mock.calls.at(-1)?.[0] as {
-      tileUrlTemplates: string[];
-    };
+    const forwarded = VectorSourceMock.mock.lastCall?.[0];
 
-    expect(forwarded.tileUrlTemplates).toEqual([
+    expect(forwarded?.tileUrlTemplates).toEqual([
       "https://example.com/{z}/{x}/{y}.pbf",
     ]);
-    expect(forwarded.tileUrlTemplates).not.toBe(tiles);
+    expect(forwarded?.tileUrlTemplates).not.toBe(tiles);
   });
 });
 
 describe("mapbox-native layers", () => {
-  const layerCases: ReadonlyArray<
-    readonly [LayerType, Record<string, unknown>, string]
-  > = [
-    ["background", { "background-color": "#ffffff" }, "backgroundColor"],
-    ["fill", { "fill-color": "#111111" }, "fillColor"],
-    ["line", { "line-color": "#222222" }, "lineColor"],
-    ["circle", { "circle-radius": 4 }, "circleRadius"],
-    ["raster", { "raster-opacity": 0.5 }, "rasterOpacity"],
-    ["heatmap", { "heatmap-radius": 8 }, "heatmapRadius"],
-    ["fill-extrusion", { "fill-extrusion-height": 10 }, "fillExtrusionHeight"],
-  ];
+  const layerCases = [
+    [
+      {
+        id: "l-background",
+        type: "background",
+        paint: { "background-color": "#ffffff" },
+      },
+      "backgroundColor",
+    ],
+    [
+      { id: "l-fill", type: "fill", paint: { "fill-color": "#111111" } },
+      "fillColor",
+    ],
+    [
+      { id: "l-line", type: "line", paint: { "line-color": "#222222" } },
+      "lineColor",
+    ],
+    [
+      { id: "l-circle", type: "circle", paint: { "circle-radius": 4 } },
+      "circleRadius",
+    ],
+    [
+      { id: "l-raster", type: "raster", paint: { "raster-opacity": 0.5 } },
+      "rasterOpacity",
+    ],
+    [
+      { id: "l-heatmap", type: "heatmap", paint: { "heatmap-radius": 8 } },
+      "heatmapRadius",
+    ],
+    [
+      {
+        id: "l-fill-extrusion",
+        type: "fill-extrusion",
+        paint: { "fill-extrusion-height": 10 },
+      },
+      "fillExtrusionHeight",
+    ],
+  ] satisfies ReadonlyArray<
+    readonly [LayerProps & { type: keyof typeof layerMocks }, string]
+  >;
 
   test.each(layerCases)(
-    "a %s layer dispatches with a camelCase style",
-    async (type, paint, styleKey) => {
+    "a %o layer dispatches with a camelCase style",
+    async (layerProps, styleKey) => {
+      const { id, type, paint } = layerProps;
       const mock = layerMocks[type];
 
       mock.mockClear();
-      // The table drives one Layer per row; the union narrows per render.
-      const layerProps = {
-        id: `l-${type}`,
-        type,
-        paint,
-      } as unknown as LayerProps;
 
       await render(
         tree(
@@ -1800,7 +1884,7 @@ describe("mapbox-native layers", () => {
 
       expect(mock).toHaveBeenCalledWith(
         expect.objectContaining({
-          id: `l-${type}`,
+          id,
           sourceID: "routes",
           style: { [styleKey]: Object.values(paint)[0] },
         }),
@@ -1830,10 +1914,8 @@ describe("mapbox-native layers", () => {
         </Source>
       );
     const view = await render(scene(false));
-    const current = LineLayerMock.mock.calls.at(-1)?.[0] as {
-      style: Record<string, unknown>;
-    };
-    expect(current.style).toEqual({
+    const current = LineLayerMock.mock.lastCall?.[0];
+    expect(current?.style).toEqual({
       lineColor: color,
       lineWidth: 0,
       lineEmissiveStrength: 0.5,
@@ -2010,6 +2092,11 @@ describe("mapbox-native layers", () => {
   });
 });
 
+const styleReplacementTarget = (kind: "geojson" | "vector") =>
+  kind === "vector"
+    ? { source: "routes", id: 1, sourceLayer: "way" }
+    : { source: "routes", id: 1 };
+
 describe("mapbox-native queries and feature state", () => {
   beforeEach(() => {
     mockQueryRenderedFeaturesAtPoint.mockClear();
@@ -2026,14 +2113,17 @@ describe("mapbox-native queries and feature state", () => {
   test.each(["geojson", "vector"] as const)(
     "%s state lifetime belongs to the renderer across remounts, family changes and styles",
     async (initialKind) => {
-      let state: Record<string, unknown> = {};
+      let state = Object.fromEntries<FeatureStateValue>([]);
       mockSetFeatureState.mockImplementation(async (_id, value) => {
         state = { ...state, ...value };
       });
       mockGetFeatureState.mockImplementation(async () => state);
       mockRemoveFeatureState.mockImplementation(async (_id, key) => {
-        if (key === null) state = {};
-        else delete state[key];
+        if (key === null) {
+          state = {};
+        } else {
+          delete state[key];
+        }
       });
       const ref = createRef<MapRef>();
       const scene = (
@@ -2058,17 +2148,15 @@ describe("mapbox-native queries and feature state", () => {
           )}
         </NativeMap>
       );
-      const target = (kind: "geojson" | "vector") => ({
-        source: "routes",
-        id: 1,
-        ...(kind === "vector" ? { sourceLayer: "way" } : {}),
-      });
       try {
         const mounted = await render(scene(initialKind, 0));
-        await ref.current?.setFeatureState(target(initialKind), {
-          selected: true,
-          count: 2,
-        });
+        await ref.current?.setFeatureState(
+          styleReplacementTarget(initialKind),
+          {
+            selected: true,
+            count: 2,
+          }
+        );
         const otherKind = initialKind === "geojson" ? "vector" : "geojson";
         for (const [revision, kind] of (
           [initialKind, otherKind, initialKind] as const
@@ -2081,17 +2169,22 @@ describe("mapbox-native queries and feature state", () => {
             props.onDidFinishLoadingStyle();
           });
           await expect(
-            ref.current?.getFeatureState(target(kind))
+            ref.current?.getFeatureState(styleReplacementTarget(kind))
           ).resolves.toEqual({ selected: true, count: 2 });
           expect(mockRemoveFeatureState).not.toHaveBeenCalled();
         }
-        await ref.current?.removeFeatureState(target(initialKind), "selected");
+        await ref.current?.removeFeatureState(
+          styleReplacementTarget(initialKind),
+          "selected"
+        );
         await expect(
-          ref.current?.getFeatureState(target(initialKind))
+          ref.current?.getFeatureState(styleReplacementTarget(initialKind))
         ).resolves.toEqual({ count: 2 });
-        await ref.current?.removeFeatureState(target(initialKind));
+        await ref.current?.removeFeatureState(
+          styleReplacementTarget(initialKind)
+        );
         await expect(
-          ref.current?.getFeatureState(target(initialKind))
+          ref.current?.getFeatureState(styleReplacementTarget(initialKind))
         ).resolves.toEqual({});
         expect(mockRemoveFeatureState).toHaveBeenCalledTimes(2);
       } finally {
@@ -2112,7 +2205,7 @@ describe("mapbox-native queries and feature state", () => {
     Object.defineProperty(point, 0, {
       get: () => {
         xReads += 1;
-        return xReads === 1 ? 240 : NaN;
+        return xReads === 1 ? 240 : Number.NaN;
       },
     });
 
@@ -2194,7 +2287,9 @@ describe("mapbox-native queries and feature state", () => {
 
     const map = ref.current;
     const source = map?.getSource("routes");
-    if (!map || !source) throw new Error("Expected a mounted GeoJSON source.");
+    if (!map || !source) {
+      throw new Error("Expected a mounted GeoJSON source.");
+    }
     expect(map.getSource("unknown")).toBeUndefined();
 
     await expect(source.getClusterExpansionZoom(7)).resolves.toBe(13);
@@ -2282,7 +2377,8 @@ describe("mapbox-native queries and feature state", () => {
     await expect(
       ref.current?.setFeatureState(
         { source: "routes", id: 9 },
-        { selected: null as unknown as boolean }
+        // @ts-expect-error Exercise invalid state from a JavaScript caller.
+        { selected: null }
       )
     ).rejects.toThrow('Feature state key "selected"');
     expect(mockSetFeatureState).not.toHaveBeenCalled();
@@ -2366,7 +2462,7 @@ test("invalid terrain coordinates reject before options and native dispatch", as
     // eslint-disable-next-line unicorn/no-new-array -- Exercise a sparse coordinate with two missing elements.
     new Array(2),
     [0, "1"],
-    [NaN, 0],
+    [Number.NaN, 0],
     { lng: 0, lat: Infinity },
   ];
 
@@ -2430,13 +2526,13 @@ test("terrain/light/projection and hillshade use native public components, inclu
       />
     </NativeMap>
   );
-  expect(lastRenderingProps(RnTerrain).sourceID).toBeUndefined();
-  expect(lastRenderingProps(RnLight).style).toMatchObject({
+  expect(lastRenderingProps(jest.mocked(RnTerrain)).sourceID).toBeUndefined();
+  expect(lastRenderingProps(jest.mocked(RnLight)).style).toMatchObject({
     intensity: 0,
     position: [1, 2, 3],
     intensityTransition: { duration: 0 },
   });
-  expect(lastRenderingProps(RnHillshade).style).toMatchObject({
+  expect(lastRenderingProps(jest.mocked(RnHillshade)).style).toMatchObject({
     hillshadeExaggeration: 0,
     hillshadeShadowColor: "#000000",
   });
@@ -2467,7 +2563,7 @@ test("terrain/light/projection and hillshade use native public components, inclu
       terrain={{ source: "disabled", exaggeration: 0 }}
     />
   );
-  expect(lastRenderingProps(RnTerrain)).toMatchObject({
+  expect(lastRenderingProps(jest.mocked(RnTerrain))).toMatchObject({
     sourceID: "disabled",
     style: { exaggeration: 0 },
   });
@@ -2478,15 +2574,22 @@ test("terrain/light/projection and hillshade use native public components, inclu
       terrain={null}
     />
   );
-  expect(lastRenderingProps(RnTerrain).sourceID).toBeUndefined();
+  expect(lastRenderingProps(jest.mocked(RnTerrain)).sourceID).toBeUndefined();
   await mounted.unmount();
 });
 
-const lastRenderingProps = (component: unknown): Record<string, unknown> =>
-  (component as jest.Mock).mock.calls.at(-1)?.[0] as Record<string, unknown>;
+const lastRenderingProps = <Props,>(component: {
+  readonly mock: { readonly lastCall?: readonly [Props, ...Array<unknown>] };
+}): Props => {
+  const call = component.mock.lastCall;
+  if (!call) {
+    throw new Error("Expected a native rendering component call.");
+  }
+  return call[0];
+};
 
 const { transformStyle: transformRnmapboxStyle } = jest.requireActual<{
-  transformStyle: (style: unknown) => unknown;
+  transformStyle: (style: unknown) => object | undefined;
 }>("../../../node_modules/@rnmapbox/maps/lib/module/utils/StyleValue.js");
 
 test("RNMapbox serializes a line transition with an omitted delay", async () => {
@@ -2498,7 +2601,7 @@ test("RNMapbox serializes a line transition with an omitted delay", async () => 
       paint={{ "line-color-transition": transition }}
     />
   );
-  const { style } = lastRenderingProps(LineLayer);
+  const { style } = lastRenderingProps(jest.mocked(LineLayer));
   expect(transformRnmapboxStyle(style)).toEqual(
     transformRnmapboxStyle({ lineColorTransition: { duration: 300 } })
   );
@@ -2516,7 +2619,7 @@ test("RNMapbox serializes format options with an omitted font scale", async () =
       }}
     />
   );
-  const { style } = lastRenderingProps(SymbolLayer);
+  const { style } = lastRenderingProps(jest.mocked(SymbolLayer));
   expect(transformRnmapboxStyle(style)).toEqual(
     transformRnmapboxStyle({ textField: ["format", "Label", {}] })
   );
@@ -2539,7 +2642,9 @@ test("RNMapbox serializes managed light transitions with omitted delays", async 
       }}
     />
   );
-  expect(transformRnmapboxStyle(lastRenderingProps(RnLight).style)).toEqual(
+  expect(
+    transformRnmapboxStyle(lastRenderingProps(jest.mocked(RnLight)).style)
+  ).toEqual(
     transformRnmapboxStyle({
       position: [1, 2, 3],
       colorTransition: { duration: 300 },
@@ -2564,7 +2669,7 @@ test("a second layout getter read cannot dispatch an unsupported key", async () 
   const view = await render(
     <Layer id="labels" type="symbol" layout={layout} />
   );
-  expect(lastRenderingProps(SymbolLayer).style).toEqual({});
+  expect(lastRenderingProps(jest.mocked(SymbolLayer)).style).toEqual({});
   expect(readOverlap).toHaveBeenCalledTimes(1);
   await view.unmount();
 });
@@ -2577,7 +2682,7 @@ test("a layer filter snapshot preserves literal keys and array positions", async
   });
   const filter = ["==", ["get", "data"], ["literal", payload]];
   const view = await render(<Layer id="line" type="line" filter={filter} />);
-  expect(lastRenderingProps(LineLayer).filter).toStrictEqual([
+  expect(lastRenderingProps(jest.mocked(LineLayer)).filter).toStrictEqual([
     "==",
     ["get", "data"],
     [
@@ -2625,7 +2730,9 @@ test("all portable camera commands reject while the mounted RNMapbox camera foll
   mockSetCamera.mockClear();
   const view = await render(scene(true));
   const map = ref.current;
-  if (!map) throw new Error("Map did not attach.");
+  if (!map) {
+    throw new Error("Map did not attach.");
+  }
 
   await expect(map.jumpTo({ zoom: 10 })).rejects.toThrow("followUserLocation");
   await expect(map.easeTo({ zoom: 10 })).rejects.toThrow("followUserLocation");
@@ -2661,8 +2768,8 @@ test("retained map handles read the committed owner in descendant layout effects
   const second = createRef<MapRef>();
   const pending = new Promise<never>(() => {});
   const renderedPending = jest.fn();
-  const results: Promise<unknown>[] = [];
-  let updateFollow = (_follow: boolean, _suspend?: boolean) => {};
+  const results: Array<Promise<unknown>> = [];
+  let updateFollow: (_follow: boolean, _suspend?: boolean) => void = noop;
   const Probe = ({
     follow,
     suspended,
@@ -2672,7 +2779,9 @@ test("retained map handles read the committed owner in descendant layout effects
   }) => {
     useLayoutEffect(() => {
       const map = first.current;
-      if (map) results.push(map.zoomTo(10).catch((error: unknown) => error));
+      if (map) {
+        results.push(map.zoomTo(10).catch((error: unknown) => error));
+      }
     }, [follow]);
     if (suspended) {
       renderedPending();
@@ -2703,7 +2812,9 @@ test("retained map handles read the committed owner in descendant layout effects
   const view = await render(<Scene />);
   const firstMap = first.current;
   const secondMap = second.current;
-  if (!firstMap || !secondMap) throw new Error("Maps did not attach.");
+  if (!firstMap || !secondMap) {
+    throw new Error("Maps did not attach.");
+  }
 
   await act(async () => startTransition(() => updateFollow(true, true)));
   expect(renderedPending).toHaveBeenCalled();
@@ -2728,35 +2839,38 @@ test("retained map handles read the committed owner in descendant layout effects
   await view.unmount();
 });
 
+const cameraMovePayload = (
+  { longitude, latitude, zoom, bearing, pitch }: ViewState,
+  isGestureActive: boolean,
+  bounds?: readonly [number, number, number, number]
+) => ({
+  properties: {
+    center: [longitude, latitude],
+    zoom,
+    heading: bearing,
+    pitch,
+    bounds: bounds && {
+      sw: [bounds[0], bounds[1]],
+      ne: [bounds[2], bounds[3]],
+    },
+  },
+  gestures: { isGestureActive },
+});
+
 describe("mapbox-native entry binding", () => {
-  testNativeCamera(nativeEntry.Map, {
+  testNativeCamera(NativeMap, {
     captureEvents: () => {
       const { onCameraChanged, onMapIdle } = lastMapProps<{
-        onCameraChanged(event: object): void;
-        onMapIdle(event: object): void;
+        onCameraChanged(event: ReturnType<typeof cameraMovePayload>): void;
+        onMapIdle(event: ReturnType<typeof cameraMovePayload>): void;
       }>();
-      const payload = (
-        { longitude, latitude, zoom, bearing, pitch }: ViewState,
-        isGestureActive: boolean,
-        bounds?: readonly [number, number, number, number]
-      ) => ({
-        properties: {
-          center: [longitude, latitude],
-          zoom,
-          heading: bearing,
-          pitch,
-          bounds: bounds && {
-            sw: [bounds[0], bounds[1]],
-            ne: [bounds[2], bounds[3]],
-          },
-        },
-        gestures: { isGestureActive },
-      });
       return {
         move: (viewState, isGestureActive, bounds) =>
-          onCameraChanged(payload(viewState, isGestureActive, bounds)),
+          onCameraChanged(
+            cameraMovePayload(viewState, isGestureActive, bounds)
+          ),
         settle: (viewState, bounds) =>
-          onMapIdle(payload(viewState, false, bounds)),
+          onMapIdle(cameraMovePayload(viewState, false, bounds)),
       };
     },
     jump: mockSetCamera,

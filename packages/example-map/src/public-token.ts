@@ -6,7 +6,8 @@
  */
 export const publicMapboxToken = (value: string | undefined): string => {
   const token = value?.trim() ?? "";
-  if (token && !token.startsWith("pk."))
+  if (token && !token.startsWith("pk.")) {
     throw new Error("Configure a public Mapbox token beginning with pk.");
+  }
   return token;
 };

@@ -19,7 +19,9 @@ const android = "android/src/main/java/com/rnmapbox/rnmbx";
 
 const testAndroid = (temporary: string) => {
   const run = getKotlinRunner();
-  if (!run) return;
+  if (!run) {
+    return;
+  }
   const directory = join(android, "components/annotation");
   const selection = methods(
     readPeer(join(directory, "RNMBXPointAnnotationCoordinator.kt")),
@@ -82,7 +84,9 @@ fun main() {
 
 const testIos = (temporary: string) => {
   if (process.platform !== "darwin") {
-    console.log("SKIP RNMapbox marker selection: requires macOS Swift.");
+    process.stdout.write(
+      "SKIP RNMapbox marker selection: requires macOS Swift." + "\n"
+    );
     return;
   }
   const selection = methods(
@@ -127,7 +131,9 @@ print("PASS RNMapbox iOS marker selection")
     encoding: "utf8",
     timeout: 60_000,
   });
-  if (result.error) throw result.error;
+  if (result.error) {
+    throw result.error;
+  }
   assert.equal(result.status, 0, result.stdout + result.stderr);
   process.stdout.write(result.stdout);
 

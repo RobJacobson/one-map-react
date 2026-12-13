@@ -5,7 +5,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 if (process.platform !== "darwin") {
-  console.log("SKIP native camera intent regression: requires Xcode.");
+  process.stdout.write(
+    "SKIP native camera intent regression: requires Xcode." + "\n"
+  );
   process.exit(0);
 }
 
@@ -23,13 +25,15 @@ assert.ok(first >= 0 && last > first, "Missing MapLibre iOS camera boundary.");
 const temporary = mkdtempSync(join(tmpdir(), "one-map-camera-intent-"));
 const source = join(temporary, "CameraIntent.mm");
 const binary = join(temporary, "camera-intent");
-const run = (command: string, args: string[]): void => {
+const run = (command: string, args: Array<string>): void => {
   const result = spawnSync(command, args, {
     cwd: temporary,
     encoding: "utf8",
-    timeout: 60000,
+    timeout: 60_000,
   });
-  if (result.error) throw result.error;
+  if (result.error) {
+    throw result.error;
+  }
   assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
 };
 
@@ -129,7 +133,9 @@ int main() { @autoreleasepool {
     binary,
   ]);
   run(binary, []);
-  console.log("PASS MapLibre iOS camera stop, padding reset, and release.");
+  process.stdout.write(
+    "PASS MapLibre iOS camera stop, padding reset, and release." + "\n"
+  );
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }

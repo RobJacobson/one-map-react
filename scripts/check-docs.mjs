@@ -25,9 +25,9 @@ const fail = (file, line, message) =>
 const headingId = (text) =>
   text
     .toLowerCase()
-    .replace(/<[^>]*>/g, "")
-    .replace(/[^\p{L}\p{N}\s_-]/gu, "")
-    .replace(/\s/g, "-");
+    .replaceAll(/<[^>]*>/g, "")
+    .replaceAll(/[^\p{L}\p{N}\s_-]/gu, "")
+    .replaceAll(/\s/g, "-");
 
 const anchors = new Map(
   files.map((file) => {
@@ -44,9 +44,13 @@ const anchors = new Map(
         }
         continue;
       }
-      if (fence) continue;
+      if (fence) {
+        continue;
+      }
       const title = /^#{1,6}\s+(.+?)\s*#*$/.exec(line)?.[1];
-      if (!title) continue;
+      if (!title) {
+        continue;
+      }
       const id = headingId(title);
       const count = counts.get(id) ?? 0;
       counts.set(id, count + 1);
@@ -74,8 +78,10 @@ for (const file of files) {
       previousProse = false;
       continue;
     }
-    if (fence) continue;
-    if (/ {2,}$|\\$|<br\s*\/?\s*>/i.test(line.replace(/`+[^`]*`+/g, ""))) {
+    if (fence) {
+      continue;
+    }
+    if (/ {2,}$|\\$|<br\s*\/?\s*>/i.test(line.replaceAll(/`+[^`]*`+/g, ""))) {
       fail(file, number, "Forced prose line break.");
     }
     const structural =
@@ -116,8 +122,10 @@ for (const file of files) {
       comparisonTables++;
     }
     for (const match of line.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
-      const target = match[1].replace(/^<|>$/g, "");
-      if (/^[a-z][a-z\d+.-]*:/i.test(target)) continue;
+      const target = match[1].replaceAll(/^<|>$/g, "");
+      if (/^[a-z][a-z\d+.-]*:/i.test(target)) {
+        continue;
+      }
       const [path, fragment] = target.split("#");
       const destination = path
         ? resolve(dirname(file), decodeURIComponent(path))
@@ -133,16 +141,18 @@ for (const file of files) {
       }
     }
   }
-  if (fence) fail(file, lines.length, "Unclosed fenced block.");
+  if (fence) {
+    fail(file, lines.length, "Unclosed fenced block.");
+  }
 }
 if (failures.length) {
-  console.error(failures.join("\n"));
+  process.stderr.write(`${failures.join("\n")}\n`);
   process.exitCode = 1;
 } else {
-  console.log(
-    `PASS documentation structure: ${files.length} Markdown files, ${comparisonTables} SDK comparison tables, paragraphs, fences and local links.`
+  process.stdout.write(
+    `PASS documentation structure: ${files.length} Markdown files, ${comparisonTables} SDK comparison tables, paragraphs, fences and local links.\n`
   );
-  console.log(
-    "SCOPE: structural checks only. They do not judge source accuracy, examples, terminology, or whether the text matches the code."
+  process.stdout.write(
+    "SCOPE: structural checks only. They do not judge source accuracy, examples, terminology, or whether the text matches the code.\n"
   );
 }

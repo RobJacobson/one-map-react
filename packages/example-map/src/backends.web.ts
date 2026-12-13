@@ -12,8 +12,8 @@ export const maps: ExampleMaps = { mapbox: MapboxMap, maplibre: MaplibreMap };
  * @param token - Validated public Mapbox token.
  */
 export const configureMapbox = (token: string): void => {
-  // The UMD entry's NodeNext declaration needs the same default-export narrowing as the renderer entry.
-  const renderer =
-    mapboxgl as unknown as (typeof import("mapbox-gl"))["default"];
-  if (token) renderer.accessToken = token;
+  if (token) {
+    // The CommonJS runtime default owns the setter even when NodeNext types the module namespace.
+    Object.assign(mapboxgl, { accessToken: token });
+  }
 };

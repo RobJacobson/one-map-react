@@ -1,4 +1,5 @@
-import { type ComponentType, forwardRef, type RefAttributes } from "react";
+import { forwardRef } from "react";
+import type { ComponentType, RefAttributes } from "react";
 
 import { createNativeSceneComponents } from "../../example-map/src/scenarios/native-scene-components.js";
 import type { NativeSceneComponents } from "../../example-map/src/scenarios/scene-components.js";
@@ -11,6 +12,7 @@ import { createNativeMapBinding } from "../src/facade/native-map.js";
 const MapWithChildren = forwardRef<MapRef, NativeMapInputs>(
   ({ children }, _ref) => <>{children}</>
 );
+MapWithChildren.displayName = "MapWithChildren";
 const SourceWithChildren = ({ children }: SourceProps) => <>{children}</>;
 const Layer = () => <></>;
 

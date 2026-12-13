@@ -345,7 +345,7 @@ test("treats undefined expression modifiers and layer properties as omitted whil
 });
 
 test("object styles validate the serialized document the wrapper forwards", () => {
-  const reads: unknown[] = [undefined, {}];
+  const reads: Array<unknown> = [undefined, {}];
   const style = {
     version: 8,
     sources: {},

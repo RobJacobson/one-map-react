@@ -1,39 +1,36 @@
 import type { Bounds, MapLayoutStyle, MapRef, ViewState } from "one-map-react";
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 import {
   captureRendering as captureWebRendering,
   renderingBufferOptions,
 } from "./capture-web-rendering.js";
-import {
-  coordinateTuple,
-  isBrowserMap,
-  type NativeSceneComponents,
-  type SceneMap,
-  type WebSceneMap,
-  type SceneMove,
-  type WebSceneComponents,
+import { coordinateTuple, isBrowserMap } from "./scene-components.js";
+import type {
+  NativeSceneComponents,
+  SceneMap,
+  WebSceneMap,
+  SceneMove,
+  WebSceneComponents,
 } from "./scene-components.js";
 import { cameraDispatchObservation } from "./tf10-camera-observer.js";
 import {
   nativeControlledCamera,
   readNativeOrientation,
 } from "./tf10-native-orientation.js";
+import type {
+  RunnerCommandValue,
+  RunnerResult,
+} from "./use-runner-commands.js";
 
 /** Actions exposed only by the targeted renderer acceptance examples. */
 export interface Tf09Probe {
   /** Changes fixture state or reads independently returned renderer values. */
   readonly command: (
     action: string,
-    value?: Record<string, unknown>
-  ) => Promise<unknown>;
+    value?: RunnerCommandValue
+  ) => Promise<RunnerResult>;
 }
 
 const camera = { longitude: 0, latitude: 0, zoom: 2, bearing: 0, pitch: 35 };
@@ -63,7 +60,7 @@ export const Tf09Scene = ({
   readonly style: MapLayoutStyle;
   readonly attach: (probe: Tf09Probe | null) => void;
   readonly children?: ReactNode;
-  readonly named?: () => unknown;
+  readonly named?: () => RunnerResult;
 }) => {
   const { Source, Layer } = components;
   const native = components.platform === "native";
@@ -113,10 +110,13 @@ export const Tf09Scene = ({
   const [enabled, setEnabled] = useState(false);
   const [dem, setDem] = useState(false);
   useEffect(() => {
-    if (enabled || backend !== "maplibre-web" || !isBrowserMap(ref.current))
+    if (enabled || backend !== "maplibre-web" || !isBrowserMap(ref.current)) {
       return;
+    }
     const renderer = ref.current.getMap();
-    if (renderer.getTerrain()) renderer.setTerrain(null);
+    if (renderer.getTerrain()) {
+      renderer.setTerrain(null);
+    }
   }, [enabled, backend]);
   const [shade, setShade] = useState(true);
   const [projection, setProjection] = useState<"mercator" | "globe">(
@@ -162,16 +162,16 @@ export const Tf09Scene = ({
         }
         if (action === "controlled-camera") {
           acceptProposals.current = value.accept === true;
-          setControlled(
-            value.enabled === false
-              ? undefined
-              : {
-                  ...nativeControlledCamera,
-                  ...(value.target === "changed"
-                    ? { longitude: 5, latitude: 5 }
-                    : {}),
-                }
-          );
+          if (value.enabled === false) {
+            setControlled(undefined);
+          } else {
+            const camera = { ...nativeControlledCamera };
+            if (value.target === "changed") {
+              camera.longitude = 5;
+              camera.latitude = 5;
+            }
+            setControlled(camera);
+          }
           setClamped(value.enabled !== false && value.clamp === true);
           cameraObservations.current = {
             moves: 0,
@@ -184,8 +184,9 @@ export const Tf09Scene = ({
         }
         if (action === "light-color") {
           const color = value.color;
-          if (color !== "blue" && color !== "green" && color !== "white")
+          if (color !== "blue" && color !== "green" && color !== "white") {
             throw new Error("Choose a known light-color fixture.");
+          }
           setLightColor(
             { blue: "#0000ff", green: "#00ff00", white: "#ffffff" }[color]
           );
@@ -204,7 +205,9 @@ export const Tf09Scene = ({
           return true;
         }
         const map = ref.current;
-        if (!map) throw new Error("Map is not attached.");
+        if (!map) {
+          throw new Error("Map is not attached.");
+        }
         if (action === "bounds-command") {
           const center: [number, number] =
             value.target === "edge"
@@ -237,7 +240,7 @@ export const Tf09Scene = ({
           });
           return true;
         }
-        if (action === "camera-read")
+        if (action === "camera-read") {
           return {
             ...cameraObservations.current,
             controlled: controlledTarget.current,
@@ -252,6 +255,7 @@ export const Tf09Scene = ({
               nativeCameraObservation.current
             )),
           };
+        }
         if (action === "projection-view") {
           await map.jumpTo({ center: [0, 0], zoom: 0, pitch: 0 });
           setDem(false);
@@ -259,7 +263,7 @@ export const Tf09Scene = ({
           setProjection(value.globe === true ? "globe" : "mercator");
           return true;
         }
-        if (action === "light-read")
+        if (action === "light-read") {
           return {
             ...committedLight.current,
             styleLoads: styleLoads.current,
@@ -267,10 +271,17 @@ export const Tf09Scene = ({
               layers: ["lit-building"],
             }),
           };
-        if (action === "named") return named?.();
+        }
+        if (action === "named") {
+          return named?.();
+        }
         if (action === "capture") {
-          if (isBrowserMap(map)) return captureWebRendering(backend, map);
-          if (!native) throw new Error("Observation map is not attached.");
+          if (isBrowserMap(map)) {
+            return captureWebRendering(backend, map);
+          }
+          if (!native) {
+            throw new Error("Observation map is not attached.");
+          }
           return components.captureRendering(backend, nativeRef.current);
         }
         if (action === "read") {
@@ -279,8 +290,11 @@ export const Tf09Scene = ({
           try {
             elevation = (await map.queryTerrainElevation?.([0, 0])) ?? null;
           } catch (error) {
-            if (backend === "maplibre-native") unsupported = String(error);
-            else throw error;
+            if (backend === "maplibre-native") {
+              unsupported = String(error);
+            } else {
+              throw error;
+            }
           }
           return {
             committed: committed.current,
@@ -306,19 +320,27 @@ export const Tf09Scene = ({
   const recordCamera = (event: SceneMove, ending: boolean): void => {
     nativeCameraObservation.current = event.viewState;
     const observation = cameraObservations.current;
-    if (ending) observation.ends += 1;
-    else observation.moves += 1;
+    if (ending) {
+      observation.ends += 1;
+    } else {
+      observation.moves += 1;
+    }
     const origin = event.origin ?? (event.originalEvent ? "user" : "unknown");
     observation.origin = origin;
     observation.viewState = event.viewState;
     if (origin === "user") {
-      if (ending) observation.userEnds += 1;
-      else observation.userMoves += 1;
+      if (ending) {
+        observation.userEnds += 1;
+      } else {
+        observation.userMoves += 1;
+      }
       observation.lastUserOrigin = origin;
       observation.lastUserViewState = event.viewState;
       observation.lastUserProposal = event.viewState;
     }
-    if (acceptProposals.current) setControlled(event.viewState);
+    if (acceptProposals.current) {
+      setControlled(event.viewState);
+    }
   };
 
   const terrain =
@@ -415,7 +437,7 @@ export const Tf09Scene = ({
             type="fill-extrusion"
             paint={{
               "fill-extrusion-color": "#ffffff",
-              "fill-extrusion-height": 1000000,
+              "fill-extrusion-height": 1_000_000,
               "fill-extrusion-base": 0,
               "fill-extrusion-opacity": 1,
               "fill-extrusion-vertical-gradient": false,

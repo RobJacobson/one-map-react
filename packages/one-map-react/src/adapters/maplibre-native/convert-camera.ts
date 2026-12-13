@@ -40,10 +40,10 @@ export const toMaplibreViewState = (
     zoom: viewState.zoom,
     bearing: toMaplibreDeclarativeBearing(viewState.bearing),
     pitch: viewState.pitch,
-    ...(viewState.padding === undefined
-      ? {}
-      : { padding: normalizePadding(viewState.padding) }),
   };
+  if (viewState.padding !== undefined) {
+    camera.padding = normalizePadding(viewState.padding);
+  }
   return center === undefined ? camera : { center, ...camera };
 };
 
@@ -86,13 +86,15 @@ export const toMaplibreCommand = (
 ): Omit<Parameters<CameraRef["easeTo"]>[0], "easing"> => {
   rejectNativeEasing(options.easing);
 
-  return {
-    ...(options.center === undefined
-      ? {}
-      : { center: lngLatFromWrapper(options.center) }),
-    ...(options.zoom === undefined ? {} : { zoom: options.zoom }),
-    ...toMaplibreMovementOptions(options),
-  };
+  const camera: Pick<Parameters<CameraRef["easeTo"]>[0], "center" | "zoom"> =
+    {};
+  if (options.center !== undefined) {
+    camera.center = lngLatFromWrapper(options.center);
+  }
+  if (options.zoom !== undefined) {
+    camera.zoom = options.zoom;
+  }
+  return { ...camera, ...toMaplibreMovementOptions(options) };
 };
 
 /**
@@ -127,11 +129,19 @@ const toMaplibreMovementOptions = (
     NativeFitBoundsOptions,
     "bearing" | "pitch" | "padding" | "duration"
   >
-) => ({
-  ...(options.bearing === undefined ? {} : { bearing: options.bearing }),
-  ...(options.pitch === undefined ? {} : { pitch: options.pitch }),
-  ...(options.padding === undefined
-    ? {}
-    : { padding: normalizePadding(options.padding) }),
-  ...(options.duration === undefined ? {} : { duration: options.duration }),
-});
+): MaplibreMovementOptions => {
+  const movement: MaplibreMovementOptions = {};
+  if (options.bearing !== undefined) {
+    movement.bearing = options.bearing;
+  }
+  if (options.pitch !== undefined) {
+    movement.pitch = options.pitch;
+  }
+  if (options.padding !== undefined) {
+    movement.padding = normalizePadding(options.padding);
+  }
+  if (options.duration !== undefined) {
+    movement.duration = options.duration;
+  }
+  return movement;
+};

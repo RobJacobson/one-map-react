@@ -7,7 +7,7 @@ export interface StyleDocument {
   /** Style sources keyed by id. */
   readonly sources: object;
   /** Style layers in draw order. */
-  readonly layers: readonly object[];
+  readonly layers: ReadonlyArray<object>;
   /** Optional style name preserved from the document. */
   readonly name?: string;
 }

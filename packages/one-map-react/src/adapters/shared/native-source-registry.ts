@@ -33,7 +33,9 @@ export class NativeSourceRegistry<Source, GeoJsonRef> {
       requireGeoJson: (): GeoJsonRef => {
         const ref =
           this.refs.get(id) === owner ? this.selectGeoJson(read()) : undefined;
-        if (ref !== undefined) return ref;
+        if (ref !== undefined) {
+          return ref;
+        }
         throw new Error(`Source "${id}" is no longer mounted.`);
       },
     };

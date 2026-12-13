@@ -1,10 +1,5 @@
-import {
-  type ComponentRef,
-  type ComponentType,
-  type JSX,
-  useRef,
-  useState,
-} from "react";
+import { useRef, useState } from "react";
+import type { ComponentRef, ComponentType, JSX } from "react";
 
 import { Layer, Map as VesselMapView, Marker, Source } from "./maps.js";
 import { vesselData, vesselPosition, vesselStyle } from "./vessel-fixture.js";

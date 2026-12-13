@@ -5,16 +5,23 @@ import type { ExpoConfig } from "expo/config";
 
 for (const filename of [".env.local", ".env"]) {
   const envFile = path.resolve(__dirname, "../..", filename);
-  if (existsSync(envFile)) process.loadEnvFile(envFile);
+  if (existsSync(envFile)) {
+    process.loadEnvFile(envFile);
+  }
 }
+const legacyToken: unknown = process.env.MAPBOX_ACCESS_TOKEN;
 if (
   process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN === undefined &&
-  process.env.MAPBOX_ACCESS_TOKEN !== undefined
-)
-  process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN = process.env.MAPBOX_ACCESS_TOKEN;
-const token = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim();
-if (token && !token.startsWith("pk."))
+  typeof legacyToken === "string"
+) {
+  process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN = legacyToken;
+}
+const configuredToken: unknown = process.env.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN;
+const token =
+  typeof configuredToken === "string" ? configuredToken.trim() : undefined;
+if (token && !token.startsWith("pk.")) {
   throw new Error("Configure a public Mapbox token beginning with pk.");
+}
 
 /** Regenerates the same dual-backend native configuration from a clean checkout. */
 const config: ExpoConfig = {

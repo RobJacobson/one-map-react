@@ -1,27 +1,20 @@
-import { Camera, Light, Terrain, type MapState, MapView } from "@rnmapbox/maps";
-import {
-  type ComponentRef,
-  forwardRef,
-  useCallback,
-  useRef,
-  useState,
-} from "react";
+import { Camera, Light, Terrain, MapView } from "@rnmapbox/maps";
+import type { MapState } from "@rnmapbox/maps";
+import { forwardRef, useCallback, useRef, useState } from "react";
+import type { ComponentRef } from "react";
 
 import type { MapErrorEvent, MoveEvent } from "../../contracts/index.js";
 import type { NativeAdapterLoad } from "../../facade/index.js";
 import type { NativeMapProps } from "../../mapbox-native.js";
 import { useNativeMapHandle } from "../index.js";
 import { NativeMapHost } from "../shared-native/index.js";
+import { omitUndefinedFields, reportSettledMove } from "../shared/index.js";
+import type { NativeViewportBounds } from "../shared/index.js";
 import {
-  type NativeViewportBounds,
-  omitUndefinedFields,
-  reportSettledMove,
-} from "../shared/index.js";
-import {
-  type NativeCameraPresentationProps,
   useNativeMapPresentation,
   withNativeMapPresentation,
 } from "../shared/index.js";
+import type { NativeCameraPresentationProps } from "../shared/index.js";
 import { nativeBoundsInput } from "../shared/index.js";
 import { useActiveCallbacks } from "../shared/index.js";
 import { isRecord } from "../shared/index.js";
@@ -38,10 +31,10 @@ import {
   GeoJsonSourceContext,
   createGeoJsonSourceRegistry,
 } from "./geojson-source-registry.js";
-import {
-  createMapboxMapRef,
-  type NativeAdvancedMapRef,
-  type RnmapboxCameraAttachment,
+import { createMapboxMapRef } from "./map-ref.js";
+import type {
+  NativeAdvancedMapRef,
+  RnmapboxCameraAttachment,
 } from "./map-ref.js";
 import { useRnmapboxGestures } from "./MapboxGestureSettings.js";
 import { toRnmapboxStyleProps } from "./style-props.js";
@@ -57,8 +50,9 @@ const MapboxNativeMapImplementation = forwardRef<
   const { followUserLocation, ...locationSettings } =
     props.locationOptions ?? {};
   const isFollowing = Boolean(followUserLocation);
-  if (viewState && isFollowing)
+  if (viewState && isFollowing) {
     throw new Error("Selected location follow conflicts with viewState.");
+  }
   const scaleBarPosition = props.options?.scaleBarPosition;
   const refreshScalePosition = useMapboxScalePosition(
     scaleBarPosition,
@@ -113,6 +107,7 @@ const MapboxNativeMapImplementation = forwardRef<
   });
   const styleProps = toRnmapboxStyleProps(mapStyle);
   // The snapshot preserves the light fields and removes omitted transition values.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The snapshot preserves the light fields while copying them for the bridge.
   const light = omitUndefinedFields(props.light) as NativeMapProps["light"];
 
   const reportChanging = (state: MapState) => {
@@ -210,6 +205,7 @@ const MapboxNativeMapImplementation = forwardRef<
     </NativeMapHost>
   );
 });
+MapboxNativeMapImplementation.displayName = "MapboxNativeMapImplementation";
 
 const moveFromState = (state: MapState): MoveEvent =>
   moveEventFromRnmapbox(
@@ -224,7 +220,9 @@ const viewportBoundsFromState = (
   state: MapState
 ): NativeViewportBounds | undefined => {
   const bounds = state.properties.bounds;
-  if (!bounds?.sw || !bounds.ne) return undefined;
+  if (!bounds?.sw || !bounds.ne) {
+    return undefined;
+  }
   const { sw, ne } = bounds;
   return [sw[0], sw[1], ne[0], ne[1]];
 };

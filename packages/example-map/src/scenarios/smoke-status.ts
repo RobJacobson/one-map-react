@@ -19,9 +19,12 @@ export const observe = async (
     assertActive(signal);
     const done = await read();
     assertActive(signal);
-    if (done) return;
-    if (Date.now() >= deadline)
+    if (done) {
+      return;
+    }
+    if (Date.now() >= deadline) {
       throw new Error(`${label} timed out after ${timeout} ms.`);
+    }
     await new Promise<void>((resolve, reject) => {
       const abort = () => {
         clearTimeout(timer);
@@ -43,7 +46,9 @@ export const observe = async (
  * @throws When the signal has been aborted.
  */
 export const assertActive = (signal: AbortSignal): void => {
-  if (signal.aborted) throw new Error("Smoke phase cancelled.");
+  if (signal.aborted) {
+    throw new Error("Smoke phase cancelled.");
+  }
 };
 
 /**
@@ -58,6 +63,7 @@ export const publishStatus = (
   setStatus: (status: string) => void,
   statusUrl?: string
 ): void => {
+  // oxlint-disable-next-line eslint/no-console -- Preserve the acceptance scenario’s console output.
   console.log(next);
   setStatus(next);
   if (statusUrl) {

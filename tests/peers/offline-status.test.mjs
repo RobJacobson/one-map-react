@@ -5,8 +5,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 if (process.platform !== "darwin") {
-  console.log(
-    "SKIP Swift offline-status regression: requires the macOS Swift compiler."
+  process.stdout.write(
+    "SKIP Swift offline-status regression: requires the macOS Swift compiler." +
+      "\n"
   );
 } else {
   const source = readFileSync(
@@ -82,11 +83,13 @@ print("PASS actual Swift offline status before persistence, paused/completed pro
     const result = spawnSync(
       "xcrun",
       ["swift", "-module-cache-path", join(temporary, "cache"), file],
-      { encoding: "utf8", timeout: 60000 }
+      { encoding: "utf8", timeout: 60_000 }
     );
-    if (result.error) throw result.error;
+    if (result.error) {
+      throw result.error;
+    }
     assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
-    console.log(result.stdout.trim());
+    process.stdout.write(result.stdout.trim() + "\n");
   } finally {
     rmSync(temporary, { recursive: true, force: true });
   }

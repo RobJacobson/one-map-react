@@ -1,4 +1,3 @@
-import type { MapRef } from "one-map-react";
 import { describe, expect, test, vi } from "vite-plus/test";
 
 import { captureRendering as captureNativeRendering } from "../src/scenarios/capture-rendering.native.js";
@@ -7,18 +6,16 @@ import {
   renderingBufferOptions,
 } from "../src/scenarios/capture-web-rendering.js";
 
-const observationMap = (wrapper: object) => {
+const observationMap = <Wrapper extends object>(wrapper: Wrapper) => {
   const getWrapperMap = vi.fn(async () => wrapper);
   // The fixture exposes just the selected operation borrowed by the application.
-  return { map: { getWrapperMap } as unknown as MapRef, getWrapperMap };
+  return { map: { getWrapperMap }, getWrapperMap };
 };
 
 describe("application renderer observations", () => {
   test("reads the stock map canvas for each PNG and propagates canvas failures", async () => {
     const toDataURL = vi.fn(() => "data:image/png;base64,pixels");
-    const getCanvas = vi.fn(
-      () => ({ toDataURL }) as unknown as HTMLCanvasElement
-    );
+    const getCanvas = vi.fn(() => ({ toDataURL }));
     const map = { getCanvas };
     await expect(captureRendering("mapbox-web", map)).resolves.toEqual({
       uri: "data:image/png;base64,pixels",
@@ -49,11 +46,10 @@ describe("application renderer observations", () => {
       captureNativeRendering("mapbox-native", mapbox.map, "file")
     ).resolves.toEqual({ uri: "file:///tmp/map.png" });
     expect(takeSnap.mock.calls).toEqual([[false], [true]]);
-    const createStaticMapImage = vi.fn(
-      async ({ output }: { output: string }) =>
-        output === "file"
-          ? "/tmp/map image?#%.png"
-          : "data:image/png;base64,pixels"
+    const createStaticMapImage = vi.fn(async ({ output }: { output: string }) =>
+      output === "file"
+        ? "/tmp/map image?#%.png"
+        : "data:image/png;base64,pixels"
     );
     const maplibre = observationMap({ createStaticMapImage });
     await expect(
@@ -76,14 +72,16 @@ describe("application renderer observations", () => {
     await expect(captureRendering("mapbox-web", null)).rejects.toThrow(
       "not attached"
     );
-    const { map, getWrapperMap } = observationMap({});
+    const { map, getWrapperMap } = observationMap({
+      takeSnap: vi.fn(async () => ""),
+    });
     getWrapperMap.mockRejectedValue(new Error("Map is not attached"));
     await expect(captureNativeRendering("mapbox-native", map)).rejects.toThrow(
       "not attached"
     );
     await expect(
       captureRendering("unknown", {
-        getCanvas: () => ({}) as HTMLCanvasElement,
+        getCanvas: () => ({ toDataURL: vi.fn(() => "") }),
       })
     ).rejects.toThrow("Unknown browser observation backend");
   });

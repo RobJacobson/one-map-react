@@ -3,12 +3,12 @@ import type { MapLayoutStyle } from "one-map-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { initialViewState, markers } from "./map-fixture.js";
-import {
-  isBrowserMap,
-  type NativeSceneComponents,
-  type SceneStyle,
-  type WebSceneComponents,
-  type WebSceneMap,
+import { isBrowserMap } from "./scene-components.js";
+import type {
+  NativeSceneComponents,
+  SceneStyle,
+  WebSceneComponents,
+  WebSceneMap,
 } from "./scene-components.js";
 import { useWebStyleImage } from "./web-style-image.js";
 
@@ -70,14 +70,18 @@ export const SourcesMap = ({
 
   // First commit Images absence; this effect runs after its passive cleanup.
   useEffect(() => {
-    if (mountedStyleKey === requestedStyleKey) return;
+    if (mountedStyleKey === requestedStyleKey) {
+      return;
+    }
     // eslint-disable-next-line react/set-state-in-effect -- Style mutation needs a commit after Images cleanup.
     setImagesReady(false);
     setMountedStyle(mapStyle);
   }, [mapStyle, mountedStyleKey, requestedStyleKey]);
 
   const observeStyle = () => {
-    if (imagesReady || mountedStyleKey !== requestedStyleKey) return;
+    if (imagesReady || mountedStyleKey !== requestedStyleKey) {
+      return;
+    }
     setImagesReady(true);
     onStyleLoad?.();
   };
@@ -90,6 +94,8 @@ export const SourcesMap = ({
       onError?.({ error });
     }
   );
+
+  const routePaint = { "line-width": 3 };
 
   return (
     <MapView
@@ -143,10 +149,11 @@ export const SourcesMap = ({
         <Layer
           id="route-line"
           type="line"
-          paint={{
-            ...(lineColor === undefined ? {} : { "line-color": lineColor }),
-            "line-width": 3,
-          }}
+          paint={
+            lineColor === undefined
+              ? routePaint
+              : { ...routePaint, "line-color": lineColor }
+          }
           layout={{ "line-cap": "round" }}
         />
       </Source>

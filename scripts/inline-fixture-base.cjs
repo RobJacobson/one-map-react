@@ -1,11 +1,19 @@
 const isEnvRead = (node, name) => {
-  if (node.type !== "MemberExpression" || node.computed) return false;
-  if (node.property.type !== "Identifier") return false;
-  if (node.property.name !== name) return false;
+  if (node.type !== "MemberExpression" || node.computed) {
+    return false;
+  }
+  if (node.property.type !== "Identifier") {
+    return false;
+  }
+  if (node.property.name !== name) {
+    return false;
+  }
 
   const env = node.object;
 
-  if (env.type !== "MemberExpression" || env.computed) return false;
+  if (env.type !== "MemberExpression" || env.computed) {
+    return false;
+  }
   if (env.property.type !== "Identifier" || env.property.name !== "env") {
     return false;
   }

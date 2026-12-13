@@ -129,6 +129,7 @@ verifyMapboxNamespace(
     : dirname(require.resolve("@rnmapbox/maps/package.json"))
 );
 
-console.log(
-  "PASS native codegen: distinct iOS module classes and protocols, Android RNMapbox view module class and unchanged runtime name."
+process.stdout.write(
+  "PASS native codegen: distinct iOS module classes and protocols, Android RNMapbox view module class and unchanged runtime name." +
+    "\n"
 );

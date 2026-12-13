@@ -1,10 +1,6 @@
 import type { MapRef } from "one-map-react";
-import {
-  type ReactElement,
-  type RefObject,
-  useLayoutEffect,
-  useRef,
-} from "react";
+import { useLayoutEffect, useRef } from "react";
+import type { ReactElement, RefObject } from "react";
 import { Pressable, Text, View } from "react-native";
 
 type CameraAction = readonly [string, number | undefined];
@@ -22,7 +18,10 @@ export const NativeCameraButtons = ({
   maxZoom = 24,
   showNorth = true,
 }: {
-  readonly mapRef: RefObject<MapRef | null>;
+  readonly mapRef: RefObject<Pick<
+    MapRef,
+    "getZoom" | "zoomTo" | "easeTo"
+  > | null>;
   readonly onError: (error: unknown) => void;
   readonly minZoom?: number;
   readonly maxZoom?: number;
@@ -38,7 +37,9 @@ export const NativeCameraButtons = ({
   );
   const navigate = async (change?: number): Promise<void> => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map) {
+      return;
+    }
     const request = ++intent.current;
     const current = () => request === intent.current && mapRef.current === map;
     try {
@@ -46,11 +47,14 @@ export const NativeCameraButtons = ({
         await map.easeTo({ bearing: 0 });
       } else {
         const zoom = await map.getZoom();
-        if (current())
+        if (current()) {
           await map.zoomTo(Math.max(minZoom, Math.min(maxZoom, zoom + change)));
+        }
       }
     } catch (error) {
-      if (current()) onError(error);
+      if (current()) {
+        onError(error);
+      }
     }
   };
   const renderCameraButton = ([label, change]: CameraAction): ReactElement => (

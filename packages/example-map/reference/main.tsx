@@ -3,11 +3,8 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { createRoot } from "react-dom/client";
 import "maplibre-gl/dist/maplibre-gl.css";
 
-import {
-  type VesselControlsProps,
-  VesselMap,
-  type VesselMarkerProps,
-} from "./VesselMap.js";
+import { VesselMap } from "./VesselMap.js";
+import type { VesselControlsProps, VesselMarkerProps } from "./VesselMap.js";
 
 const MarkerContent = ({ highlighted, toggleHighlight }: VesselMarkerProps) => (
   <button type="button" aria-pressed={highlighted} onClick={toggleHighlight}>
@@ -30,7 +27,9 @@ const Controls = ({ flyToVessel, hitFeatureId, zoom }: VesselControlsProps) => (
 );
 
 const root = document.getElementById("root");
-if (!root) throw new Error("Missing vessel map host.");
+if (!root) {
+  throw new Error("Missing vessel map host.");
+}
 
 setWorkerUrl(workerUrl);
 createRoot(root).render(

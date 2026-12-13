@@ -1,6 +1,18 @@
 import type { CanvasSource } from "maplibre-gl";
 import { useEffect, useEffectEvent } from "react";
-import * as renderer from "react-map-gl/maplibre";
+import {
+  AttributionControl,
+  FullscreenControl,
+  GeolocateControl,
+  Layer,
+  Map as WebMap,
+  Marker,
+  NavigationControl,
+  Popup,
+  ScaleControl,
+  Source,
+  useMap,
+} from "react-map-gl/maplibre";
 import type { MapRef } from "react-map-gl/maplibre";
 
 import { GlobalStateApp } from "./GlobalStateApp.js";
@@ -8,10 +20,18 @@ import {
   createWebAcceptance,
   readWebNamedRendering,
 } from "./WebAcceptanceScene.js";
-import { type Tf09Media, renderMediaLayers } from "./WebTf09Media.js";
+import type { WebNamedMap } from "./WebAcceptanceScene.js";
+import { renderMediaLayers } from "./WebTf09Media.js";
+import type { Tf09Media } from "./WebTf09Media.js";
 
 /** Exercises selected rendering and TF10 ref paths against the actual attached map. */
-export const namedRendering = async (selected: MapRef) => {
+export const namedRendering = async (
+  selected: WebNamedMap &
+    Pick<
+      MapRef,
+      "setGlobalStateProperty" | "setSky" | "getGlobalState" | "getSky"
+    >
+) => {
   const tf10 = readWebNamedRendering(selected);
   selected.setGlobalStateProperty("rendering-fixture", 9009);
   selected.setSky({ "sky-color": "#112233" });
@@ -33,12 +53,16 @@ const CanvasFixture = ({
   canvas,
   coordinates,
 }: Pick<Tf09Media, "canvas" | "coordinates">) => {
-  const map = renderer.useMap().current?.getMap();
+  const map = useMap().current?.getMap();
   const currentCoordinates = useEffectEvent(() => coordinates);
   useEffect(() => {
-    if (!map) return;
+    if (!map) {
+      return;
+    }
     const mount = () => {
-      if (!map.isStyleLoaded() || map.getSource("canvas")) return;
+      if (!map.isStyleLoaded() || map.getSource("canvas")) {
+        return;
+      }
       map.addSource("canvas", {
         type: "canvas",
         canvas,
@@ -58,8 +82,12 @@ const CanvasFixture = ({
     return () => {
       map.off("styledata", mount);
       map.off("idle", mount);
-      if (map.getLayer("canvas-layer")) map.removeLayer("canvas-layer");
-      if (map.getSource("canvas")) map.removeSource("canvas");
+      if (map.getLayer("canvas-layer")) {
+        map.removeLayer("canvas-layer");
+      }
+      if (map.getSource("canvas")) {
+        map.removeSource("canvas");
+      }
     };
   }, [map, canvas]);
   useEffect(() => {
@@ -68,11 +96,28 @@ const CanvasFixture = ({
   return null;
 };
 
+const renderer = {
+  AttributionControl,
+  FullscreenControl,
+  get GeolocateControl() {
+    return GeolocateControl;
+  },
+  Layer,
+  Map: WebMap,
+  Marker,
+  NavigationControl,
+  get Popup() {
+    return Popup;
+  },
+  ScaleControl,
+  Source,
+};
+
 /** Browser acceptance entry for the selected Mapbox or MapLibre renderer. */
 export const App = createWebAcceptance({
   backend: "maplibre-web",
   renderer,
-  useMap: renderer.useMap,
+  useMap,
   namedRendering,
   renderMedia,
   globalStateScene: GlobalStateApp,

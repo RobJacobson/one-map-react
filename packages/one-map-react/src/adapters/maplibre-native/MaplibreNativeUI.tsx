@@ -3,21 +3,17 @@ import {
   LayerAnnotation,
   Marker as NativeMarker,
   ViewAnnotation,
-  type ViewAnnotationRef,
 } from "@maplibre/maplibre-react-native";
-import {
-  type ComponentProps,
-  forwardRef,
-  type ReactElement,
-  useRef,
-} from "react";
+import type { ViewAnnotationRef } from "@maplibre/maplibre-react-native";
+import { forwardRef, useRef } from "react";
+import type { ComponentProps, ReactElement } from "react";
 
 import type { MarkerRef } from "../../contracts/index.js";
 import {
   createNativeUI,
-  type NativeAnnotationHostProps,
   useNativeAnnotationRefresh,
 } from "../shared-native/index.js";
+import type { NativeAnnotationHostProps } from "../shared-native/index.js";
 import { useActiveCallback } from "../shared/index.js";
 import { lngLatFromWrapper, pointFromWrapper } from "../shared/index.js";
 
@@ -54,6 +50,7 @@ const MaplibreAnnotationHost = forwardRef<MarkerRef, NativeAnnotationHostProps>(
     );
   }
 );
+MaplibreAnnotationHost.displayName = "MaplibreAnnotationHost";
 
 /** Native MapLibre annotations and controls used by the selected adapter. */
 export const maplibreNativeUI = createNativeUI(MaplibreAnnotationHost);

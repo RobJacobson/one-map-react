@@ -7,7 +7,9 @@ export const walkDeclarations = (file, forbidden, seen = new Set()) => {
   const declaration = file.endsWith(".d.ts")
     ? file
     : file.replace(/\.js$/, ".d.ts");
-  if (seen.has(declaration)) return;
+  if (seen.has(declaration)) {
+    return;
+  }
   seen.add(declaration);
 
   const text = readFileSync(declaration, "utf8");

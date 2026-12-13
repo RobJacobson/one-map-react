@@ -36,7 +36,7 @@ await assert.rejects(
 await assert.rejects(
   readNativeOrientation("mapbox-native", unavailable, {
     ...actualEvent,
-    bearing: NaN,
+    bearing: Number.NaN,
   }),
   /native camera event is required/
 );
@@ -59,6 +59,7 @@ assert.deepEqual(
   { bearing: 40, pitch: 50, orientationSource: "native-camera-getters" }
 );
 assert.equal(calls, 2);
-console.log(
-  "PASS: Mapbox uses actual event orientation without unavailable getters or defaults; MapLibre uses native getters."
+process.stdout.write(
+  "PASS: Mapbox uses actual event orientation without unavailable getters or defaults; MapLibre uses native getters." +
+    "\n"
 );

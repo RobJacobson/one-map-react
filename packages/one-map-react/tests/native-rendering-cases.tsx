@@ -1,11 +1,7 @@
 import { expect, jest, test } from "@jest/globals";
 import { act, render } from "@testing-library/react-native";
-import {
-  createRef,
-  type ComponentType,
-  type ReactNode,
-  type RefAttributes,
-} from "react";
+import { createElement, createRef } from "react";
+import type { ComponentType, ReactNode, RefAttributes } from "react";
 
 import {
   emptyStyle,
@@ -33,11 +29,18 @@ type RenderingEntry<Handle> = {
   readonly Layer: ComponentType<LayerProps>;
 };
 
+interface ComponentMock {
+  readonly mock: {
+    readonly calls: ReadonlyArray<ReadonlyArray<unknown>>;
+    readonly lastCall?: ReadonlyArray<unknown>;
+  };
+  mockClear(): void;
+}
 type WrapperMocks = {
-  readonly map: jest.Mock;
-  readonly image: jest.Mock;
-  readonly geojson: jest.Mock;
-  readonly raster: jest.Mock;
+  readonly map: ComponentMock;
+  readonly image: ComponentMock;
+  readonly geojson: ComponentMock;
+  readonly raster: ComponentMock;
 };
 
 /**
@@ -56,11 +59,12 @@ export const testNativeRendering = <Handle extends NativeMapRef>(
   const isMapbox = backend === "mapbox-native";
   const layerTestId = isMapbox ? "LineLayer" : "Layer";
   const sourceProp = isMapbox ? "sourceID" : "source";
-  const tree = (children: ReactNode) => (
-    <NativeMap mapStyle={emptyStyle} initialViewState={initialViewState}>
-      {children}
-    </NativeMap>
-  );
+  const tree = (children: ReactNode) =>
+    createElement(
+      NativeMap,
+      { mapStyle: emptyStyle, initialViewState },
+      children
+    );
 
   test.each([
     {
@@ -106,51 +110,54 @@ export const testNativeRendering = <Handle extends NativeMapRef>(
     );
   });
 
+  const renderMapStyle = (mapStyle: NativeMapInputs["mapStyle"]) =>
+    createElement(NativeMap, { mapStyle, initialViewState });
+
   test("style updates preserve the wrapper map and remount creates a new map", async () => {
     const styleUrl = "https://example.com/style.json";
-    const scene = (mapStyle: NativeMapInputs["mapStyle"]) => (
-      <NativeMap mapStyle={mapStyle} initialViewState={initialViewState} />
-    );
-    const view = await render(scene(emptyStyle));
-    const id = view.getByTestId("wrapper-map").props.mapId;
-    await view.rerender(scene(emptyStyle));
+    const view = await render(renderMapStyle(emptyStyle));
+    const id: unknown = view.getByTestId("wrapper-map").props.mapId;
+    await view.rerender(renderMapStyle(emptyStyle));
     expect(view.getByTestId("wrapper-map").props.mapId).toBe(id);
-    await view.rerender(scene(styleUrl));
+    await view.rerender(renderMapStyle(styleUrl));
     const wrapperMap = view.getByTestId("wrapper-map");
     expect(wrapperMap.props.mapId).toBe(id);
     expect(wrapperMap.props[isMapbox ? "styleURL" : "mapStyle"]).toBe(styleUrl);
 
     await view.unmount();
-    const replacement = await render(scene(emptyStyle));
+    const replacement = await render(renderMapStyle(emptyStyle));
     expect(replacement.getByTestId("wrapper-map").props.mapId).not.toBe(id);
   });
 
+  const ornamentOptions = (enabled: boolean | undefined) => ({
+    ...(isMapbox
+      ? {
+          attributionEnabled: enabled,
+          logoEnabled: enabled,
+          scaleBarEnabled: enabled,
+        }
+      : { attribution: enabled, logo: enabled, scaleBar: enabled }),
+    logoPosition: enabled === undefined ? undefined : { bottom: 3, left: 4 },
+    compassPosition: enabled === undefined ? undefined : { top: 7, right: 8 },
+    attributionPosition:
+      enabled === undefined ? undefined : { top: 5, right: 6 },
+  });
+
   test("selected SDK ornament flags and positions update and reset to defaults", async () => {
-    const options = (enabled: boolean | undefined) => ({
-      ...(isMapbox
-        ? {
-            attributionEnabled: enabled,
-            logoEnabled: enabled,
-            scaleBarEnabled: enabled,
-          }
-        : { attribution: enabled, logo: enabled, scaleBar: enabled }),
-      logoPosition: enabled === undefined ? undefined : { bottom: 3, left: 4 },
-      compassPosition: enabled === undefined ? undefined : { top: 7, right: 8 },
-      attributionPosition:
-        enabled === undefined ? undefined : { top: 5, right: 6 },
-    });
     const scene = (enabled: boolean | undefined) => (
       <NativeMap
         mapStyle={emptyStyle}
         initialViewState={initialViewState}
-        options={options(enabled)}
+        options={ornamentOptions(enabled)}
       />
     );
     const view = await render(scene(true));
-    expect(wrapper.map.mock.lastCall?.[0]).toMatchObject(options(true));
+    expect(wrapper.map.mock.lastCall?.[0]).toMatchObject(ornamentOptions(true));
     for (const enabled of [false, undefined]) {
       await view.rerender(scene(enabled));
-      expect(wrapper.map.mock.lastCall?.[0]).toMatchObject(options(enabled));
+      expect(wrapper.map.mock.lastCall?.[0]).toMatchObject(
+        ornamentOptions(enabled)
+      );
     }
     await view.unmount();
   });
@@ -164,10 +171,10 @@ export const testNativeRendering = <Handle extends NativeMapRef>(
         options={{ onDidFinishRenderingFrameFully: onFrame }}
       />
     );
-    const { onDidFinishRenderingFrameFully } =
+    const { onDidFinishRenderingFrameFully }: SelectedOptions =
       view.getByTestId("wrapper-map").props;
     expect(onDidFinishRenderingFrameFully).toBe(onFrame);
-    await act(async () => onDidFinishRenderingFrameFully());
+    await act(async () => onDidFinishRenderingFrameFully?.());
     expect(onFrame).toHaveBeenCalledTimes(1);
   });
 
@@ -182,11 +189,15 @@ export const testNativeRendering = <Handle extends NativeMapRef>(
     );
   });
 
+  const renderImageSource = (
+    url: string,
+    coordinates: ImageSourceProps["coordinates"]
+  ) =>
+    tree(
+      createElement(Source, { id: "overlay", type: "image", url, coordinates })
+    );
+
   test("an image source forwards and updates its URL and four corners", async () => {
-    const scene = (url: string, coordinates: ImageSourceProps["coordinates"]) =>
-      tree(
-        <Source id="overlay" type="image" url={url} coordinates={coordinates} />
-      );
     const initialUrl = "https://example.com/overlay.png";
     const initialCorners = [
       [-122.5, 47.8],
@@ -194,7 +205,7 @@ export const testNativeRendering = <Handle extends NativeMapRef>(
       [-122.1, 47.4],
       [-122.5, 47.4],
     ] as const;
-    const view = await render(scene(initialUrl, initialCorners));
+    const view = await render(renderImageSource(initialUrl, initialCorners));
     expect(wrapper.image).toHaveBeenCalledWith(
       expect.objectContaining({
         id: "overlay",
@@ -211,7 +222,7 @@ export const testNativeRendering = <Handle extends NativeMapRef>(
       [-122.2, 47.5],
       [-122.4, 47.5],
     ] as const;
-    await view.rerender(scene(updatedUrl, updatedCorners));
+    await view.rerender(renderImageSource(updatedUrl, updatedCorners));
     expect(wrapper.image.mock.lastCall?.[0]).toMatchObject({
       id: "overlay",
       url: updatedUrl,
@@ -233,13 +244,19 @@ export const testNativeRendering = <Handle extends NativeMapRef>(
     });
   });
 
+  const renderClusterSource = (cluster: boolean) =>
+    tree(
+      createElement(Source, {
+        id: "points",
+        type: "geojson",
+        data: routes,
+        cluster,
+      })
+    );
+
   test("changing a source creation option throws and asks for a remount", async () => {
-    const scene = (cluster: boolean) =>
-      tree(
-        <Source id="points" type="geojson" data={routes} cluster={cluster} />
-      );
-    const view = await render(scene(false));
-    await expect(view.rerender(scene(true))).rejects.toThrow(
+    const view = await render(renderClusterSource(false));
+    await expect(view.rerender(renderClusterSource(true))).rejects.toThrow(
       'Source "points" changed the creation option "cluster". Remount it with a new React key to recreate the resource.'
     );
   });
@@ -253,32 +270,37 @@ export const testNativeRendering = <Handle extends NativeMapRef>(
     );
   });
 
+  const renderLayerStyles = (
+    style: Pick<LayerProps, "minzoom" | "maxzoom"> & {
+      readonly width?: number;
+      readonly filtered?: boolean;
+      readonly hidden?: boolean;
+    }
+  ) =>
+    tree(
+      <Source id="route-data" type="geojson" data={routes}>
+        {createElement(Layer, {
+          id: "outline",
+          type: "line",
+          paint: { "line-width": style.width },
+          layout: { visibility: style.hidden ? "none" : undefined },
+          filter: style.filtered ? ["==", ["get", "active"], true] : undefined,
+          minzoom: style.minzoom,
+          maxzoom: style.maxzoom,
+        })}
+        <Layer id="route" type="line" paint={{ "line-width": 2 }} />
+      </Source>
+    );
+
   test("clearing fields on a lower layer keeps both wrapper layers mounted", async () => {
-    const scene = (
-      style: Pick<LayerProps, "minzoom" | "maxzoom"> & {
-        readonly width?: number;
-        readonly filtered?: boolean;
-        readonly hidden?: boolean;
-      }
-    ) =>
-      tree(
-        <Source id="route-data" type="geojson" data={routes}>
-          <Layer
-            id="outline"
-            type="line"
-            paint={{ "line-width": style.width }}
-            layout={{ visibility: style.hidden ? "none" : undefined }}
-            filter={
-              style.filtered ? ["==", ["get", "active"], true] : undefined
-            }
-            minzoom={style.minzoom}
-            maxzoom={style.maxzoom}
-          />
-          <Layer id="route" type="line" paint={{ "line-width": 2 }} />
-        </Source>
-      );
     const view = await render(
-      scene({ width: 6, hidden: true, filtered: true, minzoom: 0, maxzoom: 12 })
+      renderLayerStyles({
+        width: 6,
+        hidden: true,
+        filtered: true,
+        minzoom: 0,
+        maxzoom: 12,
+      })
     );
     const [outline, route] = view.getAllByTestId(layerTestId);
     expect(outline.props.id).toBe("outline");
@@ -292,7 +314,7 @@ export const testNativeRendering = <Handle extends NativeMapRef>(
       { width: 4 },
       {},
     ]) {
-      await view.rerender(scene(settings));
+      await view.rerender(renderLayerStyles(settings));
       const [lower, upper] = view.getAllByTestId(layerTestId);
       expect(lower).toBe(outline);
       expect(upper).toBe(route);
@@ -364,21 +386,17 @@ export const testNativeRendering = <Handle extends NativeMapRef>(
     ).rejects.toThrow("Images must render inside Map.");
   });
 
+  const nativeImage = (url: string) =>
+    isMapbox ? { url } : { source: { uri: url } };
+
   test("registered images convert to wrapper fields and update independently", async () => {
     const initialMarker = "https://example.com/marker.png";
     const updatedMarker = "https://example.com/new-marker.png";
     const shieldUrl = "https://example.com/shield.png";
-    const scene = (marker?: string) =>
-      tree(
-        <Images
-          images={{
-            ...(marker ? { marker } : {}),
-            shield: { url: shieldUrl, sdf: true },
-          }}
-        />
-      );
-    const nativeImage = (url: string) =>
-      isMapbox ? { url } : { source: { uri: url } };
+    const scene = (marker?: string) => {
+      const shield = { url: shieldUrl, sdf: true };
+      return tree(<Images images={marker ? { marker, shield } : { shield }} />);
+    };
     const view = await render(scene(initialMarker));
     const [marker, shield] = view.getAllByTestId("wrapper-images");
     expect(marker.props.images).toEqual({ marker: nativeImage(initialMarker) });

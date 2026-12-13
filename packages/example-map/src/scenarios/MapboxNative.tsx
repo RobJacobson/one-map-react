@@ -5,7 +5,6 @@ import {
   Marker,
   Source,
   useMap,
-  type NativeMapProps,
   WrapperLocationManager,
   WrapperOfflineManager,
   offlineManagerLegacy,
@@ -13,6 +12,7 @@ import {
   CustomLocationProvider,
   LocationPuck,
 } from "one-map-react/mapbox-native";
+import type { NativeMapProps } from "one-map-react/mapbox-native";
 import { NativeModules } from "react-native";
 
 import type { AcceptanceScenario } from "../acceptance-selection.js";
@@ -25,19 +25,27 @@ import {
 import { createNativeSceneComponents } from "./native-scene-components.js";
 import { NativeAcceptanceScene } from "./NativeAcceptanceScene.js";
 import { NativeModelScene } from "./NativeModelScene.js";
+import type { RunnerCommandValue } from "./use-runner-commands.js";
 
 /** Uses the wrapper's SDK network switch while keeping test transport available. */
-const setNetworkConnected = (connected: boolean): Promise<boolean> =>
-  (
-    NativeModules.RNMBXModule as {
-      setConnected: (connected: boolean) => Promise<boolean>;
-    }
-  ).setConnected(connected);
+const setNetworkConnected = async (connected: boolean): Promise<boolean> => {
+  const module: unknown = NativeModules.RNMBXModule;
+  if (
+    !module ||
+    typeof module !== "object" ||
+    !("setConnected" in module) ||
+    typeof module.setConnected !== "function"
+  ) {
+    throw new Error("RNMapbox network module is unavailable.");
+  }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The installed RNMapbox bridge exposes this command under RNMBXModule.
+  const network = module as {
+    setConnected(connected: boolean): Promise<boolean>;
+  };
+  return network.setConnected(connected);
+};
 
-const toLegacyPackSummary = (pack: {
-  name: string;
-  metadata: unknown;
-}): { name: string; metadata: unknown } => ({
+const toLegacyPackSummary = (pack: { name: string; metadata: unknown }) => ({
   name: pack.name,
   metadata: pack.metadata,
 });
@@ -50,7 +58,7 @@ const offlineOperations = {
     WrapperOfflineManager.setMaximumAmbientCacheSize(16 * 1024 * 1024),
   "merge-missing": () =>
     WrapperOfflineManager.mergeOfflineRegions("/tf08-missing.db"),
-  "merge-valid": (value: Record<string, unknown>) =>
+  "merge-valid": (value: RunnerCommandValue) =>
     WrapperOfflineManager.mergeOfflineRegions(String(value.path)),
   "storage-packs": async () =>
     (await offlineManagerLegacy.getPacks()).map(toLegacyPackSummary),
@@ -76,7 +84,7 @@ const offlineOperations = {
       minZoom: 0,
       maxZoom: 0,
     });
-    return (await offlineManagerLegacy.getPack("tf08-legacy-pending"))?.name;
+    return readLegacyPackName();
   },
   "legacy-status": async () =>
     (await offlineManagerLegacy.getPack("tf08-legacy-pending"))?.status(),
@@ -88,10 +96,15 @@ const offlineOperations = {
     offlineManagerLegacy.invalidatePack("tf08-legacy-pending"),
   "legacy-delete": async () => {
     await offlineManagerLegacy.deletePack("tf08-legacy-pending");
-    return (
-      (await offlineManagerLegacy.getPack("tf08-legacy-pending"))?.name ?? null
-    );
+    return (await readLegacyPackName()) ?? null;
   },
+};
+
+const readLegacyPackName = async (): Promise<string | undefined> => {
+  const name: unknown = (
+    await offlineManagerLegacy.getPack("tf08-legacy-pending")
+  )?.name;
+  return typeof name === "string" ? name : undefined;
 };
 
 const getCurrentPosition = (signal?: AbortSignal, timeoutMs?: number) =>

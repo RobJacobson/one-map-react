@@ -7,6 +7,14 @@ type NativePack = NonNullable<
   Awaited<ReturnType<typeof WrapperOfflineManager.getPack>>
 >;
 
+const readNativePackName = (pack: NativePack): string => {
+  const name: unknown = pack.name;
+  if (typeof name !== "string") {
+    throw new Error("RNMapbox returned an invalid offline pack name.");
+  }
+  return name;
+};
+
 /**
  * Owns this test screen's explicit RNMapbox commands and single SDK observer.
  *
@@ -15,7 +23,7 @@ type NativePack = NonNullable<
 export const createMapboxOfflineCommands: () => Tf08OfflineCommands =
   createOfflineCommandFactory<NativePack>({
     manager: WrapperOfflineManager,
-    getNativeId: (pack) => pack.name,
+    getNativeId: readNativePackName,
     preflightCreate: (id, records) => {
       if (records.some((record) => record.nativeId === id)) {
         throw new Error("Offline pack already exists.");
@@ -37,8 +45,10 @@ export const createMapboxOfflineCommands: () => Tf08OfflineCommands =
         failure
       );
       const pack = await WrapperOfflineManager.getPack(id);
-      if (!pack) throw new Error("Created offline pack is not discoverable.");
-      return pack.name;
+      if (!pack) {
+        throw new Error("Created offline pack is not discoverable.");
+      }
+      return readNativePackName(pack);
     },
     subscribe: (id, progress, failure) =>
       WrapperOfflineManager.subscribe(id, progress, failure),

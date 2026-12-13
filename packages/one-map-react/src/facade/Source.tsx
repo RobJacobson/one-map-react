@@ -21,7 +21,7 @@ export const useSourceOptions = (props: SourceProps): void => {
  * @param props - Source props from the current render.
  * @returns Options passed to {@link useStableOptions}.
  */
-const sourceCreationOptions = (props: SourceProps): Record<string, unknown> => {
+const sourceCreationOptions = (props: SourceProps) => {
   const { children: _children, ...rest } = props;
 
   if (rest.type === "geojson") {

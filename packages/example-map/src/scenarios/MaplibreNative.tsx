@@ -5,11 +5,11 @@ import {
   Marker,
   Source,
   useMap,
-  type NativeMapProps,
   WrapperLocationManager,
   WrapperOfflineManager,
   NativeUserLocation,
 } from "one-map-react/maplibre-native";
+import type { NativeMapProps } from "one-map-react/maplibre-native";
 
 import type { AcceptanceScenario } from "../acceptance-selection.js";
 import { createMaplibreOfflineCommands } from "./maplibre-offline-commands.js";
@@ -20,11 +20,9 @@ import {
 } from "./native-location.js";
 import { createNativeSceneComponents } from "./native-scene-components.js";
 import { NativeAcceptanceScene } from "./NativeAcceptanceScene.js";
+import type { RunnerCommandValue } from "./use-runner-commands.js";
 
-const toPackSummary = (pack: {
-  id: string;
-  metadata: unknown;
-}): { id: string; metadata: unknown } => ({
+const toPackSummary = (pack: { id: string; metadata: unknown }) => ({
   id: pack.id,
   metadata: pack.metadata,
 });
@@ -37,7 +35,7 @@ const offlineOperations = {
     WrapperOfflineManager.setMaximumAmbientCacheSize(16 * 1024 * 1024),
   "merge-missing": () =>
     WrapperOfflineManager.mergeOfflineRegions("/tf08-missing.db"),
-  "merge-valid": (value: Record<string, unknown>) =>
+  "merge-valid": (value: RunnerCommandValue) =>
     WrapperOfflineManager.mergeOfflineRegions(String(value.path)),
   "storage-packs": async () =>
     (await WrapperOfflineManager.getPacks()).map(toPackSummary),

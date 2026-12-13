@@ -3,8 +3,11 @@ import type { ViewState } from "one-map-react";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { type CameraMap, initialCamera } from "../src/camera.js";
+import { initialCamera } from "../src/camera.js";
+import type { CameraMap } from "../src/camera.js";
 import { useExampleMap } from "../src/use-example-map.js";
+
+const noop = (): void => {};
 
 const cameraMap = (camera: ViewState = initialCamera) =>
   ({
@@ -19,7 +22,7 @@ const cameraMap = (camera: ViewState = initialCamera) =>
   }) satisfies CameraMap;
 
 const deferred = () => {
-  let resolve = () => {};
+  let resolve = noop;
   const promise = new Promise<void>((finish) => {
     resolve = finish;
   });
@@ -39,7 +42,7 @@ describe("backend handoff", () => {
         await act(async () => result.current.onLoad());
         await act(async () => result.current.selectBackend("mapbox"));
       }
-      await act(async () => vi.advanceTimersByTimeAsync(15000));
+      await act(async () => vi.advanceTimersByTimeAsync(15_000));
       expect(result.current.status).toBe(
         phase === "initial" ? "loading" : "switching"
       );
@@ -56,7 +59,10 @@ describe("backend handoff", () => {
     await act(async () => vi.advanceTimersByTimeAsync(9000));
     const map = cameraMap();
     vi.mocked(map.jumpTo).mockImplementationOnce(
-      () => new Promise((resolve) => setTimeout(resolve, 8000))
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 8000);
+        })
     );
     result.current.attachMap(map);
     await act(async () => {
@@ -82,7 +88,7 @@ describe("backend handoff", () => {
       result.current.attachMap(map);
       const lateLoad = result.current.onLoad;
 
-      await act(async () => vi.advanceTimersByTimeAsync(29999));
+      await act(async () => vi.advanceTimersByTimeAsync(29_999));
       expect(result.current.status).toBe(
         phase === "initial" ? "loading" : "switching"
       );
@@ -102,7 +108,7 @@ describe("backend handoff", () => {
       await act(async () => result.current.onLoad());
       expect(result.current.status).toBe("ready");
       expect(vi.getTimerCount()).toBe(0);
-      await act(async () => vi.advanceTimersByTimeAsync(20000));
+      await act(async () => vi.advanceTimersByTimeAsync(20_000));
       expect(result.current.status).toBe("ready");
     }
   );
@@ -285,7 +291,7 @@ describe("backend handoff", () => {
     result.current.attachMap(cameraMap({ ...initialCamera, zoom: 0 }));
     await act(async () => {
       const loading = result.current.onLoad();
-      await vi.advanceTimersByTimeAsync(10100);
+      await vi.advanceTimersByTimeAsync(10_100);
       await loading;
     });
     expect(result.current.status).toBe("error");
@@ -297,16 +303,17 @@ describe("backend handoff", () => {
       vi.useFakeTimers();
       const { result } = renderHook(() => useExampleMap(true));
       const map = cameraMap();
-      let finish: (zoom: number) => void = () => {};
+      let finish: (zoom: number) => void = noop;
       const pending = new Promise<number>((resolve) => {
         finish = resolve;
       });
-      if (method === "getZoom")
+      if (method === "getZoom") {
         vi.mocked(map.getZoom).mockReturnValueOnce(pending);
-      else
+      } else {
         vi.mocked(map.jumpTo).mockReturnValueOnce(
           pending.then(() => undefined)
         );
+      }
       result.current.attachMap(map);
       let loading: Promise<void> | undefined;
       await act(async () => {
@@ -340,12 +347,15 @@ describe("backend handoff", () => {
     const { result } = renderHook(() => useExampleMap(true));
     const map = cameraMap({ ...initialCamera, zoom: 0 });
     vi.mocked(map.jumpTo).mockImplementationOnce(
-      () => new Promise((resolve) => setTimeout(resolve, 5000))
+      () =>
+        new Promise((resolve) => {
+          setTimeout(resolve, 5000);
+        })
     );
     result.current.attachMap(map);
     await act(async () => {
       const loading = result.current.onLoad();
-      await vi.advanceTimersByTimeAsync(10000);
+      await vi.advanceTimersByTimeAsync(10_000);
       await loading;
     });
     expect(result.current.status).toBe("error");
@@ -359,7 +369,7 @@ describe("backend handoff", () => {
     await act(async () => {
       await result.current.onLoad();
     });
-    let finish: (zoom: number) => void = () => {};
+    let finish: (zoom: number) => void = noop;
     vi.mocked(map.getZoom).mockImplementationOnce(
       () =>
         new Promise((resolve) => {
@@ -369,7 +379,7 @@ describe("backend handoff", () => {
     let switching: Promise<void> | undefined;
     await act(async () => {
       switching = result.current.selectBackend("mapbox");
-      await vi.advanceTimersByTimeAsync(10000);
+      await vi.advanceTimersByTimeAsync(10_000);
       await switching;
     });
     expect(result.current.status).toBe("error");

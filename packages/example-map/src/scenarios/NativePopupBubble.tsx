@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent } from "react";
+import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 /** Screen-owned TF07 bubble and its explicit close affordance. */

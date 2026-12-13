@@ -1,5 +1,6 @@
 import { act, cleanup, render } from "@testing-library/react";
-import { type ReactNode, useEffect } from "react";
+import { useEffect } from "react";
+import type { ReactNode } from "react";
 import {
   afterEach,
   beforeEach,
@@ -14,6 +15,8 @@ import { NativeTf08Screen } from "../src/scenarios/NativeTf08Screen.js";
 import { NativeTf09Screen } from "../src/scenarios/NativeTf09Screen.js";
 import type { NativeSceneComponents } from "../src/scenarios/scene-components.js";
 import type { Tf09Probe } from "../src/scenarios/Tf09Scene.js";
+
+const noop = (): void => {};
 
 vi.mock("../src/scenarios/Tf08AcceptanceScene.js", async () => {
   const react = await import("react");
@@ -41,7 +44,7 @@ const components = createNativeSceneComponents("mapbox-native", {
   useMap: () => ({}),
 });
 
-const operation = vi.fn<() => Promise<unknown>>();
+const operation = vi.fn<() => Promise<string | object | undefined>>();
 const command = { id: "request-1", environment: "mapbox-android" };
 const tf09Request = { ...command, action: "replace-style" };
 
@@ -173,6 +176,7 @@ describe.each(scenarios)(
     });
 
     test("reports an unserializable command result as a command error", async () => {
+      // @ts-expect-error A malformed runtime result must still produce an error receipt.
       operation.mockResolvedValue(1n);
       const post = mockRunner(() => request);
       render(screen());
@@ -194,7 +198,9 @@ describe.each(scenarios)(
       await advancePoll(intervalMs * 2);
       expect(get).toHaveBeenCalledTimes(1);
       mounted.unmount();
-      await act(() => resolve(request));
+      await act(async () => {
+        resolve(request);
+      });
       await advancePoll(intervalMs);
 
       expect(get).toHaveBeenCalledTimes(1);
@@ -203,7 +209,8 @@ describe.each(scenarios)(
     });
 
     test("discards a result from an operation that completes after unmount", async () => {
-      const { promise, resolve } = deferred<unknown>();
+      const { promise, resolve } =
+        deferred<Awaited<ReturnType<typeof operation>>>();
       operation.mockReturnValue(promise);
       const get = vi.fn(() => request);
       const post = mockRunner(get);
@@ -213,14 +220,17 @@ describe.each(scenarios)(
       expect(get).toHaveBeenCalledTimes(1);
       expect(operation).toHaveBeenCalledTimes(1);
       mounted.unmount();
-      await act(() => resolve("completed"));
+      await act(async () => {
+        resolve("completed");
+      });
       await advancePoll(intervalMs);
 
       expect(post).not.toHaveBeenCalled();
     });
 
     test("serves the replacement environment while old work settles", async () => {
-      const { promise, resolve } = deferred<unknown>();
+      const { promise, resolve } =
+        deferred<Awaited<ReturnType<typeof operation>>>();
       operation.mockReturnValueOnce(promise);
       const replacement = { ...request, environment: "maplibre-android" };
       const get = vi
@@ -238,7 +248,9 @@ describe.each(scenarios)(
       mounted.rerender(screen(replacementComponents));
       await advancePoll(intervalMs);
       expect(post).toHaveBeenCalledTimes(1);
-      await act(() => resolve("stale"));
+      await act(async () => {
+        resolve("stale");
+      });
 
       expect(operation).toHaveBeenCalledTimes(2);
       expect(post).toHaveBeenCalledTimes(1);
@@ -318,7 +330,7 @@ test("TF08 acknowledges a wrapper error with a non-string message", async () => 
 });
 
 const mockRunner = (
-  get: () => unknown,
+  get: () => object | string | null | undefined,
   post = vi
     .fn<(options: RequestInit) => Promise<Response>>()
     .mockResolvedValue(new Response())
@@ -326,10 +338,15 @@ const mockRunner = (
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, options?: RequestInit) => {
-      if (url === "http://127.0.0.1:8798/result" && options?.method === "POST")
+      if (
+        url === "http://127.0.0.1:8798/result" &&
+        options?.method === "POST"
+      ) {
         return post(options);
-      if (url === "http://127.0.0.1:8798/command")
+      }
+      if (url === "http://127.0.0.1:8798/command") {
         return { ok: true, json: get };
+      }
       throw new Error("Unexpected runner request");
     })
   );
@@ -342,7 +359,7 @@ const advancePoll = (intervalMs: number) =>
   });
 
 const deferred = <T,>() => {
-  let resolve: (value: T) => void = () => {};
+  let resolve: (value: T) => void = noop;
   const promise = new Promise<T>((settle) => {
     resolve = settle;
   });

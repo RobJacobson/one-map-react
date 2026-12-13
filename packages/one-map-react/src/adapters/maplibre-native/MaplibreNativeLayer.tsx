@@ -21,16 +21,14 @@ export type NativeLayerProps =
 export const MaplibreNativeLayer = (props: NativeLayerProps): ReactElement => {
   // Only RNMapbox consumes sourceID. The remaining portable style values
   // use MapLibre's style format, whose declarations require mutable arrays.
-  const {
-    sourceID,
-    paint: paintProps,
-    layout: layoutProps,
-    ...wrapperProps
-  } = props as NativeLayerProps & {
-    readonly sourceID?: string;
-  };
+  const { paint: paintProps, layout: layoutProps, ...wrapperProps } = props;
+  const sourceID =
+    "sourceID" in wrapperProps ? wrapperProps.sourceID : undefined;
+  if ("sourceID" in wrapperProps) {
+    delete wrapperProps.sourceID;
+  }
   const rawFilter = "filter" in props ? props.filter : undefined;
-  const filter = omitUndefinedFields(rawFilter) as typeof rawFilter;
+  const filter = omitUndefinedFields(rawFilter);
   const paint = nativeStyleFields(paintProps);
   const layout = nativeStyleFields(layoutProps);
   const legacyStyle =
@@ -47,6 +45,7 @@ export const MaplibreNativeLayer = (props: NativeLayerProps): ReactElement => {
     oneMapResetAdoptedStyle: true,
   };
   // Snapshot fields are readonly; the wrapper props expect mutable style arrays.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Portable style snapshots use the same runtime props with mutable copies.
   return <MaplibreLayer {...(layer as ComponentProps<typeof MaplibreLayer>)} />;
 };
 
@@ -56,9 +55,12 @@ export const MaplibreNativeLayer = (props: NativeLayerProps): ReactElement => {
  * @param style - Paint, layout, or legacy style object from the caller.
  * @returns A converter-safe copy, or `undefined` when the caller omitted the object.
  */
-const nativeStyleFields = (
-  style?: object
-): Record<string, unknown> | undefined => {
-  if (!style) return undefined;
-  return omitUndefinedFields(style) as Record<string, unknown>;
+const nativeStyleFields = <Style extends object>(
+  style?: Style
+): Style | undefined => {
+  if (!style) {
+    return undefined;
+  }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Copy the caller’s own style fields, with undefined members omitted.
+  return omitUndefinedFields(style) as Style;
 };

@@ -9,7 +9,9 @@ import {
 const initialPlatform = Object.getOwnPropertyDescriptor(Platform, "OS");
 
 afterEach(() => {
-  if (initialPlatform) Object.defineProperty(Platform, "OS", initialPlatform);
+  if (initialPlatform) {
+    Object.defineProperty(Platform, "OS", initialPlatform);
+  }
   jest.restoreAllMocks();
   jest.useRealTimers();
 });
@@ -30,12 +32,16 @@ type AndroidPermissions = typeof PermissionsAndroid.PERMISSIONS;
 
 const toApproximatePermissionEntry =
   (permissions: AndroidPermissions) =>
-  (permission: string): [string, string] => [
+  (
+    permission: keyof PermissionResults
+  ): [keyof PermissionResults, PermissionResults[keyof PermissionResults]] => [
     permission,
     permission === permissions.ACCESS_COARSE_LOCATION ? "granted" : "denied",
   ];
 
-const toBlockedPermissionEntry = (permission: string): [string, string] => [
+const toBlockedPermissionEntry = (
+  permission: keyof PermissionResults
+): [keyof PermissionResults, PermissionResults[keyof PermissionResults]] => [
   permission,
   "never_ask_again",
 ];
@@ -96,6 +102,22 @@ test("RNMapbox iOS unsupported permission request does not prevent acquisition",
     requestNativeLocationPermission(async () => true)
   ).resolves.toMatchObject({ status: "granted" });
 });
+type PermissionResults = Awaited<
+  ReturnType<typeof PermissionsAndroid.requestMultiple>
+>;
+const permissionResults = (
+  entry: (
+    name: keyof PermissionResults
+  ) => readonly [
+    keyof PermissionResults,
+    PermissionResults[keyof PermissionResults],
+  ]
+): PermissionResults => {
+  const values = Object.values(PermissionsAndroid.PERMISSIONS);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The input enumerates every permission declared by PermissionsAndroid.
+  return Object.fromEntries(values.map(entry)) as PermissionResults;
+};
+
 test("Android permission preserves approximate and blocked outcomes", async () => {
   Object.defineProperty(Platform, "OS", {
     value: "android",
@@ -105,11 +127,7 @@ test("Android permission preserves approximate and blocked outcomes", async () =
   jest
     .spyOn(PermissionsAndroid, "requestMultiple")
     .mockResolvedValue(
-      Object.fromEntries(
-        Object.values(permissions).map(
-          toApproximatePermissionEntry(permissions)
-        )
-      ) as Awaited<ReturnType<typeof PermissionsAndroid.requestMultiple>>
+      permissionResults(toApproximatePermissionEntry(permissions))
     );
   await expect(requestNativeLocationPermission()).resolves.toMatchObject({
     status: "granted",
@@ -118,11 +136,7 @@ test("Android permission preserves approximate and blocked outcomes", async () =
   });
   jest
     .mocked(PermissionsAndroid.requestMultiple)
-    .mockResolvedValue(
-      Object.fromEntries(
-        Object.values(permissions).map(toBlockedPermissionEntry)
-      ) as Awaited<ReturnType<typeof PermissionsAndroid.requestMultiple>>
-    );
+    .mockResolvedValue(permissionResults(toBlockedPermissionEntry));
   await expect(requestNativeLocationPermission()).resolves.toMatchObject({
     status: "denied",
     accuracy: "unknown",

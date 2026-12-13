@@ -1,5 +1,6 @@
 import { fireEvent, render } from "@testing-library/react";
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { createContext, useContext, useState } from "react";
+import type { ReactNode } from "react";
 import { expect, test, vi } from "vite-plus/test";
 
 import { NativePopupBubble } from "../src/scenarios/NativePopupBubble.js";
@@ -23,6 +24,7 @@ vi.mock("react-native", async () => {
       react.createElement(
         "button",
         {
+          type: "button",
           role: accessibilityRole,
           "aria-label": accessibilityLabel,
           onClick: onPress,

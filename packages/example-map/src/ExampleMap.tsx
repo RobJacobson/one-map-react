@@ -56,7 +56,7 @@ export const ExampleMap = ({
       key={model.attachment.generation}
       ref={model.attachMap}
       initialViewState={
-        // eslint-disable-next-line react/refs -- The attachment camera is React state.
+        // The attachment camera is React state.
         model.attachment.camera
       }
       mapStyle="https://tiles.openfreemap.org/styles/liberty"

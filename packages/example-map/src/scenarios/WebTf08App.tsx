@@ -1,11 +1,10 @@
-import { type ComponentProps, useCallback, useMemo } from "react";
+import { useCallback, useMemo } from "react";
+import type { ComponentProps } from "react";
 
 import { acquireLocation, locationPosition } from "./location-acquisition.js";
 import type { WebBackend, WebSceneComponents } from "./scene-components.js";
-import {
-  type Tf08AcceptanceProbe,
-  Tf08AcceptanceScene,
-} from "./Tf08AcceptanceScene.js";
+import { Tf08AcceptanceScene } from "./Tf08AcceptanceScene.js";
+import type { Tf08AcceptanceProbe } from "./Tf08AcceptanceScene.js";
 
 declare global {
   interface Window {
@@ -39,8 +38,11 @@ export const WebTf08App = ({
   >["renderCoveragePopup"];
 }) => {
   const attach = useCallback((probe: Tf08AcceptanceProbe | null) => {
-    if (probe) window.__oneMapTf08 = probe;
-    else delete window.__oneMapTf08;
+    if (probe) {
+      window.__oneMapTf08 = probe;
+    } else {
+      delete window.__oneMapTf08;
+    }
   }, []);
   const externalContext = useMemo(
     () =>
@@ -76,7 +78,9 @@ const getCurrentPosition = (signal?: AbortSignal, timeoutMs?: number) =>
   acquireLocation(
     (success, failure) => {
       const geolocation = globalThis.navigator?.geolocation;
-      if (!geolocation) throw new Error("Browser geolocation is unavailable.");
+      if (!geolocation) {
+        throw new Error("Browser geolocation is unavailable.");
+      }
       const id = geolocation.watchPosition(
         (position) => {
           try {
@@ -104,8 +108,9 @@ const requestLocationPermission = async (signal?: AbortSignal) => {
       typeof error === "object" &&
       "code" in error &&
       error.code === 1
-    )
+    ) {
       return { status: "denied", accuracy: "unknown" };
+    }
     throw error;
   }
 };

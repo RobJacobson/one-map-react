@@ -4,6 +4,9 @@ import type { ReactNode } from "react";
 import { expect, test, vi } from "vite-plus/test";
 
 import { NativeLocationButton } from "../src/scenarios/NativeLocationButton.js";
+import type { NativeLocationButtonProps } from "../src/scenarios/NativeLocationButton.js";
+
+const noop = (): void => {};
 
 vi.mock("react-native", async () => {
   const react = await import("react");
@@ -25,7 +28,12 @@ vi.mock("react-native", async () => {
     }) =>
       react.createElement(
         "button",
-        { onClick: onPress, "aria-label": accessibilityLabel, disabled },
+        {
+          type: "button",
+          onClick: onPress,
+          "aria-label": accessibilityLabel,
+          disabled,
+        },
         children
       ),
   };
@@ -33,16 +41,15 @@ vi.mock("react-native", async () => {
 
 const fixture = () => {
   const easeTo = vi.fn<MapRef["easeTo"]>().mockResolvedValue(undefined);
-  const map = { easeTo } as unknown as MapRef;
-  const mapRef = { current: map as MapRef | null };
+  const mapRef: NativeLocationButtonProps["mapRef"] = { current: { easeTo } };
   const onError = vi.fn();
   const onGeolocate = vi.fn();
   return { easeTo, mapRef, onError, onGeolocate };
 };
 
 const pendingPosition = () => {
-  let resolve: (position: GeolocationPosition) => void = () => {};
-  let reject: (error: unknown) => void = () => {};
+  let resolve: (position: GeolocationPosition) => void = noop;
+  let reject: (error: unknown) => void = noop;
   const acquire = vi.fn(
     (_signal: AbortSignal) =>
       new Promise<GeolocationPosition>((success, failure) => {
@@ -197,8 +204,8 @@ test("invalid application fixes report failure before camera dispatch", async ()
 
 test("application coordinates are captured before camera acknowledgement and success notification", async () => {
   const selected = fixture();
-  const position: { lngLat: [number, number] } = { lngLat: [7, 8] };
-  let finish: () => void = () => {};
+  const position = { lngLat: [7, 8] } satisfies GeolocationPosition;
+  let finish: () => void = noop;
   selected.easeTo.mockImplementation(
     () =>
       new Promise<void>((resolve) => {
@@ -225,8 +232,8 @@ test.each(["resolve", "reject"] as const)(
   "a camera %s after map replacement cannot notify the new attachment",
   async (outcome) => {
     const selected = fixture();
-    let finish: () => void = () => {};
-    let fail: (error: unknown) => void = () => {};
+    let finish: () => void = noop;
+    let fail: (error: unknown) => void = noop;
     selected.easeTo.mockImplementation(
       () =>
         new Promise<void>((resolve, reject) => {

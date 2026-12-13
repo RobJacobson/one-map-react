@@ -1,6 +1,10 @@
 import { Map as MaplibreMap } from "@maplibre/maplibre-react-native";
-import type { Camera as WrapperCamera } from "@maplibre/maplibre-react-native";
-import { type ComponentProps, type ComponentRef, forwardRef } from "react";
+import type {
+  Camera as WrapperCamera,
+  StyleSpecification as WrapperStyleSpecification,
+} from "@maplibre/maplibre-react-native";
+import { forwardRef } from "react";
+import type { ComponentProps, ComponentRef } from "react";
 import type { ViewProps } from "react-native";
 
 import {
@@ -50,9 +54,7 @@ export type NativeLocationOptions = Pick<
 
 export interface NativeMapProps extends Omit<NativeMapInputs, "mapStyle"> {
   /** Complete selected style document. */
-  readonly mapStyle:
-    | NativeMapInputs["mapStyle"]
-    | import("@maplibre/maplibre-react-native").StyleSpecification;
+  readonly mapStyle: NativeMapInputs["mapStyle"] | WrapperStyleSpecification;
   /** SDK follow facilities; conflicts with an explicit viewState target. */
   readonly locationOptions?: NativeLocationOptions;
   /** Attributes on the containing native View. */
@@ -165,3 +167,4 @@ export const WrapperMap = forwardRef<
     />
   );
 });
+WrapperMap.displayName = "WrapperMap";

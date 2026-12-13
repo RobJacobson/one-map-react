@@ -4,7 +4,10 @@ import { createContext } from "react";
 
 import { NativeSourceRegistry } from "../shared/index.js";
 
-type ShapeRef = ComponentRef<typeof ShapeSource>;
+type ShapeRef = Pick<
+  ComponentRef<typeof ShapeSource>,
+  "getClusterExpansionZoom" | "getClusterLeaves" | "getClusterChildren"
+>;
 
 /** Registry of ShapeSource refs for one RNMapbox map. */
 export type GeoJsonSourceRegistry = NativeSourceRegistry<ShapeRef, ShapeRef>;

@@ -1,13 +1,22 @@
+import type { WrapperOfflineManager as MapboxOfflineManager } from "one-map-react/mapbox-native";
+import type { WrapperOfflineManager as MaplibreOfflineManager } from "one-map-react/maplibre-native";
+
 import type { Tf08OfflineCommands } from "./NativeTf08Screen.js";
-import {
-  findOfflinePack,
-  type OfflinePackRecord,
-  readOfflinePackIndex,
-} from "./offline-pack-index.js";
+import { findOfflinePack, readOfflinePackIndex } from "./offline-pack-index.js";
+import type { OfflinePackRecord } from "./offline-pack-index.js";
+
+type OfflineStatus<
+  Manager extends { getPacks(): Promise<Array<{ status(): Promise<object> }>> },
+> = Awaited<
+  ReturnType<Awaited<ReturnType<Manager["getPacks"]>>[number]["status"]>
+>;
 
 interface OfflinePack {
   readonly metadata: unknown;
-  status(): Promise<unknown>;
+  status(): Promise<
+    | OfflineStatus<typeof MapboxOfflineManager>
+    | OfflineStatus<typeof MaplibreOfflineManager>
+  >;
   pause(): Promise<void>;
   resume(): Promise<void>;
 }
@@ -18,11 +27,11 @@ interface ScreenObserver {
 }
 
 type PackEvent<Pack> = (pack: Pack, value: unknown) => void;
-type ReadIndex = () => Promise<readonly OfflinePackRecord[]>;
+type ReadIndex = () => Promise<ReadonlyArray<OfflinePackRecord>>;
 
 interface OfflineCommandBackend<Pack extends OfflinePack> {
   readonly manager: {
-    getPacks(): Promise<Pack[]>;
+    getPacks(): Promise<Array<Pack>>;
     getPack(nativeId: string): Promise<Pack | undefined>;
     deletePack(nativeId: string): Promise<void>;
     invalidatePack(nativeId: string): Promise<void>;
@@ -30,7 +39,7 @@ interface OfflineCommandBackend<Pack extends OfflinePack> {
   readonly getNativeId: (pack: Pack) => string;
   readonly preflightCreate?: (
     id: string,
-    records: readonly OfflinePackRecord[]
+    records: ReadonlyArray<OfflinePackRecord>
   ) => string;
   create(request: {
     readonly id: string;
@@ -72,8 +81,8 @@ export const createOfflineCommandFactory = <Pack extends OfflinePack>(
     let active = true;
     let busy = false;
     let owned: ScreenObserver | undefined;
-    const progressEvents: unknown[] = [];
-    const errors: unknown[] = [];
+    const progressEvents: Array<unknown> = [];
+    const errors: Array<unknown> = [];
 
     const dispose = () => {
       active = false;
@@ -84,14 +93,20 @@ export const createOfflineCommandFactory = <Pack extends OfflinePack>(
       value = {}
     ) => {
       ensureActive();
-      if (busy) throw new Error("Offline command is already pending.");
-      if (!isOfflineAction(action)) throw new Error("Unknown offline action.");
+      if (busy) {
+        throw new Error("Offline command is already pending.");
+      }
+      if (!isOfflineAction(action)) {
+        throw new Error("Unknown offline action.");
+      }
 
       busy = true;
       try {
         const records = await readIndex();
         ensureActive();
-        if (action === "offline-list") return records;
+        if (action === "offline-list") {
+          return records;
+        }
         const { id } = value;
         if (typeof id !== "string" || !id.trim()) {
           throw new Error("Offline command requires an identity.");
@@ -99,13 +114,19 @@ export const createOfflineCommandFactory = <Pack extends OfflinePack>(
         const record = findOfflinePack(records, id);
 
         if (action === "offline-create" || action === "offline-duplicate") {
-          if (record) throw new Error("Offline pack already exists.");
+          if (record) {
+            throw new Error("Offline pack already exists.");
+          }
           return await create(id, records);
         }
-        if (!record) throw new Error("Acceptance pack missing.");
+        if (!record) {
+          throw new Error("Acceptance pack missing.");
+        }
         const pack = await backend.manager.getPack(record.nativeId);
         ensureActive();
-        if (!pack) throw new Error("Acceptance pack missing.");
+        if (!pack) {
+          throw new Error("Acceptance pack missing.");
+        }
 
         switch (action) {
           case "offline-unsubscribe":
@@ -115,7 +136,9 @@ export const createOfflineCommandFactory = <Pack extends OfflinePack>(
             await subscribe(record.nativeId);
             return null;
           case "offline-delete":
-            if (owned?.nativeId === record.nativeId) release();
+            if (owned?.nativeId === record.nativeId) {
+              release();
+            }
             await backend.manager.deletePack(record.nativeId);
             return null;
           case "offline-pause":
@@ -148,7 +171,7 @@ export const createOfflineCommandFactory = <Pack extends OfflinePack>(
     };
     const create = async (
       id: string,
-      records: readonly OfflinePackRecord[]
+      records: ReadonlyArray<OfflinePackRecord>
     ) => {
       const nativeId = backend.preflightCreate?.(id, records);
       if (id.startsWith("backend:")) {
@@ -190,11 +213,15 @@ export const createOfflineCommandFactory = <Pack extends OfflinePack>(
         listening = true;
       } finally {
         observer.pending = false;
-        if (!listening) release(observer);
+        if (!listening) {
+          release(observer);
+        }
       }
     };
     const ensureActive = () => {
-      if (!active) throw new Error("Offline screen is detached.");
+      if (!active) {
+        throw new Error("Offline screen is detached.");
+      }
     };
     const claimObserver = (nativeId?: string): ScreenObserver => {
       if (currentObserver) {
@@ -208,20 +235,32 @@ export const createOfflineCommandFactory = <Pack extends OfflinePack>(
       return observer;
     };
     const release = (observer = owned) => {
-      if (!observer || currentObserver !== observer) return;
-      if (observer.nativeId) backend.unsubscribe(observer.nativeId);
-      if (!observer.pending) currentObserver = undefined;
-      if (owned === observer) owned = undefined;
+      if (!observer || currentObserver !== observer) {
+        return;
+      }
+      if (observer.nativeId) {
+        backend.unsubscribe(observer.nativeId);
+      }
+      if (!observer.pending) {
+        currentObserver = undefined;
+      }
+      if (owned === observer) {
+        owned = undefined;
+      }
     };
     const collectEvent =
       (
         observer: ScreenObserver,
-        events: unknown[],
+        events: Array<unknown>,
         tracksNativeId = false
       ): PackEvent<Pack> =>
       (pack, value) => {
-        if (tracksNativeId) observer.nativeId = backend.getNativeId(pack);
-        if (active && owned === observer) events.push(value);
+        if (tracksNativeId) {
+          observer.nativeId = backend.getNativeId(pack);
+        }
+        if (active && owned === observer) {
+          events.push(value);
+        }
       };
 
     return { command, dispose };

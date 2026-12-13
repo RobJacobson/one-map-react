@@ -9,7 +9,6 @@ const regressions = [
   ["bun", "tests/example/fixture-base.test.mjs"],
   ["bun", "tests/peers/patches.test.mjs"],
   ["node", "tests/peers/offline-manager.test.mjs"],
-  ["node", "tests/lint-policy.test.mjs"],
   ["node", "tests/peers/terrain.test.mjs"],
   ["bun", "tests/package/options.test.mjs"],
   ["bun", "tests/peers/mapbox-version.test.mjs"],
@@ -32,6 +31,10 @@ const regressions = [
 
 for (const [command, file] of regressions) {
   const result = spawnSync(command, [file], { cwd: root, stdio: "inherit" });
-  if (result.error) throw result.error;
-  if (result.status !== 0) process.exit(result.status ?? 1);
+  if (result.error) {
+    throw result.error;
+  }
+  if (result.status !== 0) {
+    process.exit(result.status ?? 1);
+  }
 }

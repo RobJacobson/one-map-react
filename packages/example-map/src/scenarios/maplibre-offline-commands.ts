@@ -31,11 +31,14 @@ export const createMaplibreOfflineCommands: () => Tf08OfflineCommands =
         if (!observer.nativeId) {
           try {
             const persisted = findOfflinePack(await readIndex(), id);
-            if (persisted) observer.nativeId = persisted.nativeId;
+            if (persisted) {
+              observer.nativeId = persisted.nativeId;
+            }
           } catch (recoveryError) {
             throw new AggregateError(
               [error, recoveryError],
-              "Offline creation and persisted pack discovery failed."
+              "Offline creation and persisted pack discovery failed.",
+              { cause: recoveryError }
             );
           }
         }

@@ -1,17 +1,20 @@
 import { act, fireEvent, render } from "@testing-library/react";
-import * as nativeEntry from "one-map-react/mapbox-native";
 import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
+  Layer,
+  Map as NativeMap,
+  MapProvider,
+  Marker,
+  Source,
+  useMap,
+} from "one-map-react/mapbox-native";
+import { createContext, useContext, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { expect, test, vi } from "vite-plus/test";
 
 import { createNativeSceneComponents } from "../src/scenarios/native-scene-components.js";
 import { NativeTf07Screen } from "../src/scenarios/NativeTf07Screen.js";
-import { Tf07Scene, type Tf07Probe } from "../src/scenarios/Tf07Scene.js";
+import { Tf07Scene } from "../src/scenarios/Tf07Scene.js";
+import type { Tf07Probe } from "../src/scenarios/Tf07Scene.js";
 
 vi.mock("one-map-react/native-extensions", () => ({
   Images: () => null,
@@ -20,24 +23,27 @@ vi.mock("one-map-react/native-extensions", () => ({
 
 vi.mock("one-map-react/mapbox-native", async () => {
   const react = await import("react");
-  const Content = ({ children }: { readonly children?: ReactNode }) => children;
   return {
-    MapProvider: Content,
+    MapProvider: ({ children }: { readonly children?: ReactNode }) => children,
     useMap: () => ({}),
     Map: react.forwardRef<HTMLDivElement, { readonly children?: ReactNode }>(
       ({ children }, ref) =>
         react.createElement("div", { ref, "data-testid": "sdk-map" }, children)
     ),
-    Source: Content,
+    Source: ({ children }: { readonly children?: ReactNode }) => children,
     Layer: () => null,
     Marker: () => null,
   };
 });
 
-const nativeSceneComponents = createNativeSceneComponents(
-  "mapbox-native",
-  nativeEntry
-);
+const nativeSceneComponents = createNativeSceneComponents("mapbox-native", {
+  Layer,
+  Map: NativeMap,
+  MapProvider,
+  Marker,
+  Source,
+  useMap,
+});
 
 test("TF07 native scene remount retires its screen location action with the map attachment", async () => {
   const mountedLocation = vi.fn();
@@ -137,7 +143,7 @@ vi.mock("react-native", async () => {
       fontScale: 1,
     }),
     StatusBar: { currentHeight: 0 },
-    StyleSheet: { create: (styles: object) => styles },
+    StyleSheet: { create: <Styles,>(styles: Styles) => styles },
     Pressable: ({
       children,
       accessibilityLabel,
@@ -149,11 +155,15 @@ vi.mock("react-native", async () => {
     }) =>
       react.createElement(
         "button",
-        { "aria-label": accessibilityLabel, onClick: onPress },
+        { type: "button", "aria-label": accessibilityLabel, onClick: onPress },
         children
       ),
     Button: ({ title, onPress }: { title: string; onPress: () => void }) =>
-      react.createElement("button", { onClick: onPress }, title),
+      react.createElement(
+        "button",
+        { type: "button", onClick: onPress },
+        title
+      ),
   };
 });
 

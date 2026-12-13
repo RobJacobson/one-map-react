@@ -19,15 +19,16 @@ export const packageCheckOptions = (args = process.argv.slice(2)) => {
       continue;
     }
     assert(existsSync(file), `Missing ${flag} file: ${file}`);
-    if (flag === "--archive") options.archive = file;
-    else {
+    if (flag === "--archive") {
+      options.archive = file;
+    } else {
       options.versions = JSON.parse(readFileSync(file, "utf8"));
       const sets = Object.values(options.versions).some(
         (value) => typeof value === "object"
       )
         ? Object.values(options.versions)
         : [options.versions];
-      for (const versions of sets)
+      for (const versions of sets) {
         for (const [name, version] of Object.entries(versions)) {
           assert.match(
             version,
@@ -35,6 +36,7 @@ export const packageCheckOptions = (args = process.argv.slice(2)) => {
             `${name} must use an exact stable version`
           );
         }
+      }
     }
   }
   return options;

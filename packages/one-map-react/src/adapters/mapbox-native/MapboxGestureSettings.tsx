@@ -1,18 +1,10 @@
 import type { MapView } from "@rnmapbox/maps";
-import {
-  type ComponentProps,
-  createContext,
-  type ReactElement,
-  type ReactNode,
-  useContext,
-  useState,
-} from "react";
+import { createContext, useContext, useState } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { Platform } from "react-native";
 
-import {
-  type NativeGestureSelection,
-  normalizeNativeGestures,
-} from "../index.js";
+import { normalizeNativeGestures } from "../index.js";
+import type { NativeGestureSelection } from "../index.js";
 
 /**
  * RNMapbox touch-gesture settings.
@@ -66,12 +58,7 @@ export const useRnmapboxGestures = (
         readonly zoomEnabled?: boolean;
       }
     | undefined
-): {
-  scrollEnabled?: boolean;
-  rotateEnabled?: boolean;
-  pitchEnabled?: boolean;
-  gestureSettings?: GestureSettings;
-} => {
+): RnmapboxGestureProps => {
   const contextSettings = useContext(MapboxGestureSettingsContext);
   const selected = mergeGestureSettings(
     options?.gestureSettings,
@@ -97,13 +84,26 @@ export const useRnmapboxGestures = (
       (isAndroid ? zoom : undefined),
   });
 
-  return {
-    ...(dragPan === undefined ? {} : { scrollEnabled: dragPan }),
-    ...(touchRotate === undefined ? {} : { rotateEnabled: touchRotate }),
-    ...(touchPitch === undefined ? {} : { pitchEnabled: touchPitch }),
-    gestureSettings: mergeGestureSettings(selected, zoomSettings),
-  };
+  const props: RnmapboxGestureProps = {};
+  if (dragPan !== undefined) {
+    props.scrollEnabled = dragPan;
+  }
+  if (touchRotate !== undefined) {
+    props.rotateEnabled = touchRotate;
+  }
+  if (touchPitch !== undefined) {
+    props.pitchEnabled = touchPitch;
+  }
+  props.gestureSettings = mergeGestureSettings(selected, zoomSettings);
+  return props;
 };
+
+interface RnmapboxGestureProps {
+  scrollEnabled?: boolean;
+  rotateEnabled?: boolean;
+  pitchEnabled?: boolean;
+  gestureSettings?: GestureSettings;
+}
 
 const zoomGestureNames = [
   "pinchZoomEnabled",
@@ -125,10 +125,16 @@ const useRestoredZoomSettings = (
   const resolved: GestureSettings = {};
   for (const name of zoomGestureNames) {
     const enabled = settings[name];
-    if (enabled !== undefined) nextManaged.add(name);
-    if (nextManaged.has(name)) resolved[name] = enabled ?? true;
+    if (enabled !== undefined) {
+      nextManaged.add(name);
+    }
+    if (nextManaged.has(name)) {
+      resolved[name] = enabled ?? true;
+    }
   }
-  if (nextManaged.size !== managed.size) setManaged(nextManaged);
+  if (nextManaged.size !== managed.size) {
+    setManaged(nextManaged);
+  }
 
   return nextManaged.size === 0 ? undefined : resolved;
 };

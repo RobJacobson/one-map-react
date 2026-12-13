@@ -7,12 +7,8 @@ import {
   useState,
 } from "react";
 
-import {
-  cameraMatches,
-  type CameraMap,
-  initialCamera,
-  readCamera,
-} from "./camera.js";
+import { cameraMatches, initialCamera, readCamera } from "./camera.js";
+import type { CameraMap } from "./camera.js";
 
 /** Backend choices offered by both application shells. */
 export type ExampleBackend = "maplibre" | "mapbox";
@@ -72,7 +68,9 @@ export const useExampleMap = (
   }, []);
 
   const fail = () => {
-    if (!isCurrent()) return;
+    if (!isCurrent()) {
+      return;
+    }
     verification.current ??= new AbortController();
     verification.current.abort();
     busy.current = false;
@@ -85,9 +83,11 @@ export const useExampleMap = (
 
   const failLoading = useEffectEvent(fail);
   useEffect(() => {
-    if (status !== "loading" && status !== "switching") return;
+    if (status !== "loading" && status !== "switching") {
+      return;
+    }
     // Cold style resources get a loading budget; restoration has its own shorter deadline.
-    const timer = setTimeout(() => failLoading(), 30000);
+    const timer = setTimeout(() => failLoading(), 30_000);
     loadingTimer.current = timer;
     return () => clearTimeout(timer);
   }, [attachment.generation, status]);
@@ -122,7 +122,9 @@ export const useExampleMap = (
             useObservedOrientation,
             observed.current
           );
-          if (controller.signal.aborted || !isCurrent()) return;
+          if (controller.signal.aborted || !isCurrent()) {
+            return;
+          }
           // Native Mapbox orientation must come from this map's event, not the outgoing snapshot.
           const orientationObserved =
             !useObservedOrientation ||
@@ -140,7 +142,9 @@ export const useExampleMap = (
         }
       }, controller.signal);
     } catch {
-      if (!controller.signal.aborted) fail();
+      if (!controller.signal.aborted) {
+        fail();
+      }
     } finally {
       clearTimeout(poll);
     }
@@ -156,9 +160,12 @@ export const useExampleMap = (
       !isCurrent() ||
       busy.current ||
       (backend === "mapbox" && !mapboxEnabled)
-    )
+    ) {
       return;
-    if (backend === attachment.backend && status !== "error") return;
+    }
+    if (backend === attachment.backend && status !== "error") {
+      return;
+    }
     busy.current = true;
     // The outgoing attachment can still emit load events during preparation.
     handledLoadGeneration.current = attachment.generation;
@@ -176,10 +183,14 @@ export const useExampleMap = (
               () => readCamera(map, useObservedOrientation, observed.current),
               controller.signal
             );
-      if (controller.signal.aborted || !isCurrent()) return;
+      if (controller.signal.aborted || !isCurrent()) {
+        return;
+      }
       if (backend === "mapbox" && prepareMapbox) {
         await withCameraDeadline(prepareMapbox, controller.signal);
-        if (controller.signal.aborted || !isCurrent()) return;
+        if (controller.signal.aborted || !isCurrent()) {
+          return;
+        }
       }
       currentGeneration.current += 1;
       observed.current = snapshot;
@@ -190,26 +201,34 @@ export const useExampleMap = (
         camera: snapshot,
       });
     } catch {
-      if (!controller.signal.aborted) fail();
+      if (!controller.signal.aborted) {
+        fail();
+      }
     }
   };
 
   const onMove = (event: { readonly viewState: ViewState }): void => {
-    if (!isCurrent()) return;
+    if (!isCurrent()) {
+      return;
+    }
     observed.current = event.viewState;
     observedGeneration.current = attachment.generation;
   };
 
   const inspectCamera = async (): Promise<void> => {
     const map = mapRef.current;
-    if (!map || !isCurrent()) return;
+    if (!map || !isCurrent()) {
+      return;
+    }
     try {
       const actual = await readCamera(
         map,
         useObservedOrientation,
         observed.current
       );
-      if (isCurrent()) setCamera(actual);
+      if (isCurrent()) {
+        setCamera(actual);
+      }
     } catch {
       fail();
     }
@@ -229,13 +248,15 @@ export const useExampleMap = (
   };
 };
 
+const noop = (): void => {};
+
 /** Bounds camera waits and releases their timers when the attachment retires. */
 const withCameraDeadline = async <Result>(
   operation: () => Promise<Result>,
   signal: AbortSignal
 ): Promise<Result> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let cancel = () => {};
+  let cancel = noop;
   try {
     return await Promise.race([
       new Promise<never>((_resolve, reject) => {
@@ -243,9 +264,11 @@ const withCameraDeadline = async <Result>(
         signal.addEventListener("abort", cancel);
         timer = setTimeout(
           () => reject(new Error("Camera operation timed out.")),
-          10000
+          10_000
         );
-        if (signal.aborted) cancel();
+        if (signal.aborted) {
+          cancel();
+        }
       }),
       operation(),
     ]);

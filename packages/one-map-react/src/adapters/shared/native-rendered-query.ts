@@ -8,6 +8,15 @@ type QueryPoint = ReturnType<typeof pointFromWrapper>;
 type QueryBounds = [QueryPoint, QueryPoint];
 type RenderedQueryTarget = QueryPoint | QueryBounds | undefined;
 
+interface WrapperRenderedQuery {
+  target: RenderedQueryTarget;
+  options: QueryRenderedFeaturesOptions | undefined;
+  layers: Array<string> | undefined;
+}
+
+const isArray = (value: unknown): value is ReadonlyArray<unknown> =>
+  Array.isArray(value);
+
 /**
  * Creates a rendered query that validates its target, checks attachment, and
  * normalizes the selected backend's result.
@@ -21,22 +30,24 @@ export const createNativeRenderedQuery =
     getMap: () => Map,
     dispatch: (
       map: Map,
-      query: {
-        target: RenderedQueryTarget;
-        options: QueryRenderedFeaturesOptions | undefined;
-        layers: string[] | undefined;
-      }
-    ) => Promise<unknown>
+      query: WrapperRenderedQuery
+    ) => Promise<
+      | ReadonlyArray<object>
+      | { type: "FeatureCollection"; features: ReadonlyArray<object> }
+      | undefined
+    >
   ): RenderedQuery =>
   async (input, queryOptions) => {
     const [target, options] = nativeRenderedQuery(input, queryOptions);
     const map = getMap();
     const requestedLayers = options?.layers;
-    let layers: string[] | undefined;
+    let layers: Array<string> | undefined;
     if (requestedLayers !== undefined) {
       layers = copyNativeStringArray(requestedLayers);
       // Both wrappers treat an empty layer list as all layers.
-      if (layers.length === 0) return [];
+      if (layers.length === 0) {
+        return [];
+      }
     }
 
     return featuresFromWrapper(
@@ -54,17 +65,21 @@ export const createNativeRenderedQuery =
  * @throws When the target has an invalid shape or coordinates lack a finite x or y value.
  */
 export const nativeRenderedQuery = (
-  target?: Parameters<RenderedQuery>[0],
+  target?: unknown,
   options?: QueryRenderedFeaturesOptions
 ): readonly [RenderedQueryTarget, QueryRenderedFeaturesOptions | undefined] => {
-  if (target === undefined) return [undefined, options];
+  if (target === undefined) {
+    return [undefined, options];
+  }
   if (target === null || typeof target !== "object") {
     throw new TypeError(
       "A rendered query target must be a point, rectangle, or options object."
     );
   }
-  if ("x" in target) return [pointFromWrapper(target), options];
-  if (Array.isArray(target)) {
+  if ("x" in target) {
+    return [pointFromWrapper(target), options];
+  }
+  if (isArray(target)) {
     const { length } = target;
     const first: unknown = target[0];
     if (typeof first === "number") {
@@ -77,9 +92,10 @@ export const nativeRenderedQuery = (
     }
     return [[pointFromWrapper(first), pointFromWrapper(target[1])], options];
   }
-  if ("y" in target) return [pointFromWrapper(target), options];
-  // Remaining objects are query options; TS cannot narrow after point checks.
-  return [undefined, target as QueryRenderedFeaturesOptions];
+  if ("y" in target) {
+    return [pointFromWrapper(target), options];
+  }
+  return [undefined, target];
 };
 
 /**

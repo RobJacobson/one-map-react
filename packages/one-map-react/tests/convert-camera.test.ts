@@ -85,7 +85,9 @@ describe("camera conversion", () => {
       toRnmapboxControlledCamera,
       toMaplibreViewState,
     ]) {
-      expect(() => convert({ longitude: NaN })).toThrow(/longitude.*finite/);
+      expect(() => convert({ longitude: Number.NaN })).toThrow(
+        /longitude.*finite/
+      );
       expect(() => convert({ latitude: Infinity })).toThrow(/latitude.*finite/);
       expect(() => convert({ longitude: 0, latitude: -Infinity })).toThrow(
         /latitude.*finite/
@@ -94,7 +96,7 @@ describe("camera conversion", () => {
   });
 
   test("validates supplied coordinates even when initial bounds set the center", () => {
-    const initial = { bounds: fitBounds, latitude: NaN };
+    const initial = { bounds: fitBounds, latitude: Number.NaN };
     expect(() => toRnmapboxDefaultSettings(initial)).toThrow(
       /latitude.*finite/
     );
@@ -152,7 +154,7 @@ describe("camera conversion", () => {
         return this.coordinates[3];
       },
     };
-    const boundsInputs: NativeBoundsLike[] = [corners, flat, geographic];
+    const boundsInputs: Array<NativeBoundsLike> = [corners, flat, geographic];
     const padding = { top: 0, left: 12 };
     const fitBoundsOptions = { padding };
     const initial = { padding: { top: 8 }, fitBoundsOptions };
@@ -222,7 +224,8 @@ describe("camera conversion", () => {
   });
 
   test("initial fit offset still rejects if the caller later removes it", () => {
-    const fitBoundsOptions: { offset?: [number, number] } = { offset: [0, 0] };
+    type DeletableOffset = { offset?: [number, number] };
+    const fitBoundsOptions: DeletableOffset = { offset: [0, 0] };
     const initial: NativeInitialViewState = {
       bounds: fitBounds,
       fitBoundsOptions,
@@ -300,7 +303,7 @@ describe("camera conversion", () => {
       },
     });
     const timing = { easing: () => 1 };
-    const command = { ...timing, center: [NaN, 2] as const };
+    const command = { ...timing, center: [Number.NaN, 2] as const };
     const message = /An easing function is not available on native maps/;
 
     expect(() => toRnmapboxStop(command, "easeTo")).toThrow(message);

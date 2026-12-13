@@ -1,17 +1,13 @@
 import type { Bounds, LngLat, Point } from "../../contracts/index.js";
 import type {
   NativeBounds,
-  NativeBoundsLike,
   NativeClickEvent,
   NativeLngLat,
   NativePoint,
 } from "../../contracts/index.js";
 import { featuresFromWrapper } from "./feature-values.js";
-import {
-  boundsFromGeographic,
-  lngLatFromWrapper,
-  type NativeBoundsSnapshot,
-} from "./wrapper-values.js";
+import { boundsFromGeographic, lngLatFromWrapper } from "./wrapper-values.js";
+import type { NativeBoundsSnapshot } from "./wrapper-values.js";
 
 /**
  * Adds named longitude and latitude fields to a coordinate tuple.
@@ -19,8 +15,8 @@ import {
  * @param coordinate - Longitude and latitude in degrees.
  * @returns A fresh tuple with non-enumerable `lng` and `lat` fields.
  */
-export const nativeLngLat = (coordinate: LngLat): NativeLngLat =>
-  nativePair(coordinate, "lng", "lat");
+export const nativeLngLat = ([lng, lat]: LngLat): NativeLngLat =>
+  withHiddenFields([lng, lat] satisfies [number, number], { lng, lat });
 
 /**
  * Adds named axes to a map-view point tuple.
@@ -28,8 +24,8 @@ export const nativeLngLat = (coordinate: LngLat): NativeLngLat =>
  * @param point - X and Y in native layout points.
  * @returns A fresh tuple with non-enumerable `x` and `y` fields.
  */
-export const nativePoint = (point: Point): NativePoint =>
-  nativePair(point, "x", "y");
+export const nativePoint = ([x, y]: Point): NativePoint =>
+  withHiddenFields([x, y] satisfies [number, number], { x, y });
 
 /**
  * Builds a NativeBounds value with geographic accessors on a corner tuple.
@@ -39,32 +35,27 @@ export const nativePoint = (point: Point): NativePoint =>
  */
 export const nativeBounds = (bounds: Bounds): NativeBounds => {
   const [[west, south], [east, north]] = bounds;
-  return Object.defineProperties(
+  return withHiddenFields(
     [
       [west, south],
       [east, north],
-    ],
+    ] satisfies Bounds,
     {
-      getWest: { value: () => west },
-      getSouth: { value: () => south },
-      getEast: { value: () => east },
-      getNorth: { value: () => north },
-      getSouthWest: { value: () => nativeLngLat([west, south]) },
-      getNorthEast: { value: () => nativeLngLat([east, north]) },
-      getNorthWest: { value: () => nativeLngLat([west, north]) },
-      getSouthEast: { value: () => nativeLngLat([east, south]) },
-      getCenter: {
-        value: () => nativeLngLat([(west + east) / 2, (south + north) / 2]),
-      },
-      toArray: {
-        value: () => [
-          [west, south],
-          [east, north],
-        ],
-      },
+      getWest: () => west,
+      getSouth: () => south,
+      getEast: () => east,
+      getNorth: () => north,
+      getSouthWest: () => nativeLngLat([west, south]),
+      getNorthEast: () => nativeLngLat([east, north]),
+      getNorthWest: () => nativeLngLat([west, north]),
+      getSouthEast: () => nativeLngLat([east, south]),
+      getCenter: () => nativeLngLat([(west + east) / 2, (south + north) / 2]),
+      toArray: (): ReturnType<NativeBounds["toArray"]> => [
+        [west, south],
+        [east, north],
+      ],
     }
-    // defineProperties cannot prove the NativeBounds method surface on a tuple.
-  ) as unknown as NativeBounds;
+  );
 };
 
 /**
@@ -74,9 +65,7 @@ export const nativeBounds = (bounds: Bounds): NativeBounds => {
  * @returns Owned southwest and northeast tuples of finite coordinates.
  * @throws When the input does not provide four finite coordinates.
  */
-export const nativeBoundsInput = (
-  bounds: NativeBoundsLike
-): NativeBoundsSnapshot =>
+export const nativeBoundsInput = (bounds: unknown): NativeBoundsSnapshot =>
   Array.isArray(bounds) && bounds.length === 2
     ? [lngLatFromWrapper(bounds[0]), lngLatFromWrapper(bounds[1])]
     : boundsFromGeographic(bounds);
@@ -92,25 +81,26 @@ export const nativeBoundsInput = (
 export const nativeClick = (
   lngLat: LngLat,
   point: Point,
-  features?: readonly object[]
-): NativeClickEvent => ({
-  lngLat: nativeLngLat(lngLat),
-  point: nativePoint(point),
-  ...(features === undefined
-    ? {}
-    : { features: featuresFromWrapper(features, "Map press") }),
-});
+  features?: ReadonlyArray<object>
+): NativeClickEvent => {
+  const event = { lngLat: nativeLngLat(lngLat), point: nativePoint(point) };
+  if (features === undefined) {
+    return event;
+  }
+  return { ...event, features: featuresFromWrapper(features, "Map press") };
+};
 
-const nativePair = <Field extends string>(
-  [first, second]: readonly [number, number],
-  firstField: Field,
-  secondField: Field
-) => {
-  const pair: readonly [number, number] = [first, second];
-
-  // defineProperties adds the fields at runtime but keeps the input type.
-  return Object.defineProperties(pair, {
-    [firstField]: { value: first },
-    [secondField]: { value: second },
-  }) as typeof pair & Readonly<Record<Field, number>>;
+const withHiddenFields = <Tuple extends object, Fields extends object>(
+  tuple: Tuple,
+  fields: Fields
+): Tuple & Fields => {
+  const value = Object.assign(tuple, fields);
+  for (const key of Object.keys(fields)) {
+    Object.defineProperty(value, key, {
+      configurable: false,
+      enumerable: false,
+      writable: false,
+    });
+  }
+  return value;
 };

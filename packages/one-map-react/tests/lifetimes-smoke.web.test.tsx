@@ -4,12 +4,13 @@ import { afterEach, beforeEach, expect, vi, test } from "vite-plus/test";
 
 import { useLifetimesSmoke } from "../../example-map/src/scenarios/lifetimes-smoke.js";
 import { LifetimesMap } from "../../example-map/src/scenarios/LifetimesMap.js";
-import type { MapRef } from "../src/contracts/index.js";
 import type {
   FeatureIdentifier,
   FeatureState,
 } from "../src/contracts/index.js";
 import { createNativeSceneFixture } from "./native-scene-fixture.js";
+
+const noop = (): void => {};
 
 const components = createNativeSceneFixture();
 
@@ -28,7 +29,7 @@ const toRevisionFeature =
     type: "Feature" as const,
     id: stringIds ? String(id) : id,
     properties: { __oneMapSourceRevision: revision },
-    geometry: null,
+    geometry: { type: "Point", coordinates: [0, 0] },
   });
 
 const isRemoveFeatureState = (call: RendererCall): boolean =>
@@ -52,6 +53,9 @@ const isRemoveDuringPhase =
   (call: RendererCall): boolean =>
     call.method === "removeFeatureState" && call.phase === retainPhase;
 
+const featureStateKey = (target: FeatureIdentifier) =>
+  `${target.sourceLayer ?? "geojson"}/${target.id}`;
+
 /** Model renderer generations separately from React commits and retain state on demand. */
 const fixture = (stringIds = false, deferredRemoval = false) => {
   let sourceRevision = 0;
@@ -60,13 +64,17 @@ const fixture = (stringIds = false, deferredRemoval = false) => {
   let attached = true;
   let phase = "vector";
   const states = new Map<string, FeatureState>();
-  const calls: RendererCall[] = [];
-  const key = (target: FeatureIdentifier) =>
-    `${target.sourceLayer ?? "geojson"}/${target.id}`;
+  const calls: Array<RendererCall> = [];
   const record = (method: string, target?: FeatureIdentifier) => {
-    if (!attached) throw new Error("reactTag resolved to view null");
-    if (target && (family === "vector") !== (target.sourceLayer !== undefined))
+    if (!attached) {
+      throw new Error("reactTag resolved to view null");
+    }
+    if (
+      target &&
+      (family === "vector") !== (target.sourceLayer !== undefined)
+    ) {
       throw new Error("Wrong feature-state family identifier");
+    }
     calls.push({ method, revision: sourceRevision, family, phase, target });
   };
   const features = (revision: number) =>
@@ -78,50 +86,61 @@ const fixture = (stringIds = false, deferredRemoval = false) => {
       if (
         family === "vector" &&
         !["routes", "alternates"].includes(options?.sourceLayer ?? "")
-      )
+      ) {
         throw new Error("Vector sourceLayer missing");
-      if (family === "geojson" && options?.sourceLayer !== undefined)
+      }
+      if (family === "geojson" && options?.sourceLayer !== undefined) {
         throw new Error("GeoJSON sourceLayer present");
+      }
       return features(sourceRevision);
     }
   );
   const setFeatureState = vi.fn(
     async (target: FeatureIdentifier, state: FeatureState) => {
       record("setFeatureState", target);
-      states.set(key(target), { ...states.get(key(target)), ...state });
+      states.set(featureStateKey(target), {
+        ...states.get(featureStateKey(target)),
+        ...state,
+      });
     }
   );
   const getFeatureState = vi.fn(async (target: FeatureIdentifier) => {
     record("getFeatureState", target);
-    return states.get(key(target)) ?? {};
+    return states.get(featureStateKey(target)) ?? {};
   });
   const removeFeatureState = vi.fn(
     async (target: FeatureIdentifier, property?: string) => {
       record("removeFeatureState", target);
       const remove = () => {
-        if (property === undefined) states.delete(key(target));
-        else {
-          const next = { ...states.get(key(target)) };
+        if (property === undefined) {
+          states.delete(featureStateKey(target));
+        } else {
+          const next = { ...states.get(featureStateKey(target)) };
           delete next[property];
-          states.set(key(target), next);
+          states.set(featureStateKey(target), next);
         }
       };
       // Native SDK reads include pending writes before frame-coalesced deletions.
-      if (deferredRemoval) setTimeout(remove, 0);
-      else remove();
+      if (deferredRemoval) {
+        setTimeout(remove, 0);
+      } else {
+        remove();
+      }
     }
   );
   // This partial handle exercises only the smoke's documented map operations.
   const map = {
     jumpTo: vi.fn(async () => undefined),
-    getCenter: vi.fn(async () => [-122.34, 47.61]),
+    getCenter: vi.fn(async () => [-122.34, 47.61] as const),
     getZoom: vi.fn(async () => 11),
     queryRenderedFeatures,
     querySourceFeatures,
     setFeatureState,
     getFeatureState,
     removeFeatureState,
-  } as unknown as MapRef;
+  } satisfies NonNullable<
+    Parameters<typeof useLifetimesSmoke>[0]["mapRef"]["current"]
+  >;
   return {
     mapRef: { current: map },
     queryRenderedFeatures,
@@ -145,7 +164,9 @@ const fixture = (stringIds = false, deferredRemoval = false) => {
       renderedRevision = revision;
       family = nextFamily;
       attached = true;
-      if (!retainState) states.clear();
+      if (!retainState) {
+        states.clear();
+      }
     },
   };
 };
@@ -170,8 +191,9 @@ const drive = async (hook: { result: { current: { phase: string } } }) => {
     let step = 0;
     step < 20 && hook.result.current.phase !== "done";
     step += 1
-  )
+  ) {
     await tick(250);
+  }
 };
 
 test.each([
@@ -183,15 +205,19 @@ test.each([
   "application state works with bridge string ids=$stringIds and retained renderer state=$retainState",
   async ({ stringIds, retainState }) => {
     const renderer = fixture(stringIds);
-    const retainedBeforeTransition: number[] = [];
+    const retainedBeforeTransition: Array<number> = [];
     const hook = renderHook(() => {
       const smoke = useLifetimesSmoke({ mapRef: renderer.mapRef });
       const { sourceRevision, family, phase, onStyleLoad } = smoke;
       useLayoutEffect(() => {
-        if (sourceRevision === 0 || phase === "done") return;
+        if (sourceRevision === 0 || phase === "done") {
+          return;
+        }
         retainedBeforeTransition.push(renderer.states.size);
         renderer.commit(sourceRevision, family, retainState, phase);
-        if (phase === "style") onStyleLoad();
+        if (phase === "style") {
+          onStyleLoad();
+        }
       }, [sourceRevision, family, phase, onStyleLoad]);
       return smoke;
     });
@@ -239,13 +265,17 @@ test.each([false, true])(
       const smoke = useLifetimesSmoke({ mapRef: renderer.mapRef });
       const { sourceRevision, family, phase, onStyleLoad } = smoke;
       useLayoutEffect(() => {
-        if (sourceRevision === 0 || phase === "done") return;
+        if (sourceRevision === 0 || phase === "done") {
+          return;
+        }
         renderer.commit(sourceRevision, family, retainState, phase);
         if (retainState && phase === "to-geojson") {
           renderer.states.set("geojson/1", { count: 99 });
           renderer.states.set("geojson/2", { count: 98 });
         }
-        if (phase === "style") onStyleLoad();
+        if (phase === "style") {
+          onStyleLoad();
+        }
       }, [sourceRevision, family, phase, onStyleLoad]);
       return smoke;
     });
@@ -281,11 +311,15 @@ test("render generation gates source and state dispatch while native attachment 
     const smoke = useLifetimesSmoke({ mapRef: renderer.mapRef });
     const { sourceRevision, family, phase, onStyleLoad } = smoke;
     useLayoutEffect(() => {
-      if (sourceRevision === 0 || phase === "done") return;
+      if (sourceRevision === 0 || phase === "done") {
+        return;
+      }
       renderer.detach();
       const timer = setTimeout(() => {
         renderer.commit(sourceRevision, family, false, phase);
-        if (phase === "style") onStyleLoad();
+        if (phase === "style") {
+          onStyleLoad();
+        }
       }, 500);
       return () => clearTimeout(timer);
     }, [sourceRevision, family, phase, onStyleLoad]);
@@ -312,7 +346,9 @@ test.each(["remount", "style", "to-geojson", "to-vector", "final-remount"])(
       const smoke = useLifetimesSmoke({ mapRef: renderer.mapRef });
       const { sourceRevision, family, phase, onStyleLoad } = smoke;
       useLayoutEffect(() => {
-        if (sourceRevision === 0 || phase === "done") return;
+        if (sourceRevision === 0 || phase === "done") {
+          return;
+        }
         renderer.commit(sourceRevision, family, phase === retainPhase, phase);
         // Family namespaces differ. Simulate an erroneously retained destination
         // namespace as well, so an old count key alone must fail whole removal.
@@ -321,7 +357,9 @@ test.each(["remount", "style", "to-geojson", "to-vector", "final-remount"])(
             count: 2,
           });
         }
-        if (phase === "style") onStyleLoad();
+        if (phase === "style") {
+          onStyleLoad();
+        }
       }, [sourceRevision, family, phase, onStyleLoad]);
       return smoke;
     });
@@ -330,8 +368,9 @@ test.each(["remount", "style", "to-geojson", "to-vector", "final-remount"])(
       let step = 0;
       step < 35 && hook.result.current.phase !== "done";
       step += 1
-    )
+    ) {
       await tick(250);
+    }
     expect(hook.result.current.status).toContain("error=none");
     expect(hook.result.current.phase).toBe("done");
     expect(
@@ -359,14 +398,16 @@ test("an indefinitely stale rendered generation fails before an unpublished sour
   const hook = renderHook(() => {
     const smoke = useLifetimesSmoke({ mapRef: renderer.mapRef });
     useLayoutEffect(() => {
-      if (smoke.sourceRevision > 0) renderer.detach();
+      if (smoke.sourceRevision > 0) {
+        renderer.detach();
+      }
     }, [smoke.sourceRevision]);
     return smoke;
   });
   act(() => hook.result.current.onLoad());
   await tick(250);
   const count = renderer.querySourceFeatures.mock.calls.length;
-  await tick(10500);
+  await tick(10_500);
   expect(hook.result.current.status).toContain(
     "error=rendered-source-readiness-timed-out"
   );
@@ -378,7 +419,9 @@ test("unmount cancels a pending generation observation without later SDK calls",
   const hook = renderHook(() => {
     const smoke = useLifetimesSmoke({ mapRef: renderer.mapRef });
     useLayoutEffect(() => {
-      if (smoke.sourceRevision > 0) renderer.detach();
+      if (smoke.sourceRevision > 0) {
+        renderer.detach();
+      }
     }, [smoke.sourceRevision]);
     return smoke;
   });
@@ -387,13 +430,13 @@ test("unmount cancels a pending generation observation without later SDK calls",
   hook.unmount();
   const calls = renderer.calls.length;
   renderer.commit(1, "vector");
-  await tick(10000);
+  await tick(10_000);
   expect(renderer.calls).toHaveLength(calls);
 });
 
 test("unmount during state read prevents subsequent removal and transition dispatch", async () => {
   const renderer = fixture();
-  let resolve: (state: FeatureState) => void = () => {};
+  let resolve: (state: FeatureState) => void = noop;
   renderer.getFeatureState.mockImplementationOnce(
     () =>
       new Promise((done) => {
@@ -412,13 +455,13 @@ test("unmount during state read prevents subsequent removal and transition dispa
 
 test("style replacement preserves the vector source key, revision and tile URL", async () => {
   const renderer = fixture();
-  const inputs: {
+  const inputs: Array<{
     phase: string;
     family: string;
     revision: number;
     key: string | null;
-    tiles?: readonly string[];
-  }[] = [];
+    tiles?: ReadonlyArray<string>;
+  }> = [];
   const hook = renderHook(() => {
     const smoke = useLifetimesSmoke({ mapRef: renderer.mapRef });
     const mapElement = LifetimesMap({
@@ -430,18 +473,23 @@ test("style replacement preserves the vector source key, revision and tile URL",
     const source = mapElement.props.children;
     const { sourceRevision, family, phase, onStyleLoad } = smoke;
     useLayoutEffect(() => {
-      if (!isValidElement<{ tiles?: readonly string[] }>(source))
+      if (!isValidElement<{ tiles?: ReadonlyArray<string> }>(source)) {
         throw new Error("Lifetime scene has no Source element.");
+      }
       inputs.push({
-        phase: phase,
-        family: family,
+        phase,
+        family,
         revision: sourceRevision,
         key: source.key,
         tiles: source.props.tiles,
       });
-      if (sourceRevision === 0 || phase === "done") return;
+      if (sourceRevision === 0 || phase === "done") {
+        return;
+      }
       renderer.commit(sourceRevision, family, false, phase);
-      if (phase === "style") onStyleLoad();
+      if (phase === "style") {
+        onStyleLoad();
+      }
     }, [source, sourceRevision, family, phase, onStyleLoad]);
     return smoke;
   });

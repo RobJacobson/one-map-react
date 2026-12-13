@@ -30,10 +30,11 @@ export const requestNativeLocationPermission = async (
         ),
     };
   }
-  if (!requestIos)
+  if (!requestIos) {
     throw new Error(
       "RNMapbox iOS has no public permission request API. Use the application's permission integration."
     );
+  }
   return {
     status: (await requestIos()) ? "granted" : "denied",
     accuracy: "unknown",
@@ -58,8 +59,9 @@ export const acquireNativeLocation = <Position>(
           backend === "mapbox" &&
           Platform.OS === "ios" &&
           isHeadingOnly(value)
-        )
+        ) {
           return;
+        }
         try {
           success(locationPosition(value, backend, Platform.OS));
         } catch (error) {
@@ -79,7 +81,9 @@ export const acquireNativeLocation = <Position>(
   );
 
 const isHeadingOnly = (value: unknown): boolean => {
-  if (!value || typeof value !== "object" || !("coords" in value)) return false;
+  if (!value || typeof value !== "object" || !("coords" in value)) {
+    return false;
+  }
   const coords = value.coords;
   return (
     !!coords &&

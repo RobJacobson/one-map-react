@@ -32,7 +32,7 @@ export interface ClickEvent {
   /** `[x, y]` in logical map-view units. */
   readonly point: Point;
   /** Features the wrapper included with the hit, when it included any. */
-  readonly features?: readonly object[];
+  readonly features?: ReadonlyArray<object>;
 }
 
 /**

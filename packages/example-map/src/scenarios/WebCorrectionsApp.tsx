@@ -1,14 +1,11 @@
 import {
-  type Dispatch,
-  type ReactElement,
-  type ReactNode,
-  type SetStateAction,
   useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import type { Dispatch, ReactElement, ReactNode, SetStateAction } from "react";
 
 import { emptyStyle, initialViewState } from "./map-fixture.js";
 import type { WebSceneComponents, WebSceneMap } from "./scene-components.js";
@@ -38,9 +35,13 @@ const interactionButtonIds = [
   "interaction-clear",
 ] as const;
 
-const renderInteractionButton =
-  (setGestures: Dispatch<SetStateAction<CorrectionGestures>>) =>
-  (interactive: boolean | undefined, index: number): ReactElement => (
+const renderInteractionButton = (
+  setGestures: Dispatch<SetStateAction<CorrectionGestures>>
+) => {
+  const renderButton = (
+    interactive: boolean | undefined,
+    index: number
+  ): ReactElement => (
     <button
       key={String(interactive)}
       id={interactionButtonIds[index]}
@@ -50,6 +51,8 @@ const renderInteractionButton =
       {String(interactive)} interaction
     </button>
   );
+  return renderButton;
+};
 
 const correctionImageUrl = (name: "owned" | "delayed" | "held"): string => {
   const file = name === "owned" ? "marker.png" : `${name}-marker.png`;
@@ -65,12 +68,15 @@ declare global {
 }
 
 /** Publishes the selected wrapper's actual renderer for the scoped smoke driver. */
-export const useWebCorrectionProbe = (map: object | undefined): void => {
+export const useWebCorrectionProbe = <Renderer extends object>(
+  map: Renderer | undefined
+): void => {
   useLayoutEffect(() => {
     window.__oneMapCorrectionRenderer = map;
     return () => {
-      if (window.__oneMapCorrectionRenderer === map)
+      if (window.__oneMapCorrectionRenderer === map) {
         delete window.__oneMapCorrectionRenderer;
+      }
     };
   }, [map]);
 };
@@ -101,7 +107,9 @@ export const WebCorrectionsApp = ({
     []
   );
   useEffect(() => {
-    if (!visible || !loadedMap || gestures.touchRotate !== false) return;
+    if (!visible || !loadedMap || gestures.touchRotate !== false) {
+      return;
+    }
     const rotation = loadedMap.getMap().touchZoomRotate;
     rotation.disableRotation();
     return () => rotation.enableRotation();

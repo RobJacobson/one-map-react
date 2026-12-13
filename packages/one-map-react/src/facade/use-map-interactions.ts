@@ -17,6 +17,15 @@ interface TapQueue {
   tail?: Promise<void>;
 }
 
+interface MapInteractions<Event> {
+  /** Delivers movement only while its map attachment remains active. */
+  readonly move: (event: MoveEvent) => void;
+  /** Resolves after delivery or teardown, or rejects if the user callback throws. */
+  readonly click: (event: Event) => Promise<void>;
+  /** Releases clicks for a renderer attachment that has changed. */
+  readonly syncAttachment: () => void;
+}
+
 /**
  * Owns committed map callbacks and delivers tap results in receipt order.
  *
@@ -29,14 +38,7 @@ export const useMapInteractions = <Event extends ClickEvent>(
     readonly onClick?: (event: Event) => void;
   },
   mapRef: { readonly current: QueryMap | null }
-): {
-  /** Delivers movement only while its map attachment remains active. */
-  readonly move: (event: MoveEvent) => void;
-  /** Resolves after delivery or teardown, or rejects if the user callback throws. */
-  readonly click: (event: Event) => Promise<void>;
-  /** Releases clicks for a renderer attachment that has changed. */
-  readonly syncAttachment: () => void;
-} => {
+): MapInteractions<Event> => {
   const propsRef = useRef(props);
   const active = useRef(true);
   const queueRef = useRef<TapQueue | null>(null);
@@ -59,16 +61,22 @@ export const useMapInteractions = <Event extends ClickEvent>(
       active.current = false;
       const queue = queueRef.current;
       queueRef.current = null;
-      if (queue) discardTaps(queue);
+      if (queue) {
+        discardTaps(queue);
+      }
     };
   }, []);
 
   const move = (event: MoveEvent): void => {
-    if (active.current) propsRef.current.onMove?.(event);
+    if (active.current) {
+      propsRef.current.onMove?.(event);
+    }
   };
 
   const click = async (event: Event): Promise<void> => {
-    if (!active.current) return;
+    if (!active.current) {
+      return;
+    }
 
     syncAttachment();
     const layers = propsRef.current.interactiveLayerIds;
@@ -82,9 +90,14 @@ export const useMapInteractions = <Event extends ClickEvent>(
     };
     queueRef.current = queue;
     return deliverInTapOrder(queue, event, layers, (result) => {
-      if (queueRef.current !== queue || mapRef.current !== queue.owner) return;
-      if (result.kind === "click") propsRef.current.onClick?.(result.event);
-      else propsRef.current.onError?.({ error: result.error });
+      if (queueRef.current !== queue || mapRef.current !== queue.owner) {
+        return;
+      }
+      if (result.kind === "click") {
+        propsRef.current.onClick?.(result.event);
+      } else {
+        propsRef.current.onError?.({ error: result.error });
+      }
     });
   };
 
@@ -95,7 +108,7 @@ export const useMapInteractions = <Event extends ClickEvent>(
 const deliverInTapOrder = async <Event extends ClickEvent>(
   queue: TapQueue,
   event: Event,
-  layers: readonly string[] | undefined,
+  layers: ReadonlyArray<string> | undefined,
   deliver: (result: TapResult<Event>) => void
 ): Promise<void> => {
   // Reserve this tap's turn before an SDK call can dispatch another tap.
@@ -109,15 +122,24 @@ const deliverInTapOrder = async <Event extends ClickEvent>(
     const result = await new Promise<TapResult<Event> | undefined>(
       (resolve) => {
         queue.cancellations.set(turn, () => resolve(undefined));
-        if (layers) void queryTap(queue.owner, event, layers).then(resolve);
-        else resolve({ kind: "click", event });
+        if (layers) {
+          void queryTap(queue.owner, event, layers).then(resolve);
+        } else {
+          resolve({ kind: "click", event });
+        }
       }
     );
-    if (previous) await previous;
-    if (result) deliver(result);
+    if (previous) {
+      await previous;
+    }
+    if (result) {
+      deliver(result);
+    }
   } finally {
     queue.cancellations.delete(turn);
-    if (queue.tail === turn) queue.tail = undefined;
+    if (queue.tail === turn) {
+      queue.tail = undefined;
+    }
     advance();
   }
 };
@@ -126,7 +148,7 @@ const deliverInTapOrder = async <Event extends ClickEvent>(
 const queryTap = async <Event extends ClickEvent>(
   map: QueryMap | null,
   event: Event,
-  layers: readonly string[]
+  layers: ReadonlyArray<string>
 ): Promise<TapResult<Event>> => {
   try {
     return {
@@ -146,6 +168,8 @@ const queryTap = async <Event extends ClickEvent>(
 
 /** Releases all waiting turns when an SDK query outlives its attachment. */
 const discardTaps = (queue: TapQueue): void => {
-  for (const cancel of queue.cancellations.values()) cancel();
+  for (const cancel of queue.cancellations.values()) {
+    cancel();
+  }
   queue.cancellations.clear();
 };

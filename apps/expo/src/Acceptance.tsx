@@ -3,8 +3,8 @@ import { NativeAcceptance } from "@one-map/example-map/acceptance-native";
 import {
   acceptanceScenario,
   acceptanceScenarios,
-  type AcceptanceScenario,
 } from "@one-map/example-map/acceptance-selection";
+import type { AcceptanceScenario } from "@one-map/example-map/acceptance-selection";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -40,17 +40,23 @@ export const Acceptance = ({
     async () => configureMapbox(token),
     [token]
   );
-  const initialBackend = process.env.EXPO_PUBLIC_ONE_MAP_ENGINE ?? "maplibre";
-  if (initialBackend !== "mapbox" && initialBackend !== "maplibre")
+  const initialBackend: unknown =
+    process.env.EXPO_PUBLIC_ONE_MAP_ENGINE ?? "maplibre";
+  if (initialBackend !== "mapbox" && initialBackend !== "maplibre") {
     throw new Error("Choose mapbox or maplibre.");
-  if (initialBackend === "mapbox" && !token)
+  }
+  if (initialBackend === "mapbox" && !token) {
     throw new Error(
       "Configure a public Mapbox token before Mapbox acceptance."
     );
+  }
+  const initialScenario: unknown =
+    process.env.EXPO_PUBLIC_ONE_MAP_SCENARIO ?? "tf03";
+  if (typeof initialScenario !== "string") {
+    throw new Error("Choose a supported acceptance scenario.");
+  }
   const [backend, setBackend] = useState<"mapbox" | "maplibre">(initialBackend);
-  const [scenario, setScenario] = useState(
-    acceptanceScenario(process.env.EXPO_PUBLIC_ONE_MAP_SCENARIO ?? "tf03")
-  );
+  const [scenario, setScenario] = useState(acceptanceScenario(initialScenario));
   const choices = acceptanceScenarios.filter(
     isNativeAcceptanceScenario(backend)
   );
@@ -64,8 +70,9 @@ export const Acceptance = ({
             selectedValue={backend}
             onValueChange={(value) => {
               setBackend(value);
-              if (scenario === "tf09-model" && value !== "mapbox")
+              if (scenario === "tf09-model" && value !== "mapbox") {
                 setScenario("tf09");
+              }
             }}
           >
             <Picker.Item label="MapLibre" value="maplibre" />

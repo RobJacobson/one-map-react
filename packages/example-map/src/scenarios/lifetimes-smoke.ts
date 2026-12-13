@@ -37,8 +37,20 @@ interface LifetimesScene {
   readonly mapStyle: MapStyle;
 }
 
+type LifetimesMap = Pick<
+  MapRef,
+  | "jumpTo"
+  | "getCenter"
+  | "getZoom"
+  | "queryRenderedFeatures"
+  | "querySourceFeatures"
+  | "setFeatureState"
+  | "getFeatureState"
+  | "removeFeatureState"
+>;
+
 interface LifetimesSmokeOptions {
-  readonly mapRef: { readonly current: MapRef | null };
+  readonly mapRef: { readonly current: LifetimesMap | null };
   readonly statusUrl?: string;
 }
 
@@ -91,7 +103,9 @@ export const useLifetimesSmoke = ({
     phase: LifetimesPhase,
     update: Partial<Omit<LifetimesScene, "phase">> = {}
   ) => {
-    if (!mounted.current) return;
+    if (!mounted.current) {
+      return;
+    }
     phaseRef.current = phase;
     // Commit family, key, style, and phase together before the next flight.
     setScene((previous) => ({ ...previous, ...update, phase }));
@@ -111,7 +125,9 @@ export const useLifetimesSmoke = ({
   }, []);
 
   useEffect(() => {
-    if (scene.phase === "done") return;
+    if (scene.phase === "done") {
+      return;
+    }
     const controller = new AbortController();
     const { signal } = controller;
     const nextFields = { ...fields.current };
@@ -124,11 +140,13 @@ export const useLifetimesSmoke = ({
       enterRef.current(phase, update);
     };
     const timer = setTimeout(() => {
-      if (signal.aborted) return;
+      if (signal.aborted) {
+        return;
+      }
       nextFields.error = "phase-timeout";
       commit("done");
       controller.abort();
-    }, 30000);
+    }, 30_000);
 
     void (async () => {
       try {
@@ -137,7 +155,7 @@ export const useLifetimesSmoke = ({
             () => Promise.resolve(loaded.current),
             "map load",
             signal,
-            30000
+            30_000
           );
           nextFields.loaded = "1";
           commit("vector");
@@ -171,7 +189,7 @@ export const useLifetimesSmoke = ({
             () => Promise.resolve(styleLoaded.current),
             "replacement style load",
             signal,
-            20000
+            20_000
           );
         }
         await sourceReady(map, scene, signal);
@@ -231,7 +249,9 @@ export const useLifetimesSmoke = ({
           }
         }
       } catch (error) {
-        if (signal.aborted) return;
+        if (signal.aborted) {
+          return;
+        }
         nextFields.error = errorText(error);
         commit("done");
       }
@@ -244,13 +264,19 @@ export const useLifetimesSmoke = ({
   }, [scene, mapRef]);
 
   const onLoad = useCallback(() => {
-    if (mounted.current) loaded.current = true;
+    if (mounted.current) {
+      loaded.current = true;
+    }
   }, []);
   const onStyleLoad = useCallback(() => {
-    if (mounted.current) styleLoaded.current = true;
+    if (mounted.current) {
+      styleLoaded.current = true;
+    }
   }, []);
   const onError = useCallback((event: { readonly error?: unknown }) => {
-    if (!mounted.current || phaseRef.current === "done") return;
+    if (!mounted.current || phaseRef.current === "done") {
+      return;
+    }
     fields.current.error = errorText(event.error);
     enterRef.current("done");
   }, []);
@@ -258,14 +284,18 @@ export const useLifetimesSmoke = ({
   return { ...scene, status, onLoad, onStyleLoad, onError };
 };
 
-const requireMap = (mapRef: { readonly current: MapRef | null }): MapRef => {
-  if (!mapRef.current) throw new Error("Lifetime map handle was not attached.");
+const requireMap = (mapRef: {
+  readonly current: LifetimesMap | null;
+}): LifetimesMap => {
+  if (!mapRef.current) {
+    throw new Error("Lifetime map handle was not attached.");
+  }
   return mapRef.current;
 };
 
 /** The map-level generation read avoids dispatch to an unpublished native tag. */
 const sourceReady = async (
-  map: MapRef,
+  map: LifetimesMap,
   scene: LifetimesScene,
   signal: AbortSignal
 ): Promise<void> => {
@@ -278,7 +308,7 @@ const sourceReady = async (
       ),
     "rendered source readiness",
     signal,
-    10000
+    10_000
   );
   const layers =
     scene.family === "vector" ? ["routes", "alternates"] : [undefined];
@@ -293,15 +323,15 @@ const sourceReady = async (
       },
       `source ${sourceLayer ?? "geojson"} readiness`,
       signal,
-      10000
+      10_000
     );
   }
 };
 
 const hasRevision = (
-  features: readonly GeoJsonFeature[],
+  features: ReadonlyArray<GeoJsonFeature>,
   revision: number,
-  ids: readonly number[]
+  ids: ReadonlyArray<number>
 ): boolean =>
   ids.every((id) =>
     features.some(
@@ -324,19 +354,25 @@ const vectorLifetimeIdentifier =
     id,
   });
 
-const identifiers = (family: LifetimesScene["family"]): FeatureIdentifier[] => {
-  if (family === "geojson") return [1, 2].map(geojsonLifetimeIdentifier);
+const identifiers = (
+  family: LifetimesScene["family"]
+): Array<FeatureIdentifier> => {
+  if (family === "geojson") {
+    return [1, 2].map(geojsonLifetimeIdentifier);
+  }
   return ["routes", "alternates"].flatMap((sourceLayer) =>
     [1, 2].map(vectorLifetimeIdentifier(sourceLayer))
   );
 };
 
 const assertInitialOperations = async (
-  map: MapRef,
+  map: LifetimesMap,
   target: FeatureIdentifier | undefined,
   signal: AbortSignal
 ): Promise<void> => {
-  if (!target) throw new Error("Fixture has no state target.");
+  if (!target) {
+    throw new Error("Fixture has no state target.");
+  }
   await map.setFeatureState(target, { selected: true, count: 2 });
   assertActive(signal);
   await assertState(map, target, { selected: true, count: 2 }, signal);
@@ -345,7 +381,9 @@ const assertInitialOperations = async (
     async () => {
       const state = await map.getFeatureState(target);
       assertActive(signal);
-      if (state.count !== 2) throw new Error("Key removal also removed count.");
+      if (state.count !== 2) {
+        throw new Error("Key removal also removed count.");
+      }
       return state.selected === undefined;
     },
     "key state removal",
@@ -356,8 +394,8 @@ const assertInitialOperations = async (
 };
 
 const writeAndVerify = async (
-  map: MapRef,
-  targets: readonly FeatureIdentifier[],
+  map: LifetimesMap,
+  targets: ReadonlyArray<FeatureIdentifier>,
   signal: AbortSignal
 ): Promise<void> => {
   for (const [index, target] of targets.entries()) {
@@ -378,7 +416,7 @@ const writeAndVerify = async (
 };
 
 const assertState = async (
-  map: MapRef,
+  map: LifetimesMap,
   target: FeatureIdentifier,
   expected: FeatureState,
   signal: AbortSignal
@@ -393,8 +431,8 @@ const assertState = async (
 };
 
 const assertEmptyState = async (
-  map: MapRef,
-  targets: readonly FeatureIdentifier[],
+  map: LifetimesMap,
+  targets: ReadonlyArray<FeatureIdentifier>,
   signal: AbortSignal
 ): Promise<void> => {
   for (const target of targets) {

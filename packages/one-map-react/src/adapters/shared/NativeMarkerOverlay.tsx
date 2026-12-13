@@ -1,5 +1,4 @@
 import {
-  type ReactElement,
   useContext,
   useEffectEvent,
   useId,
@@ -7,13 +6,15 @@ import {
   useRef,
   useState,
 } from "react";
+import type { ReactElement } from "react";
 import { View } from "react-native";
 import { Portal } from "react-native-teleport";
 
 import type { NativeBackend } from "../../contracts/index.js";
 import type { Point } from "../../contracts/index.js";
 import type { Anchor } from "../../contracts/index.js";
-import { type MapAttachment, useMapSession } from "../../facade/index.js";
+import { useMapSession } from "../../facade/index.js";
+import type { MapAttachment } from "../../facade/index.js";
 import type { NativeMarkerOverlayProps } from "./native-ui.js";
 import {
   NativeCameraContext,
@@ -50,14 +51,18 @@ export const NativeMarkerOverlay = (
   const requestProjection = useRef<(() => void) | null>(null);
 
   useLayoutEffect(() => {
-    if (!loadedAttachment) return;
+    if (!loadedAttachment) {
+      return;
+    }
     let active = true;
     let running = false;
     let pending = false;
     const isCurrent = (): boolean =>
       active && getLoadedAttachment() === loadedAttachment;
     const publishPoint = (next: Point): void => {
-      if (!isCurrent()) return;
+      if (!isCurrent()) {
+        return;
+      }
       // Publish each completed sample while newer camera requests coalesce.
       const point = visiblePoint(next, backend);
       setProjection(point ? { attachment: loadedAttachment, point } : null);
@@ -73,7 +78,9 @@ export const NativeMarkerOverlay = (
       }
     };
     const request = (): void => {
-      if (!isCurrent()) return;
+      if (!isCurrent()) {
+        return;
+      }
       if (running) {
         pending = true;
         return;
@@ -82,7 +89,9 @@ export const NativeMarkerOverlay = (
       pending = false;
       void project().finally(() => {
         running = false;
-        if (pending) request();
+        if (pending) {
+          request();
+        }
       });
     };
     requestProjection.current = request;
@@ -103,7 +112,9 @@ export const NativeMarkerOverlay = (
     let active = true;
     // The map's imperative ref can attach later in the same layout commit.
     void Promise.resolve().then(() => {
-      if (active) requestProjection.current?.();
+      if (active) {
+        requestProjection.current?.();
+      }
     });
     return () => {
       active = false;
@@ -161,7 +172,9 @@ export const anchorFraction = (anchor: Anchor): readonly [number, number] => [
 ];
 
 const fractionOnAxis = (anchor: Anchor, start: string, end: string): number => {
-  if (anchor.includes(start)) return 0;
+  if (anchor.includes(start)) {
+    return 0;
+  }
   return anchor.includes(end) ? 1 : 0.5;
 };
 

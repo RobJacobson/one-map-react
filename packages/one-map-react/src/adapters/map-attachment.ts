@@ -1,4 +1,5 @@
-import { type Ref, useImperativeHandle, useState } from "react";
+import { useImperativeHandle, useState } from "react";
+import type { Ref } from "react";
 
 /**
  * Attaches the same handle for the lifetime of a mounted native map.
@@ -26,7 +27,9 @@ export const useNativeMapHandle = <Handle>(
 export const requireAttachedMap = <Map extends object>(
   map: Map | null
 ): Map => {
-  if (!map) throw missingMapError();
+  if (!map) {
+    throw missingMapError();
+  }
 
   return map;
 };

@@ -1,12 +1,9 @@
-import {
-  type ComponentProps,
-  type ReactElement,
-  useCallback,
-  useState,
-} from "react";
+import { useCallback, useState } from "react";
+import type { ComponentProps, ReactElement } from "react";
 
 import type { WebSceneComponents } from "./scene-components.js";
-import { type Tf07Action, type Tf07Probe, Tf07Scene } from "./Tf07Scene.js";
+import { Tf07Scene } from "./Tf07Scene.js";
+import type { Tf07Action, Tf07Probe } from "./Tf07Scene.js";
 
 const renderTf07ActionButton = (action: Tf07Action): ReactElement => (
   <button
@@ -44,8 +41,11 @@ export const WebTf07App = ({
 }) => {
   const [status, setStatus] = useState("TF07 waiting for map");
   const attach = useCallback((probe: Tf07Probe | null) => {
-    if (probe) window.__oneMapTf07 = probe;
-    else delete window.__oneMapTf07;
+    if (probe) {
+      window.__oneMapTf07 = probe;
+    } else {
+      delete window.__oneMapTf07;
+    }
   }, []);
 
   return (

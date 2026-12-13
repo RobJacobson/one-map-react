@@ -1,11 +1,5 @@
-import {
-  type ComponentProps,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import {
   Button,
   Platform,
@@ -25,7 +19,8 @@ import { NativeLocationButton } from "./NativeLocationButton.js";
 import { NativePopupBubble } from "./NativePopupBubble.js";
 import type { NativeSceneComponents } from "./scene-components.js";
 import { publishTf07Readback } from "./tf07-readback.js";
-import { type Tf07Action, type Tf07Probe, Tf07Scene } from "./Tf07Scene.js";
+import { Tf07Scene } from "./Tf07Scene.js";
+import type { Tf07Action, Tf07Probe } from "./Tf07Scene.js";
 
 /**
  * Native TF07 touch fixture, selected by `EXPO_PUBLIC_ONE_MAP_SCENARIO=tf07`.
@@ -70,7 +65,9 @@ export const NativeTf07Screen = ({
 
   const read = (): void => {
     const probe = probeRef.current;
-    if (!probe) return;
+    if (!probe) {
+      return;
+    }
     void Promise.all([
       probe.read(),
       probe.project("source"),
@@ -85,13 +82,19 @@ export const NativeTf07Screen = ({
           sourcePoint,
           hostTouches: { ...hostTouches.current },
         };
-        if (!attached.current) return;
+        if (!attached.current) {
+          return;
+        }
         void publishTf07Readback(observation, setReadback).catch(() => {
-          if (attached.current) setStatus("TF07 readback transport failed");
+          if (attached.current) {
+            setStatus("TF07 readback transport failed");
+          }
         });
       },
       () => {
-        if (attached.current) setReadback("TF07 renderer read failed");
+        if (attached.current) {
+          setReadback("TF07 renderer read failed");
+        }
       }
     );
   };

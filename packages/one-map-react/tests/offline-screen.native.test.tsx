@@ -8,10 +8,10 @@ import { createNativeSceneFixture } from "./native-scene-fixture.js";
 const components = createNativeSceneFixture();
 
 test("StrictMode effect replay owns a fresh offline command instance", async () => {
-  const instances: {
+  const instances: Array<{
     command: ReturnType<typeof jest.fn>;
     dispose: ReturnType<typeof jest.fn>;
-  }[] = [];
+  }> = [];
   const createCommands = jest.fn(() => {
     const instance = { command: jest.fn(async () => null), dispose: jest.fn() };
     instances.push(instance);

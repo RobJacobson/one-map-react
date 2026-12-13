@@ -2,8 +2,8 @@ import { useEffect, useEffectEvent } from "react";
 
 export interface BrowserStyleImageMap {
   hasImage(id: string): boolean;
-  addImage(id: string, image: HTMLImageElement): unknown;
-  removeImage(id: string): unknown;
+  addImage(id: string, image: HTMLImageElement): void;
+  removeImage(id: string): void;
 }
 
 /**
@@ -22,12 +22,16 @@ export const useWebStyleImage = (
 ): void => {
   const reportError = useEffectEvent((error: unknown) => onError?.(error));
   useEffect(() => {
-    if (!map || !id || !url || map.hasImage(id)) return;
+    if (!map || !id || !url || map.hasImage(id)) {
+      return;
+    }
     let active = true;
     let owned = false;
     const image = new Image();
     image.onload = () => {
-      if (!active) return;
+      if (!active) {
+        return;
+      }
       try {
         if (!map.hasImage(id)) {
           map.addImage(id, image);
@@ -38,7 +42,9 @@ export const useWebStyleImage = (
       }
     };
     image.onerror = () => {
-      if (active) reportError(new Error("Fixture image failed to load."));
+      if (active) {
+        reportError(new Error("Fixture image failed to load."));
+      }
     };
     image.crossOrigin = "anonymous";
     image.src = url;
@@ -46,7 +52,9 @@ export const useWebStyleImage = (
       active = false;
       image.onload = null;
       image.onerror = null;
-      if (owned && map.hasImage(id)) map.removeImage(id);
+      if (owned && map.hasImage(id)) {
+        map.removeImage(id);
+      }
     };
   }, [map, id, url]);
 };

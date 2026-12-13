@@ -1,6 +1,7 @@
 import type { StyleSpecification } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
-import { Map as OneMap, type MapRef } from "react-map-gl/maplibre";
+import { Map as OneMap } from "react-map-gl/maplibre";
+import type { MapRef } from "react-map-gl/maplibre";
 
 import { captureRendering } from "./capture-web-rendering.js";
 import type { Tf09Probe } from "./Tf09Scene.js";
@@ -20,7 +21,9 @@ export const GlobalStateApp = () => {
   useEffect(() => {
     const probe: Tf09Probe = {
       command: async (action, value = {}) => {
-        if (!map.current) throw new Error("Global-state map is not attached.");
+        if (!map.current) {
+          throw new Error("Global-state map is not attached.");
+        }
         if (action === "replace-style") {
           setRevision((current) => current + 1);
           return true;
@@ -42,8 +45,9 @@ export const GlobalStateApp = () => {
             style: wrapper.getStyle(),
           };
         }
-        if (action === "capture")
+        if (action === "capture") {
           return captureRendering("maplibre-web", map.current);
+        }
         throw new Error(`Unknown global-state action: ${action}`);
       },
     };
@@ -77,7 +81,9 @@ export const GlobalStateApp = () => {
         loads.current += 1;
       }}
       onIdle={() => {
-        if (observedRevision.current === revision) return;
+        if (observedRevision.current === revision) {
+          return;
+        }
         observedRevision.current = revision;
         styleLoads.current += 1;
       }}

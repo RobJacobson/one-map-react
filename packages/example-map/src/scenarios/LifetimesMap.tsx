@@ -4,7 +4,8 @@ import type {
   MapRef,
   MapStyle,
 } from "one-map-react";
-import { type RefCallback, useMemo } from "react";
+import { useMemo } from "react";
+import type { RefCallback } from "react";
 
 import { initialViewState, queryRoutes, reviseFeature } from "./map-fixture.js";
 import type { NativeSceneComponents } from "./scene-components.js";
